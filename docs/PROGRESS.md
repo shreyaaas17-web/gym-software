@@ -39,3 +39,4 @@ must preserve existing data through additive, reviewed migrations.
 
 Complete and validate one phase before starting the next. Record implementation
 decisions and verification commands before advancing.
+- CI passes on main (merge commit fd6eabb). Open items: lint/type-check in CI, security headers and CSP, rate limiting, template leftovers.
