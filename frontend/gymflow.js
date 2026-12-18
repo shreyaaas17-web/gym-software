@@ -1,0 +1,388 @@
+/* Gym flow: gym photos, join-a-gym checkout, plan -> gyms price search,
+   My gyms, owner plans/members/registration status, admin approvals.
+   Loaded after dashboards.js. Uses helpers from app.js / member.js. */
+(() => {
+  const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+  const chip = (t, hot) => `<span class="chip ${hot ? "hot" : ""}">${esc(t)}</span>`;
+  const run = async (fn, done) => { try { await fn(); done && done(); } catch (e) { toast(e.message, true); } };
+  const del = (p) => api(p, { method: "DELETE", auth: true });
+  const patch = (p, body) => api(p, { method: "PATCH", auth: true, body });
+  const CACHE = { plans: {}, gyms: {} };
+
+  /* ---------------- imaginary gym photos (from the template images) ---------------- */
+  const POOL = Array.from({ length: 12 }, (_, i) => `work-${i + 1}.jpg`).concat(["feature-1.jpg", "feature-2.jpg", "feature-3.jpg", "feature-4.jpg"]);
+  const hashOf = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const gymPhotos = (g, n = 4) => { const h = hashOf(g.gym_id || g.name); return Array.from({ length: n }, (_, i) => "img/" + POOL[(h + i * 5) % POOL.length]); };
+  window.gymPhotos = gymPhotos;
+
+  /* ---------------- gym cards (gym list + map list use gymCard) ---------------- */
+  gymCard = function (g) {
+    CACHE.gyms[g.gym_id] = g;
+    return `
+    <div class="card gym-card" data-gym="${esc(g.gym_id)}" style="cursor:pointer">
+      <div class="gym-pic"><img src="${gymPhotos(g, 1)[0]}" alt="" loading="lazy"><span class="chip hot">${esc(g.subscription_tier)}</span></div>
+      <h3>${esc(g.name)}</h3>
+      <p>📍 ${esc(g.address)}</p>
+      <div class="meta">
+        ${g.capacity ? `<span class="chip">👥 ${esc(g.capacity)}</span>` : ""}
+        <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+      </div>
+    </div>`;
+  };
+
+  /* ---------------- join checkout (demo payment) ---------------- */
+  function startJoin(gymId, planId) {
+    if (!store.access) { toast("Please log in to join a gym", true); closeModal(); location.hash = "#/login"; return; }
+    const gym = CACHE.gyms[gymId] || { name: "this gym" };
+    const p = CACHE.plans[planId];
+    if (!p) return;
+    openModal(`
+      <h2>Join ${esc(gym.name)}</h2>
+      <div class="gf-summary">
+        <div><span>Plan</span><b>${esc(p.name)}</b></div>
+        <div><span>Duration</span><b>${esc(p.duration_days)} days</b></div>
+        <div><span>Price</span><b>${money(p.price_monthly)} / month</b></div>
+        <div><span>Total today</span><b>${money(p.total_price)}</b></div>
+      </div>
+      <form id="gfPay" class="gf-form">
+        <label>Payment method
+          <select name="method"><option value="upi">UPI</option><option value="card">Debit / credit card</option><option value="cash">Pay at the gym</option></select></label>
+        <label id="gfRefWrap"><span id="gfRefLbl">UPI ID</span><input name="ref" placeholder="name@bank" required></label>
+        <p class="fitness-muted">Demo checkout for a college project. No real payment is made and nothing you type here is stored.</p>
+        <button class="btn" type="submit">Pay ${money(p.total_price)} &amp; join</button>
+      </form>`);
+    const f = $("#gfPay");
+    f.elements.method.onchange = () => {
+      const m = f.elements.method.value, ref = f.elements.ref;
+      $("#gfRefWrap").style.display = m === "cash" ? "none" : "grid";
+      ref.required = m !== "cash";
+      $("#gfRefLbl").textContent = m === "upi" ? "UPI ID" : "Card number";
+      ref.placeholder = m === "upi" ? "name@bank" : "1234 5678 9012 3456";
+    };
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = f.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        const m = await post("/gymflow/join", { gym_id: gymId, plan_id: planId, payment_method: f.elements.method.value });
+        openModal(`<div class="gf-done"><div class="gf-tick">✓</div><h2>You're in!</h2>
+          <p>Welcome to <b>${esc(gym.name)}</b>. Your <b>${esc(m.plan_name)}</b> membership is active until <b>${when(m.ends_at)}</b>.</p>
+          <p class="fitness-muted">Paid ${money(m.amount_paid)} (demo)</p>
+          <div class="gf-actions"><a class="btn" href="#/my-gyms">Go to my gyms</a><button class="btn ghost" id="gfClose">Close</button></div></div>`);
+        $("#gfClose").onclick = closeModal;
+        toast("Membership activated 💪");
+      } catch (er) { toast(er.message, true); btn.disabled = false; }
+    };
+  }
+
+  document.addEventListener("click", (e) => {
+    const j = e.target.closest("[data-join]");
+    if (j) { e.preventDefault(); e.stopPropagation(); startJoin(j.dataset.jg, j.dataset.join); return; }
+    const v = e.target.closest("[data-view]");
+    if (v) { e.preventDefault(); e.stopPropagation(); gymDetail(v.dataset.view); }
+  }, true);
+
+  const planRow = (gymId, p, joined) => {
+    CACHE.plans[p.plan_id] = p;
+    return `<div class="gf-plan">
+      <div><b>${esc(p.name)}</b> <small>${money(p.price_monthly)}/month · ${esc(p.duration_days)} days · total ${money(p.total_price)}</small>
+        <ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>
+      <button class="btn small" data-jg="${esc(gymId)}" data-join="${esc(p.plan_id)}" ${joined ? "disabled" : ""}>${joined ? "Joined" : "Join"}</button></div>`;
+  };
+
+  /* ---------------- gym detail modal (photos, plans, join, enquiry) ---------------- */
+  gymDetail = async function (id) {
+    openModal(`<div class="loader">Loading…</div>`);
+    try {
+      const [g, plans, mine] = await Promise.all([
+        api("/gyms/" + id),
+        api(`/gymflow/gyms/${id}/plans`).catch(() => []),
+        store.access ? getAuth("/gymflow/my-memberships").catch(() => []) : Promise.resolve([]),
+      ]);
+      CACHE.gyms[id] = g;
+      const current = mine.find((m) => m.gym_id === id && m.status === "active");
+      const photos = gymPhotos(g, 4);
+      const hours = Object.entries(g.opening_hours || {}).map(([d, h]) => `<div><span>${esc(d)}</span><b>${esc(h)}</b></div>`).join("");
+      openModal(`
+        <div class="gf-gallery"><img id="gfMain" src="${photos[0]}" alt="">
+          <div class="gf-thumbs">${photos.map((p, i) => `<img src="${p}" alt="" data-ph="${p}" class="${i ? "" : "on"}">`).join("")}</div></div>
+        <h2>${esc(g.name)}</h2>
+        <p class="sub" style="margin-bottom:12px">📍 ${esc(g.address)}</p>
+        <div class="meta"><span class="chip hot">${esc(g.subscription_tier)}</span>
+          <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+          ${g.capacity ? `<span class="chip">👥 Capacity ${esc(g.capacity)}</span>` : ""}</div>
+        <p style="color:var(--muted);margin:10px 0 18px">${esc(g.description || "No description yet.")}</p>
+        ${g.equipment?.length ? `<h3>Equipment</h3><div class="meta">${g.equipment.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
+        ${g.facilities?.length ? `<h3>Facilities</h3><div class="meta">${g.facilities.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
+        ${hours ? `<h3>Opening hours</h3><div class="kv">${hours}</div>` : ""}
+        <h3 style="margin-top:22px">Membership plans</h3>
+        ${current ? `<p class="gf-note ok">✓ You are a member until ${when(current.ends_at)} (${esc(current.plan_name)}).</p>` : ""}
+        ${plans.length ? plans.map((p) => planRow(id, p, !!current)).join("") : `<p class="fitness-muted">This gym has no plans yet.</p>`}
+        <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+          ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">📞 Call</a>` : ""}
+          ${g.contact_email ? `<a class="btn ghost small" href="mailto:${esc(g.contact_email)}">✉️ Email</a>` : ""}
+          <button class="btn ghost small" id="favBtn">♥ Favorite</button>
+        </div>
+        <details class="gym-enquiry"><summary>Ask this gym a question</summary>
+          <form id="gymEnquiryForm">
+            <label>Name<input name="full_name" minlength="2" maxlength="120" required></label>
+            <div class="gym-enquiry-contact"><label>Email<input name="email" type="email" maxlength="254"></label>
+              <label>Phone<input name="phone" type="tel" maxlength="32"></label></div>
+            <label>Message (optional)<textarea name="message" maxlength="2000" rows="3"></textarea></label>
+            <button class="btn small" type="submit">Send enquiry</button>
+            <p class="gym-enquiry-status" role="status"></p>
+          </form></details>`);
+      document.querySelectorAll("#modalBody [data-ph]").forEach((t) => (t.onclick = () => {
+        $("#gfMain").src = t.dataset.ph;
+        document.querySelectorAll("#modalBody [data-ph]").forEach((x) => x.classList.toggle("on", x === t));
+      }));
+      $("#gymEnquiryForm").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const f = ev.currentTarget.elements, st = ev.currentTarget.querySelector(".gym-enquiry-status");
+        if (!f.email.value.trim() && !f.phone.value.trim()) { st.textContent = "Add an email or a phone number so the gym can reply."; return; }
+        try {
+          await api(`/gyms/${id}/leads`, { method: "POST", body: { full_name: f.full_name.value.trim(), email: f.email.value.trim() || null, phone: f.phone.value.trim() || null, message: f.message.value.trim() || null } });
+          ev.currentTarget.reset(); st.textContent = "Enquiry sent. The gym can now contact you."; toast("Enquiry sent");
+        } catch (er) { st.textContent = er.message; toast(er.message, true); }
+      };
+      $("#favBtn").onclick = async () => {
+        if (!store.access) { closeModal(); toast("Please login first", true); location.hash = "#/login"; return; }
+        try { const r = await post(`/gyms/${id}/favorite`); toast(r.favorited ? "Added to favorites ♥" : "Removed from favorites"); }
+        catch (er) { toast(er.message, true); }
+      };
+    } catch (e) { openModal(`<div class="empty">${esc(e.message)}</div>`); }
+  };
+
+  /* ---------------- plans page: pick a price -> gyms at that price ---------------- */
+  const gymResultCard = (g) => {
+    CACHE.gyms[g.gym_id] = g;
+    return `<div class="card gym-card">
+      <div class="gym-pic" data-view="${esc(g.gym_id)}" style="cursor:pointer"><img src="${gymPhotos(g, 1)[0]}" alt="" loading="lazy"><span class="chip hot">${esc(g.subscription_tier)}</span></div>
+      <h3>${esc(g.name)}</h3><p>📍 ${esc(g.address)}</p>
+      <div class="meta"><span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span><span class="chip">from ${money(g.cheapest)}/mo</span></div>
+      ${g.plans.map((p) => planRow(g.gym_id, p, false)).join("")}
+      <button class="btn ghost small" data-view="${esc(g.gym_id)}" style="margin-top:12px">View gym</button></div>`;
+  };
+
+  async function findGyms(max, label) {
+    const box = $("#gfResults");
+    box.innerHTML = `<h3 class="dx-title">${esc(label)}</h3><div class="grid">${skeletons(3)}</div>`;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+    try {
+      const d = await api("/gymflow/plans/search?max_price=" + encodeURIComponent(max));
+      box.innerHTML = `<h3 class="dx-title">${esc(label)} <span class="chip">${d.total} gym${d.total === 1 ? "" : "s"}</span></h3>` +
+        (d.gyms.length ? `<div class="grid">${d.gyms.map(gymResultCard).join("")}</div>`
+          : `<div class="empty">No gym has a plan at or below ${money(max)} per month yet. Try a higher budget.</div>`);
+    } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+
+  async function plansPage() {
+    app.innerHTML = `
+    <section class="section">
+      <h2>Choose your membership</h2>
+      <p class="sub">Pick a price and see every gym that sells a plan at or below it. Then join in two clicks.</p>
+      <div class="toggle" id="tType"><button data-t="user" class="on">Members</button><button data-t="gym">Gym owners</button></div>
+      <div class="grid" id="planGrid">${skeletons(3)}</div>
+      <div class="filters" id="gfBudget" style="margin-top:28px">
+        <input id="gfMax" type="number" min="100" step="50" placeholder="Or type your monthly budget in ₹, e.g. 1000">
+        <button class="btn small" id="gfFind">Find gyms</button></div>
+      <div id="gfResults"></div>
+    </section>`;
+    let all = [], type = "user";
+    const draw = () => {
+      const list = all.filter((p) => p.tier_type === type).sort((a, b) => a.display_order - b.display_order);
+      const mid = Math.floor(list.length / 2);
+      $("#gfBudget").style.display = type === "user" ? "" : "none";
+      $("#planGrid").innerHTML = list.length ? list.map((p, i) => `
+        <div class="card plan ${i === mid && list.length > 1 ? "featured" : ""}">
+          <h3>${esc(p.tier_name)}</h3>
+          <div class="price">${money(p.price_monthly)}<small> / month</small></div>
+          <ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+          ${type === "user"
+            ? `<button class="btn block ${i === mid ? "" : "ghost"}" data-price="${esc(p.price_monthly)}" data-label="Gyms with plans up to ${money(p.price_monthly)} / month (${esc(p.tier_name)})">See gyms at ${money(p.price_monthly)}</button>`
+            : `<a class="btn block ${i === mid ? "" : "ghost"}" href="#/signup">Register your gym</a>`}
+        </div>`).join("") : `<div class="empty">No plans available yet.</div>`;
+      if (type !== "user") $("#gfResults").innerHTML = "";
+    };
+    document.querySelectorAll("#tType button").forEach((b) => (b.onclick = () => {
+      document.querySelectorAll("#tType button").forEach((x) => x.classList.remove("on")); b.classList.add("on"); type = b.dataset.t; draw();
+    }));
+    $("#planGrid").onclick = (e) => { const b = e.target.closest("[data-price]"); if (b) findGyms(b.dataset.price, b.dataset.label); };
+    $("#gfFind").onclick = () => { const v = Number($("#gfMax").value); if (!v || v < 100) return toast("Enter a budget of at least ₹100", true); findGyms(v, `Gyms with plans up to ${money(v)} / month`); };
+    $("#gfMax").addEventListener("keydown", (e) => e.key === "Enter" && $("#gfFind").click());
+    try { all = await api("/subscription-plans/?active_only=true"); draw(); }
+    catch (e) { $("#planGrid").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+
+  /* ---------------- My gyms ---------------- */
+  async function renderMine(box) {
+    box.innerHTML = skeletons(2);
+    let rows;
+    try { rows = await getAuth("/gymflow/my-memberships"); } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    box.innerHTML = rows.length ? `<div class="grid">${rows.map((m) => `
+      <div class="card gym-card">
+        <div class="gym-pic" data-view="${esc(m.gym_id)}" style="cursor:pointer"><img src="${gymPhotos({ gym_id: m.gym_id }, 1)[0]}" alt="" loading="lazy">
+          <span class="chip ${m.status === "active" ? "hot" : ""}">${esc(m.status)}</span></div>
+        <h3>${esc(m.gym_name || "Gym")}</h3>
+        <div class="kv"><div>Plan <b>${esc(m.plan_name)}</b></div><div>Paid <b>${money(m.amount_paid)}</b></div>
+          <div>${m.status === "active" ? "Ends" : "Ended"} <b>${when(m.ends_at)}</b></div>${m.status === "active" ? `<div>Days left <b>${esc(m.days_left)}</b></div>` : ""}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn small" data-view="${esc(m.gym_id)}">View gym</button>
+          ${m.status === "active" ? `<button class="btn ghost small" data-cancel="${esc(m.membership_id)}">Cancel</button>` : `<button class="btn ghost small" data-view="${esc(m.gym_id)}">Rejoin</button>`}
+        </div></div>`).join("")}</div>`
+      : `<div class="empty">You haven't joined a gym yet.<br><a class="btn small" href="#/gyms">Browse gyms</a> <a class="btn ghost small" href="#/plans">Find by price</a></div>`;
+    box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => confirm("Cancel this membership?") && run(() => post(`/gymflow/memberships/${b.dataset.cancel}/cancel`), () => { toast("Membership cancelled"); renderMine(box); })));
+  }
+  function myGymsPage() {
+    if (needLogin()) return;
+    app.innerHTML = `<section class="section"><h2>My gyms</h2><p class="sub">Every gym you have joined and its membership status.</p><div id="gfMine"></div></section>`;
+    renderMine($("#gfMine"));
+  }
+  window.gfMember = (box) => { if (box) renderMine(box); };
+
+  /* ---------------- owner: registration status, plans, members ---------------- */
+  const statusBadge = (g, a) => {
+    if (g.status === "active") return `<span class="gf-badge ok">✓ Approved &amp; live</span>`;
+    if (g.status === "draft") return `<span class="gf-badge wait">⏳ Waiting for admin approval</span>`;
+    if (g.status === "closed") return `<span class="gf-badge bad">✕ Rejected${a?.reason ? ": " + esc(a.reason) : ""}</span>`;
+    return `<span class="gf-badge bad">${esc(g.status)}</span>`;
+  };
+
+  window.gfOwner = async (gyms) => {
+    const box = $("#gfOwner");
+    if (!box) return;
+    let appr = {};
+    try { appr = await getAuth("/gymflow/owner/approvals"); } catch {}
+    const live = gyms.filter((g) => g.status === "active");
+    box.innerHTML = `
+      <h3 class="dx-title">Gym registrations</h3>
+      <div class="gf-reg">${gyms.length ? gyms.map((g) => `
+        <div class="card gf-regcard"><div><h3>${esc(g.name)}</h3><p>📍 ${esc(g.address)}</p>${statusBadge(g, appr[g.gym_id])}</div>
+          <div class="gf-regbtns">${g.status !== "active" ? `<button class="btn ghost small" data-edit="${esc(g.gym_id)}">Edit details</button>` : ""}
+            ${g.status === "closed" ? `<button class="btn small" data-resub="${esc(g.gym_id)}">Resubmit for approval</button>` : ""}</div></div>`).join("")
+        : `<div class="empty">No gyms yet. Register your first gym with the form below. An admin will review and approve it.</div>`}</div>
+      <h3 class="dx-title">Plans &amp; members</h3>
+      <div id="gfPM">${live.length ? `<div class="filters"><select id="gfPick">${live.map((g) => `<option value="${esc(g.gym_id)}">${esc(g.name)}</option>`).join("")}</select></div><div id="gfPMBody"></div>`
+        : `<div class="empty">Plans and members appear here once an admin approves one of your gyms.</div>`}</div>`;
+
+    box.querySelectorAll("[data-resub]").forEach((b) => (b.onclick = () => run(() => post(`/gymflow/owner/gyms/${b.dataset.resub}/resubmit`), () => { toast("Sent for approval again"); routes["/dashboard"](); })));
+    box.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editGym(gyms.find((x) => x.gym_id === b.dataset.edit))));
+    if (live.length) { $("#gfPick").onchange = () => loadPM($("#gfPick").value); loadPM(live[0].gym_id); }
+  };
+
+  function editGym(g) {
+    const j = (a) => esc((a || []).join(", "));
+    openModal(`<h2>Edit ${esc(g.name)}</h2>
+      <form id="gfEdit" class="gf-form">
+        <label>Name<input name="name" value="${esc(g.name)}" required></label>
+        <label>Address<input name="address" value="${esc(g.address)}" required></label>
+        <label>Description<input name="description" value="${esc(g.description || "")}"></label>
+        <label>Phone<input name="contact_phone" value="${esc(g.contact_phone || "")}"></label>
+        <label>Email<input name="contact_email" type="email" value="${esc(g.contact_email || "")}"></label>
+        <label>Capacity<input name="capacity" type="number" min="1" value="${esc(g.capacity ?? "")}"></label>
+        <label>Equipment (comma separated)<input name="equipment" value="${j(g.equipment)}"></label>
+        <label>Facilities (comma separated)<input name="facilities" value="${j(g.facilities)}"></label>
+        <button class="btn" type="submit">Save changes</button></form>`);
+    $("#gfEdit").onsubmit = (e) => {
+      e.preventDefault();
+      const f = e.target.elements, n = (k) => f[k].value.trim() || null, l = (k) => f[k].value.split(",").map((x) => x.trim()).filter(Boolean);
+      run(() => patch(`/gyms/${g.gym_id}`, { name: n("name"), address: n("address"), description: n("description"), latitude: g.latitude ?? null, longitude: g.longitude ?? null,
+        contact_phone: n("contact_phone"), contact_email: n("contact_email"), capacity: f.capacity.value ? +f.capacity.value : null,
+        equipment: l("equipment"), facilities: l("facilities"), opening_hours: g.opening_hours || {} }), () => { closeModal(); toast("Saved"); routes["/dashboard"](); });
+    };
+  }
+
+  async function loadPM(gymId) {
+    const body = $("#gfPMBody");
+    body.innerHTML = skeletons(1);
+    try {
+      const [plans, mem] = await Promise.all([api(`/gymflow/gyms/${gymId}/plans`), getAuth(`/gymflow/owner/gyms/${gymId}/members`)]);
+      body.innerHTML = `
+        <div class="dx-stats">
+          <div class="dx-stat"><span>Active members</span><b>${esc(mem.active)}</b></div>
+          <div class="dx-stat"><span>Total joined</span><b>${esc(mem.total)}</b></div>
+          <div class="dx-stat"><span>Revenue (demo)</span><b>${money(mem.revenue)}</b></div></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+          <div class="card"><h3>Your plans</h3>
+            ${plans.length ? plans.map((p) => `<div class="gf-plan"><div><b>${esc(p.name)}</b> <small>${money(p.price_monthly)}/month · ${esc(p.duration_days)} days</small>
+              <ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div><button class="btn ghost small" data-rmplan="${esc(p.plan_id)}">Remove</button></div>`).join("") : `<p>No plans yet. Add one below.</p>`}
+            <form id="gfAddPlan" class="gf-form" style="margin-top:14px">
+              <input name="name" placeholder="Plan name, e.g. Student Pass" required minlength="2">
+              <div style="display:flex;gap:10px"><input name="price" type="number" min="1" step="1" placeholder="Price per month (₹)" required>
+                <select name="days"><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days</option></select></div>
+              <input name="features" placeholder="Features, comma separated">
+              <button class="btn small" type="submit">Add plan</button></form></div>
+          <div class="card"><h3>Members</h3>
+            ${mem.members.length ? `<div class="gf-table">${mem.members.map((m) => `<div><span><b>${esc(m.member_name)}</b><br><small>${esc(m.member_email)}</small></span>
+              <span>${esc(m.plan_name)}<br><small>until ${when(m.ends_at)}</small></span>${chip(m.status, m.status === "active")}</div>`).join("")}</div>` : `<p>No members yet. They appear here when someone joins.</p>`}</div>
+        </div>`;
+      body.querySelectorAll("[data-rmplan]").forEach((b) => (b.onclick = () => confirm("Remove this plan?") && run(() => del(`/gymflow/owner/plans/${b.dataset.rmplan}`), () => loadPM(gymId))));
+      $("#gfAddPlan").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target.elements;
+        run(() => post("/gymflow/owner/plans", { gym_id: gymId, name: f.name.value.trim(), price_monthly: +f.price.value, duration_days: +f.days.value,
+          features: f.features.value.split(",").map((x) => x.trim()).filter(Boolean) }), () => { toast("Plan added"); loadPM(gymId); });
+      };
+    } catch (e) { body.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+
+  /* ---------------- admin: stats, gym approvals, memberships ---------------- */
+  window.gfAdminStats = async (el) => {
+    if (!el) return;
+    try {
+      const s = await getAuth("/gymflow/admin/stats");
+      el.innerHTML = `<div class="dx-stats">
+        <div class="dx-stat"><span>Users</span><b>${esc(s.users)}</b></div>
+        <div class="dx-stat"><span>Live gyms</span><b>${esc(s.gyms_active)}</b></div>
+        <div class="dx-stat ${s.gyms_pending ? "hot" : ""}"><span>Awaiting approval</span><b>${esc(s.gyms_pending)}</b></div>
+        <div class="dx-stat"><span>Active memberships</span><b>${esc(s.memberships_active)}</b></div>
+        <div class="dx-stat"><span>Revenue (demo)</span><b>${money(s.revenue)}</b></div></div>`;
+    } catch { el.innerHTML = ""; }
+  };
+
+  window.gfAdminApprovals = (el) => {
+    el.innerHTML = `<div class="filters" style="margin-bottom:24px"><select id="gfView"><option value="pending">Waiting for approval</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div id="gfAL"></div>`;
+    const load = async () => {
+      const l = $("#gfAL"); l.innerHTML = skeletons(2);
+      try {
+        const rows = await getAuth("/gymflow/admin/gyms?view=" + $("#gfView").value);
+        l.innerHTML = rows.length ? rows.map((g) => `
+          <div class="card gf-admincard">
+            <div class="gym-pic sm"><img src="${gymPhotos(g, 1)[0]}" alt=""></div>
+            <div style="flex:1;min-width:240px"><h3>${esc(g.name)} ${chip(g.status === "draft" ? "pending" : g.status, g.status === "draft")}</h3>
+              <p>📍 ${esc(g.address)}${g.capacity ? " · 👥 " + esc(g.capacity) : ""}</p>
+              <p>Owner: <b>${esc(g.owner_name || "—")}</b> · ${esc(g.owner_email || "")}${g.contact_phone ? " · " + esc(g.contact_phone) : ""}</p>
+              <p style="color:var(--muted)">${esc(g.description || "No description")}</p>
+              <div class="meta">${(g.equipment || []).slice(0, 6).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+              ${g.last_reason ? `<p class="bad">Rejection reason: ${esc(g.last_reason)}</p>` : ""}
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+                ${g.status !== "active" ? `<button class="btn small" data-ok="${esc(g.gym_id)}">Approve</button>` : ""}
+                ${g.status !== "closed" ? `<button class="btn ghost small" data-no="${esc(g.gym_id)}">Reject</button>` : ""}</div></div></div>`).join("")
+          : `<div class="empty">Nothing here.</div>`;
+        const after = () => { load(); window.gfAdminStats($("#aStats")); };
+        l.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => confirm("Approve this gym? It becomes visible to every member.") && run(() => post(`/gymflow/admin/gyms/${b.dataset.ok}/approve`, {}), () => { toast("Gym approved"); after(); })));
+        l.querySelectorAll("[data-no]").forEach((b) => (b.onclick = () => {
+          openModal(`<h2>Reject gym</h2><form id="gfRej" class="gf-form"><label>Reason (the owner will see this)<textarea name="r" rows="3" minlength="3" required></textarea></label><button class="btn" type="submit">Reject gym</button></form>`);
+          $("#gfRej").onsubmit = (e) => { e.preventDefault(); run(() => post(`/gymflow/admin/gyms/${b.dataset.no}/reject`, { reason: e.target.elements.r.value.trim() }), () => { closeModal(); toast("Gym rejected"); after(); }); };
+        }));
+      } catch (e) { l.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+    };
+    $("#gfView").onchange = load;
+    load();
+  };
+
+  window.gfAdminMemberships = async (el) => {
+    try {
+      const rows = await getAuth("/gymflow/admin/memberships?limit=150");
+      el.innerHTML = rows.length ? `<div class="card"><div class="gf-table wide">${rows.map((m) => `<div>
+        <span><b>${esc(m.member_name)}</b><br><small>${esc(m.member_email)}</small></span><span>${esc(m.gym_name || "—")}<br><small>${esc(m.plan_name)}</small></span>
+        <span>${money(m.amount_paid)}<br><small>${when(m.created_at)}</small></span>${chip(m.status, m.status === "active")}</div>`).join("")}</div></div>`
+        : `<div class="empty">No memberships yet.</div>`;
+    } catch (e) { el.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  };
+
+  /* ---------------- routes ---------------- */
+  routes["/plans"] = plansPage;
+  routes["/my-gyms"] = myGymsPage;
+  router();
+})();

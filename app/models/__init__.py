@@ -1,0 +1,88 @@
+# app/models/__init__.py
+
+# Core authentication
+from .users import User
+from .auth import Session, OTP, OAuthAccount, PasswordResetToken, AdminInvite
+
+# Gym management
+from .gyms import Gym, GymPhoto, GymDocument
+
+# Dietician management
+from .dieticians import Dietician, DieticianDocument
+
+# Financial
+from .financials import (
+    SubscriptionTier,
+    Subscription,
+    Payment,
+    PaymentReconciliationEvent,
+    Payout,
+)
+
+# Audit logs
+from .audit_logs import AuditLog
+
+# File management
+from .files import File
+
+# Notifications & Communication
+from .notifications import Notification, NotificationRecipient, DeviceToken
+from .announcements import Announcement, AnnouncementRead
+from .messages import Message
+
+# Ratings & Reviews
+from .ratings import Rating
+
+# Fitness & Workouts
+from .goals import Exercise, WorkoutSession, SessionExercise
+from .fitness_ai import FitnessProfile, AIConversation, AIMessage, FitnessPlan
+from .checkins import Checkin
+from .leads import GymLead
+
+# Verification system
+from .verifications import VerificationApplication, VerificationDocument
+
+# Relationships
+from .relationships import UserFavoriteGym, ClientAssignment, GymStaff
+
+# Optional: export all
+__all__ = [
+    # Authentication
+    "User",
+    "Session", "OTP", "OAuthAccount", "PasswordResetToken", "AdminInvite",
+    
+    # Gym
+    "Gym", "GymPhoto", "GymDocument",
+    
+    # Dietician
+    "Dietician", "DieticianDocument",
+    
+    # Financial
+    "SubscriptionTier", "Subscription", "Payment", "PaymentReconciliationEvent", "Payout",
+
+    # Audit logs
+    "AuditLog",
+    
+    # Files
+    "File",
+    
+    # Communication
+    "Notification", "NotificationRecipient", "DeviceToken",
+    "Announcement", "AnnouncementRead",
+    "Message",
+    
+    # Ratings
+    "Rating",
+    
+    # Fitness
+    "Exercise", "WorkoutSession", "SessionExercise",
+    "FitnessProfile", "AIConversation", "AIMessage", "FitnessPlan",
+    "Checkin",
+    "GymLead",
+    
+    # Verification
+    "VerificationApplication", "VerificationDocument",
+    
+    # Relationships
+    "UserFavoriteGym", "ClientAssignment", "GymStaff",
+]

@@ -1,0 +1,695 @@
+/* IMPULSO AI studio on the member Fitness page: four assistants (general, diet, fitness, enquiries),
+   each with its own chats, plus saved plans and the fitness profile. Uses helpers from app.js and member.js. */
+(() => {
+  const ASSISTANTS = {
+    general: {
+      label: "IMPULSO AI",
+      short: "Ask anything",
+      icon: "fas fa-magic",
+      intro: "Ask anything, from training and food to gym questions and everyday tasks.",
+      placeholder: "Ask IMPULSO AI anything",
+      prompts: [
+        "Plan a 20-minute routine I can do at home",
+        "What should I eat after a workout?",
+        "Explain progressive overload in simple terms",
+        "Help me write a message asking a gym about trial classes",
+      ],
+    },
+    diet: {
+      label: "Diet planner",
+      short: "Meals and nutrition",
+      icon: "fas fa-apple-alt",
+      intro: "Meal ideas, grocery lists and healthy swaps, shaped by your allergies and preferences.",
+      placeholder: "Ask about meals, swaps or meal prep",
+      prompts: [
+        "Suggest a vegetarian high-protein lunch",
+        "Make a budget meal-prep list for three days",
+        "Healthy Maharashtrian breakfast ideas",
+        "Easy snacks before an evening workout",
+      ],
+    },
+    fitness: {
+      label: "Fitness planner",
+      short: "Training and form",
+      icon: "fas fa-dumbbell",
+      intro: "Shape your routine, fit sessions into your time, and get form cues for any exercise.",
+      placeholder: "Ask about your routine or technique",
+      prompts: [
+        "Shorten my plan to 45 minutes a session",
+        "How do I progress my squats safely?",
+        "Suggest a warm-up before leg day",
+        "How much rest should I take between sets?",
+      ],
+    },
+    enquiries: {
+      label: "Enquiries",
+      short: "Help and gym queries",
+      icon: "fas fa-headset",
+      intro: "Questions about IMPULSO, gyms, memberships, check-ins and updates.",
+      placeholder: "Ask about gyms, memberships or the app",
+      prompts: [
+        "How do I check in at a gym?",
+        "How do I save a gym as a favourite?",
+        "Where do I see updates from my gym?",
+        "What can I find on the map?",
+      ],
+      links: [
+        ["#/gyms", "Browse gyms", "fas fa-search"],
+        ["#/map", "Open the map", "fas fa-map-marked-alt"],
+        ["#/plans", "View plans", "fas fa-tags"],
+        ["#/inbox", "Open inbox", "fas fa-envelope"],
+        ["#/contact", "Contact us", "fas fa-phone-alt"],
+      ],
+    },
+  };
+
+  const state = {
+    profile: null,
+    aiStatus: null,
+    plans: [],
+    conversations: [],
+    exercises: [],
+    assistant: "general",
+    conversationId: null,
+    messages: [],
+    pending: false,
+    loading: false,
+  };
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[char]));
+  const listValue = (value) => (value || []).join(", ");
+  const isAssistant = (id) => Object.prototype.hasOwnProperty.call(ASSISTANTS, id);
+  const consented = () => Boolean(state.profile?.ai_data_sharing_consent);
+  const conversationsFor = (assistant) => state.conversations.filter((c) => (c.assistant || "general") === assistant);
+
+  /* Replies: escape first, then add only paragraphs, lists, bold and inline code. */
+  const inline = (text) => esc(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+
+  function formatReply(text) {
+    const itemPattern = /^\s*(?:[-*•]|\d+[.)])\s+/;
+    return String(text ?? "")
+      .trim()
+      .split(/\n{2,}/)
+      .map((block) => {
+        const lines = block.split("\n").map((line) => line.trimEnd()).filter((line) => line.trim());
+        if (!lines.length) return "";
+        if (lines.every((line) => itemPattern.test(line))) {
+          const tag = /^\s*\d+[.)]\s/.test(lines[0]) ? "ol" : "ul";
+          return `<${tag}>${lines.map((line) => `<li>${inline(line.replace(itemPattern, ""))}</li>`).join("")}</${tag}>`;
+        }
+        return `<p>${lines.map((line) => inline(line)).join("<br>")}</p>`;
+      })
+      .join("");
+  }
+
+  function showBanner() {
+    if (!state.aiStatus?.configured) {
+      return `<div class="fitness-banner warning" role="status">
+        AI replies are disabled until <code>AI_API_BASE_URL</code> and <code>AI_MODEL</code> are configured.
+        No external AI service has been selected or contacted.
+      </div>`;
+    }
+    return `<div class="fitness-banner success" role="status">
+      AI is connected. Your profile and messages are sent only after you turn on data sharing below.
+    </div>`;
+  }
+
+  function renderProfile() {
+    const profile = state.profile || {};
+    return `
+      <form class="fitness-form" id="fitnessProfileForm">
+        <div class="fitness-grid">
+          <label>Fitness goal
+            <select name="goal">
+              ${["general", "strength", "hypertrophy", "fat_loss", "endurance"].map((item) =>
+                `<option value="${item}" ${(profile.goal || "general") === item ? "selected" : ""}>${item.replace("_", " ")}</option>`
+              ).join("")}
+            </select>
+          </label>
+          <label>Experience
+            <select name="experience_level">
+              ${["beginner", "intermediate", "advanced"].map((item) =>
+                `<option value="${item}" ${(profile.experience_level || "beginner") === item ? "selected" : ""}>${item}</option>`
+              ).join("")}
+            </select>
+          </label>
+          <label>Training days per week
+            <select name="days_per_week">
+              ${[2, 3, 4, 5, 6].map((item) =>
+                `<option value="${item}" ${(profile.days_per_week || 3) === item ? "selected" : ""}>${item}</option>`
+              ).join("")}
+            </select>
+          </label>
+          <label>Minutes per session
+            <input name="session_minutes" type="number" min="20" max="120" step="5" value="${esc(profile.session_minutes || 60)}" required />
+          </label>
+          <label>Training location
+            <select name="location">
+              <option value="gym" ${(profile.location || "gym") === "gym" ? "selected" : ""}>Gym</option>
+              <option value="home" ${profile.location === "home" ? "selected" : ""}>Home</option>
+            </select>
+          </label>
+          <label>Available equipment
+            <input name="equipment" value="${esc(listValue(profile.equipment))}" placeholder="Dumbbells, resistance bands" />
+          </label>
+        </div>
+        <label>Injury areas to avoid (optional)
+          <input name="injuries" value="${esc(listValue(profile.injuries))}" placeholder="knee, shoulder, lower_back, wrist, elbow" />
+        </label>
+        <label>Diet preferences (optional)
+          <input name="dietary_preferences" value="${esc(listValue(profile.dietary_preferences))}" placeholder="vegetarian, Maharashtrian meals" />
+        </label>
+        <label>Food allergies (optional)
+          <input name="allergies" value="${esc(listValue(profile.allergies))}" placeholder="List allergens separated by commas" />
+        </label>
+        <label class="check-row">
+          <input name="ai_data_sharing_consent" type="checkbox" ${profile.ai_data_sharing_consent ? "checked" : ""} />
+          <span>I consent to sending the profile preferences and prompts needed for AI responses to the configured AI endpoint. I can revoke this consent by unchecking and saving.</span>
+        </label>
+        <p class="fitness-note">We do not ask for age, weight, or medical diagnoses in this profile. AI suggestions are general information, not medical care.</p>
+        <button class="btn small" type="submit">Save fitness profile</button>
+      </form>`;
+  }
+
+  function renderPlan(plan) {
+    const data = plan.plan_data || {};
+    if (plan.plan_type === "diet") {
+      const meals = (data.meals || []).map((meal) =>
+        `<li><b>${esc(meal.meal)}</b>: ${(meal.options || []).map(esc).join(" · ")}</li>`
+      ).join("");
+      return `<article class="fitness-plan">
+        <h4>${esc(plan.title)}</h4><p>${esc(data.summary)}</p>
+        <ul>${meals}</ul>
+        <p class="fitness-muted"><b>Hydration:</b> ${esc(data.hydration_tip)}</p>
+        <p class="fitness-muted"><b>Safety:</b> ${esc(data.safety_note)}</p>
+        <button class="btn ghost small" data-delete-plan="${esc(plan.plan_id)}">Delete plan</button>
+      </article>`;
+    }
+    const weeks = (data.weeks || []).map((week) => {
+      const sessions = (week.sessions || []).map((session) => {
+        const exercises = (session.exercises || []).map((exercise) => {
+          const label = exercise.name || exercise.exercise || exercise.id || "Exercise";
+          const prescription = [exercise.sets && `${exercise.sets} sets`, exercise.reps && `${exercise.reps} reps`, exercise.load_kg && `${exercise.load_kg} kg`].filter(Boolean).join(" · ");
+          return `<li>${esc(label)}${prescription ? ` — ${esc(prescription)}` : ""}</li>`;
+        }).join("");
+        return `<li><b>${esc(session.day)} · ${esc(session.name)}</b><ul>${exercises}</ul></li>`;
+      }).join("");
+      return `<details><summary>Week ${esc(week.week)}: ${esc(week.label)}</summary><ul>${sessions}</ul></details>`;
+    }).join("");
+    const summary = data.summary || {};
+    return `<article class="fitness-plan">
+      <h4>${esc(plan.title)}</h4>
+      <p>${esc(summary.days_per_week)} days/week · ${esc(summary.session_minutes)} min/session · ${esc(summary.split)}</p>
+      <details><summary>View four-week plan</summary>${weeks}</details>
+      ${(data.notes || []).length ? `<p class="fitness-muted">${data.notes.map(esc).join(" ")}</p>` : ""}
+      <p class="fitness-muted">${esc(data.disclaimer)}</p>
+      <button class="btn ghost small" data-delete-plan="${esc(plan.plan_id)}">Delete plan</button>
+    </article>`;
+  }
+
+  function renderPlans() {
+    const target = $("#fitnessPlanList");
+    if (!target) return;
+    target.innerHTML = state.plans.length
+      ? state.plans.map((plan) => renderPlan(plan)).join("")
+      : `<p class="fitness-muted">Your generated plans will appear here.</p>`;
+    target.querySelectorAll("[data-delete-plan]").forEach((button) => {
+      button.onclick = async () => {
+        try {
+          await api(`/fitness/plans/${encodeURIComponent(button.dataset.deletePlan)}`, { method: "DELETE", auth: true });
+          state.plans = state.plans.filter((plan) => plan.plan_id !== button.dataset.deletePlan);
+          renderPlans();
+          toast("Plan deleted");
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+    });
+  }
+
+  function bubble(message) {
+    if (message.role === "user") {
+      return `<div class="ai-msg user"><div class="ai-bubble">${esc(message.content).replace(/\n/g, "<br>")}</div></div>`;
+    }
+    return `<div class="ai-msg assistant"><span class="ai-avatar" aria-hidden="true"><i class="fas fa-bolt"></i></span><div class="ai-bubble ai-prose">${formatReply(message.content)}</div></div>`;
+  }
+
+  function typingRow() {
+    return `<div class="ai-msg assistant" role="status"><span class="ai-avatar" aria-hidden="true"><i class="fas fa-bolt"></i></span><div class="ai-bubble ai-typing" aria-label="Replying"><span></span><span></span><span></span></div></div>`;
+  }
+
+  function renderThread() {
+    const log = $("#aiLog");
+    if (!log) return;
+    const meta = ASSISTANTS[state.assistant];
+    if (state.loading) {
+      log.innerHTML = `<p class="ai-status">Loading conversation…</p>`;
+    } else if (state.messages.length) {
+      log.innerHTML = state.messages.map((message) => bubble(message)).join("") + (state.pending ? typingRow() : "");
+    } else if (state.pending) {
+      log.innerHTML = typingRow();
+    } else {
+      log.innerHTML = `
+        <div class="ai-empty">
+          <span class="ai-empty-icon" aria-hidden="true"><i class="${meta.icon}"></i></span>
+          <h3>${esc(meta.label)}</h3>
+          <p>${esc(meta.intro)}</p>
+          <div class="ai-prompts">
+            ${meta.prompts.map((prompt) => `<button type="button" class="ai-prompt" data-prompt="${esc(prompt)}"${consented() ? "" : " disabled"}>${esc(prompt)}</button>`).join("")}
+          </div>
+        </div>`;
+      log.querySelectorAll("[data-prompt]").forEach((button) => {
+        button.onclick = () => send(button.dataset.prompt);
+      });
+    }
+    log.scrollTop = log.scrollHeight;
+    updateComposer();
+  }
+
+  function updateComposer() {
+    const input = $("#aiInput");
+    const sendButton = $("#aiSend");
+    const gate = $("#aiGate");
+    if (!input || !sendButton || !gate) return;
+    const ready = consented();
+    input.disabled = !ready || state.pending;
+    sendButton.disabled = !ready || state.pending;
+    gate.hidden = ready;
+    document.querySelectorAll("[data-assistant]").forEach((tab) => {
+      tab.disabled = state.pending;
+    });
+    const newButton = $("#aiNew");
+    if (newButton) newButton.disabled = state.pending;
+    const deleteButton = $("#aiDelete");
+    if (deleteButton) deleteButton.disabled = state.pending || !state.conversationId;
+  }
+
+  function renderRail() {
+    const list = $("#aiRailList");
+    if (!list) return;
+    const items = conversationsFor(state.assistant);
+    list.innerHTML = items.length
+      ? items.map((c) => `<button type="button" class="ai-convo${c.conversation_id === state.conversationId ? " on" : ""}" data-convo="${esc(c.conversation_id)}" title="${esc(c.title)}"${state.pending ? " disabled" : ""}>${esc(c.title)}</button>`).join("")
+      : `<p class="ai-rail-empty">No chats yet. Send a message to start one.</p>`;
+    list.querySelectorAll("[data-convo]").forEach((button) => {
+      button.onclick = () => openConversation(button.dataset.convo);
+    });
+  }
+
+  function renderStage() {
+    const meta = ASSISTANTS[state.assistant];
+    const icon = $("#aiStageIcon");
+    if (icon) icon.className = meta.icon;
+    const title = $("#aiStageTitle");
+    if (title) title.textContent = meta.label;
+    const sub = $("#aiStageSub");
+    if (sub) sub.textContent = meta.short;
+    const input = $("#aiInput");
+    if (input) input.placeholder = meta.placeholder;
+  }
+
+  function renderTools() {
+    const target = $("#aiTools");
+    if (!target) return;
+    const ready = consented();
+    const exercises = state.exercises.map((exercise) =>
+      `<option value="${esc(exercise.exercise_id)}">${esc(exercise.name)} · ${esc(exercise.category)}</option>`
+    ).join("");
+    const tools = {
+      general: "",
+      diet: `<form id="aiDietForm" class="ai-tool-form">
+          <span class="ai-tool-label">Meal plan builder</span>
+          <div class="ai-tool-row">
+            <input id="dietPreferences" maxlength="500" placeholder="Meal timing, foods you enjoy, or budget" aria-label="Meal preferences" />
+            <button class="btn small" id="generateDiet" type="submit"${ready ? "" : " disabled"}><i class="fas fa-utensils" aria-hidden="true"></i> Create meal plan</button>
+          </div>
+          ${ready ? "" : `<p class="fitness-note">Turn on AI data sharing in your profile to create meal plans.</p>`}
+        </form>`,
+      fitness: `<div class="ai-tool-row">
+          <button class="btn small" id="generateWorkout" type="button" title="Built by the workout planner. No AI call is needed."><i class="fas fa-dumbbell" aria-hidden="true"></i> Generate 4-week workout</button>
+          <details class="ai-details">
+            <summary>Explain an exercise</summary>
+            <form id="exerciseGuideForm" class="ai-tool-form">
+              <select id="exerciseSelect" required aria-label="Exercise">${exercises}</select>
+              <div class="ai-tool-row">
+                <input id="exerciseQuestion" maxlength="400" placeholder="Optional: what should I focus on?" aria-label="Question about this exercise" />
+                <button class="btn ghost small" type="submit"><i class="fas fa-search" aria-hidden="true"></i> Explain</button>
+              </div>
+            </form>
+            <div id="exerciseGuideResult" class="ai-guide"></div>
+          </details>
+        </div>`,
+      enquiries: `<nav class="ai-links" aria-label="Quick links">${ASSISTANTS.enquiries.links.map(([href, label, icon]) =>
+        `<a class="ai-link" href="${href}"><i class="${icon}" aria-hidden="true"></i>${esc(label)}</a>`
+      ).join("")}</nav>`,
+    };
+    target.innerHTML = tools[state.assistant] || "";
+    bindTools();
+  }
+
+  function bindTools() {
+    const workout = $("#generateWorkout");
+    if (workout) {
+      workout.onclick = async () => {
+        workout.disabled = true;
+        try {
+          const plan = await api("/fitness/workouts", { method: "POST", body: {}, auth: true });
+          state.plans.unshift(plan);
+          renderPlans();
+          toast("Workout plan created");
+        } catch (error) {
+          toast(error.message, true);
+        } finally {
+          workout.disabled = false;
+        }
+      };
+    }
+
+    const diet = $("#aiDietForm");
+    if (diet) {
+      diet.onsubmit = async (event) => {
+        event.preventDefault();
+        const button = $("#generateDiet");
+        button.disabled = true;
+        try {
+          const plan = await api("/fitness/diet-plans", {
+            method: "POST",
+            body: { additional_preferences: $("#dietPreferences").value.trim() },
+            auth: true,
+          });
+          state.plans.unshift(plan);
+          renderPlans();
+          toast("Meal suggestions created");
+        } catch (error) {
+          toast(error.message, true);
+        } finally {
+          button.disabled = !consented();
+        }
+      };
+    }
+
+    const guide = $("#exerciseGuideForm");
+    if (guide) {
+      guide.onsubmit = async (event) => {
+        event.preventDefault();
+        const button = guide.querySelector("button[type='submit']");
+        const exerciseId = $("#exerciseSelect").value;
+        if (!exerciseId) {
+          toast("No active exercises are available", true);
+          return;
+        }
+        button.disabled = true;
+        try {
+          const result = await api(`/fitness/exercises/${encodeURIComponent(exerciseId)}/guide`, {
+            method: "POST",
+            body: { context: $("#exerciseQuestion").value.trim() },
+            auth: true,
+          });
+          $("#exerciseGuideResult").innerHTML = `
+            <h4>${esc(result.name)}</h4><p>${esc(result.overview)}</p>
+            <h4>How to do it</h4><ol>${result.steps.map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
+            <h4>Common mistakes</h4><ul>${result.common_mistakes.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
+            <h4>Modifications</h4><ul>${result.modifications.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
+            <p class="fitness-muted"><b>Safety:</b> ${esc(result.safety_note)}</p>`;
+        } catch (error) {
+          toast(error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      };
+    }
+  }
+
+  function shell() {
+    return `
+      <section class="section ai-studio">
+        <h2>IMPULSO AI</h2>
+        <p class="sub">Four assistants for training, nutrition, gym enquiries and everyday questions. Your profile is shared only when you allow it.</p>
+        ${showBanner()}
+        <div class="ai-switch" role="group" aria-label="Choose an assistant">
+          ${Object.entries(ASSISTANTS).map(([id, meta]) => `
+            <button type="button" class="ai-tab" data-assistant="${id}" aria-pressed="false">
+              <i class="${meta.icon}" aria-hidden="true"></i>
+              <span><b>${esc(meta.label)}</b><small>${esc(meta.short)}</small></span>
+            </button>`).join("")}
+        </div>
+        <div class="ai-workspace">
+          <aside class="ai-rail" aria-label="Chats">
+            <button type="button" class="btn small block" id="aiNew"><i class="fas fa-plus" aria-hidden="true"></i> New chat</button>
+            <div id="aiRailList" class="ai-rail-list"></div>
+            <button type="button" class="ai-danger" id="aiDelete" disabled>Delete this chat</button>
+          </aside>
+          <div class="ai-stage">
+            <div class="ai-stage-head">
+              <span class="ai-stage-icon" aria-hidden="true"><i id="aiStageIcon"></i></span>
+              <div><h3 id="aiStageTitle"></h3><p id="aiStageSub"></p></div>
+            </div>
+            <div id="aiTools" class="ai-tools"></div>
+            <div id="aiLog" class="ai-log" aria-live="polite"></div>
+            <div id="aiGate" class="ai-gate" hidden>
+              <span>Turn on AI data sharing in your profile to start chatting.</span>
+              <button type="button" class="btn ghost small" id="aiGoProfile">Go to profile</button>
+            </div>
+            <form id="aiComposer" class="ai-composer">
+              <textarea id="aiInput" rows="1" maxlength="4000" aria-label="Message" required></textarea>
+              <button class="ai-send" id="aiSend" type="submit" aria-label="Send message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+            </form>
+          </div>
+        </div>
+        <div class="ai-lower">
+          <section class="card fitness-card">
+            <h3>Saved plans</h3>
+            <div id="fitnessPlanList" class="fitness-plan-list"></div>
+          </section>
+          <section class="card fitness-card" id="aiProfile">
+            <h3>Fitness profile</h3>
+            ${renderProfile()}
+            <p id="fitnessConsentNotice" class="fitness-note"></p>
+          </section>
+        </div>
+      </section>`;
+  }
+
+  function setAssistant(id) {
+    if (!isAssistant(id)) return;
+    state.assistant = id;
+    state.pending = false;
+    state.loading = false;
+    state.messages = [];
+    state.conversationId = conversationsFor(id)[0]?.conversation_id || null;
+    document.querySelectorAll("[data-assistant]").forEach((tab) => {
+      tab.setAttribute("aria-pressed", String(tab.dataset.assistant === id));
+    });
+    renderStage();
+    renderTools();
+    renderRail();
+    if (state.conversationId) {
+      openConversation(state.conversationId);
+    } else {
+      renderThread();
+    }
+  }
+
+  async function openConversation(conversationId) {
+    state.conversationId = conversationId;
+    state.messages = [];
+    state.loading = true;
+    renderRail();
+    renderThread();
+    try {
+      const conversation = await api(`/fitness/conversations/${encodeURIComponent(conversationId)}`, { auth: true });
+      if (state.conversationId !== conversationId) return;
+      state.messages = conversation.messages || [];
+    } catch (error) {
+      toast(error.message, true);
+    } finally {
+      if (state.conversationId === conversationId) state.loading = false;
+      renderRail();
+      renderThread();
+    }
+  }
+
+  async function send(rawText) {
+    const content = String(rawText ?? "").trim();
+    if (!content || state.pending) return false;
+    if (!consented()) {
+      toast("Turn on AI data sharing in your profile first", true);
+      return false;
+    }
+    const assistant = state.assistant;
+    const optimistic = { role: "user", content };
+    let ok = false;
+    state.pending = true;
+    state.messages.push(optimistic);
+    renderThread();
+    try {
+      if (!state.conversationId) {
+        const created = await api("/fitness/conversations", {
+          method: "POST",
+          body: { title: "New conversation", assistant },
+          auth: true,
+        });
+        state.conversations.unshift(created);
+        state.conversationId = created.conversation_id;
+      }
+      const threadId = state.conversationId;
+      const result = await api(`/fitness/conversations/${encodeURIComponent(threadId)}/messages`, {
+        method: "POST",
+        body: { content },
+        auth: true,
+      });
+      touchConversation(threadId, content);
+      state.messages.push(result.assistant_message);
+      ok = true;
+    } catch (error) {
+      state.messages = state.messages.filter((message) => message !== optimistic);
+      toast(error.message, true);
+    } finally {
+      state.pending = false;
+      renderRail();
+      renderThread();
+    }
+    return ok;
+  }
+
+  function touchConversation(conversationId, firstMessage) {
+    const found = state.conversations.find((c) => c.conversation_id === conversationId);
+    if (!found) return;
+    if (found.title === "New conversation") found.title = firstMessage.slice(0, 120);
+    state.conversations = [found, ...state.conversations.filter((c) => c !== found)];
+  }
+
+  async function deleteCurrent() {
+    const id = state.conversationId;
+    if (!id || state.pending) return;
+    if (!window.confirm("Delete this chat? This cannot be undone.")) return;
+    try {
+      await api(`/fitness/conversations/${encodeURIComponent(id)}`, { method: "DELETE", auth: true });
+      state.conversations = state.conversations.filter((c) => c.conversation_id !== id);
+      toast("Chat deleted");
+      state.conversationId = null;
+      state.messages = [];
+      const next = conversationsFor(state.assistant)[0];
+      if (next) {
+        openConversation(next.conversation_id);
+      } else {
+        renderRail();
+        renderThread();
+      }
+    } catch (error) {
+      toast(error.message, true);
+    }
+  }
+
+  function newChat() {
+    if (state.pending) return;
+    state.conversationId = null;
+    state.messages = [];
+    renderRail();
+    renderThread();
+    $("#aiInput")?.focus();
+  }
+
+  function autosize(input) {
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+  }
+
+  function bindProfileForm() {
+    $("#fitnessProfileForm").onsubmit = async (event) => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const split = (value) => String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
+      const payload = {
+        goal: form.get("goal"),
+        experience_level: form.get("experience_level"),
+        days_per_week: Number(form.get("days_per_week")),
+        session_minutes: Number(form.get("session_minutes")),
+        location: form.get("location"),
+        equipment: split(form.get("equipment")),
+        injuries: split(form.get("injuries")),
+        dietary_preferences: split(form.get("dietary_preferences")),
+        allergies: split(form.get("allergies")),
+        ai_data_sharing_consent: form.get("ai_data_sharing_consent") === "on",
+      };
+      try {
+        state.profile = await api("/fitness/profile", { method: "PUT", body: payload, auth: true });
+        toast("Fitness profile saved");
+        const notice = $("#fitnessConsentNotice");
+        if (notice) {
+          notice.textContent = state.profile.ai_data_sharing_consent
+            ? "AI data-sharing consent is enabled."
+            : "AI data-sharing consent is disabled.";
+        }
+        renderTools();
+        renderThread();
+      } catch (error) {
+        toast(error.message, true);
+      }
+    };
+  }
+
+  function bindPage() {
+    document.querySelectorAll("[data-assistant]").forEach((tab) => {
+      tab.onclick = () => setAssistant(tab.dataset.assistant);
+    });
+    const input = $("#aiInput");
+    input.addEventListener("input", () => autosize(input));
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        $("#aiComposer").requestSubmit();
+      }
+    });
+    $("#aiComposer").onsubmit = (event) => {
+      event.preventDefault();
+      const content = input.value.trim();
+      if (!content) return;
+      input.value = "";
+      autosize(input);
+      send(content).then((ok) => {
+        if (!ok && !input.value) input.value = content;
+      });
+    };
+    $("#aiNew").onclick = newChat;
+    $("#aiDelete").onclick = deleteCurrent;
+    $("#aiGoProfile").onclick = () => $("#aiProfile").scrollIntoView({ behavior: "smooth", block: "start" });
+    bindProfileForm();
+  }
+
+  window.fitnessPage = async function fitnessPage() {
+    if (!store.access) {
+      location.hash = "#/login";
+      return;
+    }
+    app.innerHTML = `<section class="section"><div class="loader">Loading IMPULSO AI…</div></section>`;
+    try {
+      const [user, profile, aiStatus, plans, conversations, exercises] = await Promise.all([
+        api("/auth/me", { auth: true }),
+        api("/fitness/profile", { auth: true }),
+        api("/fitness/ai/status", { auth: true }),
+        api("/fitness/plans?limit=30", { auth: true }),
+        api("/fitness/conversations?limit=100", { auth: true }),
+        api("/fitness/exercises?limit=200", { auth: true }),
+      ]);
+      if (user.role !== "gym_user") {
+        app.innerHTML = `<section class="section"><div class="empty">The AI studio is available to member accounts.</div></section>`;
+        return;
+      }
+      Object.assign(state, { profile, aiStatus, plans, conversations, exercises });
+      const requested = window.impulsoAssistant;
+      window.impulsoAssistant = null;
+      app.innerHTML = shell();
+      bindPage();
+      renderPlans();
+      setAssistant(isAssistant(requested) ? requested : state.assistant);
+    } catch (error) {
+      app.innerHTML = `<section class="section"><div class="empty">${esc(error.message)}</div></section>`;
+    }
+  };
+})();

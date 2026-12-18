@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMPULSO – Move with purpose</title>
+  <meta name="description" content="IMPULSO – Move with purpose. Discover gyms and memberships in Kolhapur in one place." />
+
+  <!-- Google Web Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Teko:wght@300..700&display=swap" rel="stylesheet" />
+
+  <!-- Icon fonts -->
+  <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- Libraries -->
+  <link rel="stylesheet" href="lib/animate/animate.min.css" />
+  <link href="lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- Fitness template stylesheets -->
+  <link href="css/bootstrap.min.css" rel="stylesheet" />
+  <link href="css/style.css" rel="stylesheet" />
+  <!-- App components, restyled to the Fitness template -->
+  <link href="fitness-app.css?v=20261218-4" rel="stylesheet" />
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="ui.js"></script>
+</head>
+<body data-page="home">
+
+  <!-- Spinner -->
+  <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
+    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+      <span class="sr-only">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <div class="container-fluid header-top">
+    <div class="nav-shaps-2"></div>
+    <div class="container d-flex align-items-center">
+      <div class="d-flex align-items-center h-100">
+        <a href="#/" class="navbar-brand" style="height: 125px;">
+          <h1 class="text-primary mb-0"><i class="fas fa-hand-rock me-2"></i> IMPULSO</h1>
+        </a>
+      </div>
+      <div class="w-100 h-100">
+        <div class="topbar px-0 py-2 d-none d-lg-block" style="height: 45px;">
+          <div class="row gx-0 align-items-center">
+            <div class="col-lg-8 text-center text-lg-center mb-lg-0">
+              <div class="d-flex flex-wrap">
+                <div class="pe-4">
+                  <a href="mailto:example@gmail.com" class="text-muted small"><i class="fas fa-envelope text-primary me-2"></i>example@gmail.com</a>
+                </div>
+                <div class="pe-0">
+                  <span class="text-muted small"><i class="fa fa-clock text-primary me-2"></i>Mon - Sat: 8.00 am-7.00 pm</span>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-4 text-center text-lg-end">
+              <div class="d-flex justify-content-end">
+                <div class="d-flex pe-3">
+                  <a class="btn p-0 text-primary me-3" href="#"><i class="fab fa-facebook-f"></i></a>
+                  <a class="btn p-0 text-primary me-3" href="#"><i class="fab fa-twitter"></i></a>
+                  <a class="btn p-0 text-primary me-3" href="#"><i class="fab fa-instagram"></i></a>
+                  <a class="btn p-0 text-primary me-0" href="#"><i class="fab fa-linkedin-in"></i></a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nav-bar px-0 py-lg-0" style="height: 80px;">
+          <nav class="navbar navbar-expand-lg navbar-light d-flex justify-content-lg-end">
+            <a href="#/" class="navbar-brand-2">
+              <h1 class="text-primary mb-0"><i class="fas fa-hand-rock me-2"></i> IMPULSO</h1>
+            </a>
+            <button class="navbar-toggler" id="burger" type="button" aria-label="Menu">
+              <span class="fa fa-bars"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+              <div class="navbar-nav mx-0 mx-lg-auto" id="menu">
+                <a href="#/" class="nav-item nav-link">Home</a>
+                <a href="#/gyms" class="nav-item nav-link">Gyms</a>
+                <a href="#/map" class="nav-item nav-link">Map</a>
+                <a href="#/plans" class="nav-item nav-link">Plans</a>
+                <a href="#/my-gyms" class="nav-item nav-link" data-for="auth">My gyms</a>
+                <a href="#/fitness" class="nav-item nav-link" data-for="member">Fitness</a>
+                <a href="#/features" class="nav-item nav-link" data-for="admin">API tools</a>
+                <a href="#/inbox" class="nav-item nav-link" data-for="auth">Inbox</a>
+                <a href="#/contact" class="nav-item nav-link">Contact</a>
+                <div class="nav-btn ps-3">
+                  <button class="btn-search btn btn-primary btn-md-square mt-2 mt-lg-0 mb-4 mb-lg-0 flex-shrink-0" data-bs-toggle="modal" data-bs-target="#searchModal" aria-label="Search"><i class="fas fa-search"></i></button>
+                  <a href="#/signup" class="btn btn-primary py-2 px-4 ms-0 ms-lg-3"><span>Get Quote</span></a>
+                </div>
+                <div id="authLinks" class="d-flex align-items-center ps-lg-3"></div>
+                <div class="nav-shaps-1"></div>
+              </div>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search modal (template) -->
+  <div class="modal fade" id="searchModal" tabindex="-1" aria-labelledby="searchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+      <div class="modal-content rounded-0">
+        <div class="modal-header">
+          <h5 class="modal-title" id="searchModalLabel">Search by keyword</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body d-flex align-items-center bg-primary">
+          <form class="input-group w-75 mx-auto d-flex" id="searchForm">
+            <input type="search" name="q" class="form-control p-3" placeholder="Search gyms by name or place" />
+            <button class="btn bg-light border p-3" type="submit"><i class="fa fa-search"></i></button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page content (home renders the hero and sections, other pages their own views) -->
+  <main id="app"></main>
+
+  <!-- Footer -->
+  <footer class="container-fluid bg-dark text-light footer py-5">
+    <div class="container text-center">
+      <p class="mb-0 text-white">Copyright &copy; <span id="year"></span> IMPULSO &middot; Move with purpose &middot; <a href="/docs" target="_blank" class="text-primary">API Docs &#8599;</a></p>
+    </div>
+  </footer>
+
+  <!-- App modal and toast -->
+  <div id="modal" class="app-modal hidden">
+    <div class="modal-card" data-lenis-prevent>
+      <button class="modal-close" id="modalClose" aria-label="Close">&#10005;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Template libraries, then template script -->
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="lib/wow/wow.min.js"></script>
+  <script src="lib/easing/easing.min.js"></script>
+  <script src="lib/waypoints/waypoints.min.js"></script>
+  <script src="lib/owlcarousel/owl.carousel.min.js"></script>
+  <script src="js/main.js"></script>
+
+  <!-- App scripts -->
+  <script src="fitness.js?v=20261218-4"></script>
+  <script src="studio.js?v=20261218-3"></script>
+  <script src="app.js?v=20261218-3"></script>
+  <script src="features.js?v=20261217-1"></script>
+  <script src="maps.js?v=20261217-1"></script>
+  <script src="member.js?v=20261218-4"></script>
+  <script src="dashboards.js?v=20261217-1"></script>
+  <script src="gymflow.js?v=20261217-3"></script>
+  <script src="shell.js?v=20261217-1"></script>
+</body>
+</html>
