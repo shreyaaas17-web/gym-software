@@ -13,6 +13,7 @@ from sqlalchemy import (
 from uuid import uuid4
 from sqlalchemy.orm import relationship
 from app.core.database import Base
+from app.models.types import TIMESTAMP
 
 
 

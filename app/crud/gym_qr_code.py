@@ -4,6 +4,7 @@ from datetime import datetime
 from app.models.gyms import GymQRCode
 from app.models.files import File
 from app.services import qr_service
+from app.core.time import utc_now
 
 def create_gym_qr_code(db: Session, gym_id: str):
     existing_qr = (
@@ -26,7 +27,7 @@ def create_gym_qr_code(db: Session, gym_id: str):
     if qr_file:
         # Update existing file record
         qr_file.storage_url = url
-        qr_file.updated_at = datetime.utcnow()
+        qr_file.updated_at = utc_now()
         db.add(qr_file)
     else:
         # Create new file
@@ -50,7 +51,7 @@ def create_gym_qr_code(db: Session, gym_id: str):
     if existing_qr:
         existing_qr.qr_nonce = qr_nonce
         existing_qr.is_active = True
-        existing_qr.rotated_at = datetime.utcnow()
+        existing_qr.rotated_at = utc_now()
         existing_qr.file_id = qr_file.file_id
         qr = existing_qr
     else:

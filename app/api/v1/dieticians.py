@@ -20,6 +20,7 @@ from app.schemas.dietician import (
 from app.schemas.verifications import VerificationWithdrawRequest
 from app.services.audit_log_service import write_audit_log
 from app.models.verifications import VerificationApplication
+from app.core.time import utc_now
 
 router = APIRouter(tags=["Dieticians"])
 
@@ -367,7 +368,7 @@ def withdraw_my_verification_request(
 
     application.status = "withdrawn"
     application.withdrawn_reason = payload.reason.strip()
-    application.withdrawn_at = datetime.utcnow()
+    application.withdrawn_at = utc_now()
     application.withdrawn_by = current_user.user_id
 
     db.add(application)

@@ -14,6 +14,7 @@ from app.schemas.admin_money import (
     AdminSubscriptionOut,
 )
 from app.services.audit_log_service import write_audit_log
+from app.core.time import utc_now
 
 
 router = APIRouter(tags=["Admin | Subscriptions"])
@@ -100,7 +101,7 @@ def cancel_subscription(
         return subscription
 
     old_status = subscription.status
-    now = datetime.utcnow()
+    now = utc_now()
     subscription.status = "cancelled"
     subscription.cancel_at_period_end = False
     if subscription.current_period_end is None or subscription.current_period_end > now:

@@ -46,6 +46,7 @@ from app.services.checkin_service import perform_checkin
 from app.services.paystack_service import PaystackService
 from app.services.audit_log_service import write_audit_log
 from app.models.verifications import VerificationApplication
+from app.core.time import utc_now
 
 
 
@@ -178,7 +179,7 @@ def withdraw_my_gym_owner_verification_request(
 
     application.status = "withdrawn"
     application.withdrawn_reason = payload.reason.strip()
-    application.withdrawn_at = datetime.utcnow()
+    application.withdrawn_at = utc_now()
     application.withdrawn_by = current_user.user_id
 
     db.add(application)
@@ -733,7 +734,7 @@ def publish_gym_announcement(
 
     announcement.status = "published"
     if not announcement.publish_at:
-        announcement.publish_at = datetime.utcnow()
+        announcement.publish_at = utc_now()
 
     db.add(announcement)
     write_audit_log(

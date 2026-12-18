@@ -3,6 +3,7 @@ from uuid import uuid4
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 from sqlalchemy import func
+from app.models.types import TIMESTAMP
 
 # ----------------------
 # Sessions table

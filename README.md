@@ -49,6 +49,21 @@ Gym-Software-main/
 └── .env.example    Copy to .env and fill in your own values
 ```
 
-Run the backend from this folder with `uvicorn app.main:app --reload`, then open
+Install runtime and development dependencies with:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
+For production, install only `requirements.txt`. Apply migrations before starting
+the application or running `seed.py`; startup does not create tables or seed
+data:
+
+```powershell
+alembic upgrade head
+uvicorn app.main:app
+```
+
+For local development, run the backend from this folder with `uvicorn app.main:app --reload`, then open
 `http://127.0.0.1:8000/site/`. Scripts in `scripts/` load `.env` automatically, so
 run them from this folder too, for example `python scripts/show_schema.py`.

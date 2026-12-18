@@ -4,6 +4,7 @@ from app.core.database import Base
 from sqlalchemy.orm import relationship, foreign
 
 from app.models.enums import DocumentTypeEnum
+from app.models.types import TIMESTAMP
 
 class Dietician(Base):
     __tablename__ = "dieticians"

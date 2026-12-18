@@ -1,5 +1,5 @@
 # app/schemas/user.py
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr
 from datetime import datetime
 from typing import Optional
 from enum import Enum
@@ -31,8 +31,7 @@ class UserMeResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True  # Important for SQLAlchemy models
+    model_config = ConfigDict(from_attributes=True)
 
 
 class RegisterFaceResponse(BaseModel):

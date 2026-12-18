@@ -10,6 +10,7 @@ from app.crud.gym_qr_code import get_active_qr_for_gym
 from app.services.face_id_service import compare_faces
 from datetime import date
 from sqlalchemy import func
+from app.core.time import utc_now
 
 
 FACE_MATCH_THRESHOLD = 75.0
@@ -71,7 +72,7 @@ def perform_checkin(
 
         if score >= FACE_MATCH_THRESHOLD:
             checkin.status = "confirmed"
-            checkin.confirmed_at = datetime.utcnow()
+            checkin.confirmed_at = utc_now()
         else:
             checkin.status = "rejected"
             checkin.rejected_reason = "Face mismatch"

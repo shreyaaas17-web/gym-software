@@ -9,6 +9,7 @@ from app.core.dependencies import get_current_user
 from app.models.audit_logs import AuditLog
 from app.models.users import User
 from app.schemas.audit_logs import AuditLogOut, AuditLogPurgeResponse
+from app.core.time import utc_now
 
 
 router = APIRouter(tags=["Admin | Audit Logs"])
@@ -84,7 +85,7 @@ def purge_audit_logs(
     db: Session = Depends(get_db),
     _admin: User = Depends(admin_required),
 ):
-    cutoff = datetime.utcnow() - timedelta(days=int(keep_days))
+    cutoff = utc_now() - timedelta(days=int(keep_days))
     deleted = (
         db.query(AuditLog)
         .filter(AuditLog.created_at < cutoff)

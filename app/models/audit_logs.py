@@ -15,6 +15,7 @@ from sqlalchemy import func
 from sqlalchemy.sql import expression
 
 from app.core.database import Base
+from app.models.types import TIMESTAMP
 
 
 class AuditLog(Base):

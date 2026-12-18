@@ -1,7 +1,7 @@
-import os, psycopg2
+import os, psycopg
 from dotenv import load_dotenv
 load_dotenv()
-c = psycopg2.connect(os.environ["DATABASE_URL"])
+c = psycopg.connect(os.environ["DATABASE_URL"])
 cur = c.cursor()
 for t in ["users", "gyms", "subscription_tiers", "exercises", "files", "gym_photos", "checkins", "subscriptions", "ratings"]:
     print("\n==", t)

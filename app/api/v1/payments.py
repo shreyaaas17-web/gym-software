@@ -15,6 +15,7 @@ from app.models import Subscription, SubscriptionTier, Payment, PaymentReconcili
 from app.core.dependencies import get_current_user
 from app.core.security import validate_callback
 from app.services.audit_log_service import write_audit_log
+from app.core.time import utc_now
 
 router = APIRouter(tags=["Payments"])
 paystack_service = PaystackService()
@@ -111,7 +112,7 @@ def initialize_subscription_payment(
                     # persist init payload
                     pm = pending_payment.payment_metadata or {}
                     pm["init"] = {
-                        "returned_at": datetime.utcnow().isoformat(),
+                        "returned_at": utc_now().isoformat(),
                         "authorization_url": paystack_data.get("authorization_url"),
                         "raw": paystack_data,
                     }
@@ -178,7 +179,7 @@ def initialize_subscription_payment(
             payment_metadata={
                 "expected_amount": expected,
                 "currency": "GHS",
-                "created_at": datetime.utcnow().isoformat(),
+                "created_at": utc_now().isoformat(),
                 "init": None
             },
         )
@@ -213,7 +214,7 @@ def initialize_subscription_payment(
                     p = db.query(Payment).filter(Payment.payment_id == reference).with_for_update().first()
                     pm = p.payment_metadata or {}
                     pm["init"] = {
-                        "returned_at": datetime.utcnow().isoformat(),
+                        "returned_at": utc_now().isoformat(),
                         "authorization_url": paystack_data.get("authorization_url"),
                         "raw": paystack_data,
                     }
@@ -260,7 +261,7 @@ def initialize_subscription_payment(
                     pm = p.payment_metadata or {}
                     pm["init_error"] = {
                         "error": str(he.detail if hasattr(he, "detail") else he),
-                        "at": datetime.utcnow().isoformat(),
+                        "at": utc_now().isoformat(),
                     }
                     p.payment_metadata = pm
                     db.add(p)
@@ -361,13 +362,13 @@ def verify_payment(
                         "reason": "expected_amount_local_mismatch",
                         "metadata_expected_amount": raw_expected_amount,
                         "local_expected_amount": expected_local_amount,
-                        "at": datetime.utcnow().isoformat()
+                        "at": utc_now().isoformat()
                     })
             except (TypeError, ValueError):
                 pm.setdefault("verification_warnings", []).append({
                     "reason": "invalid_expected_amount",
                     "metadata_expected_amount": raw_expected_amount,
-                    "at": datetime.utcnow().isoformat()
+                    "at": utc_now().isoformat()
                 })
 
         # Handle provider not-success states
@@ -376,19 +377,19 @@ def verify_payment(
 
             if provider_status in {"failed", "abandoned", "reversed", "cancelled"}:
                 payment.status = "failed"
-                payment.failed_at = datetime.utcnow()
+                payment.failed_at = utc_now()
                 payment.failure_code = "provider_not_success"
                 pm.setdefault("verification_issues", []).append({
                     "reason": "provider_not_success",
                     "provider_status": provider_status,
-                    "at": datetime.utcnow().isoformat()
+                    "at": utc_now().isoformat()
                 })
                 client_error = HTTPException(status_code=400, detail="Provider transaction is not successful")
             else:
                 pm.setdefault("verification_warnings", []).append({
                     "reason": "provider_not_success_yet",
                     "provider_status": provider_status or None,
-                    "at": datetime.utcnow().isoformat()
+                    "at": utc_now().isoformat()
                 })
 
             payment.payment_metadata = pm
@@ -430,13 +431,13 @@ def verify_payment(
         # Verify currency & amount (local amount is authoritative)
         if provider_currency != "GHS" or provider_amount != expected_local_amount:
             payment.status = "failed"
-            payment.failed_at = datetime.utcnow()
+            payment.failed_at = utc_now()
             payment.failure_code = "amount_currency_mismatch"
             pm.setdefault("verification_issues", []).append({
                 "reason": "amount_currency_mismatch",
                 "provider_amount": provider_amount,
                 "expected_amount": expected_local_amount,
-                "at": datetime.utcnow().isoformat()
+                "at": utc_now().isoformat()
             })
             payment.payment_metadata = pm
             db.add(payment)
@@ -474,12 +475,12 @@ def verify_payment(
         # Guard metadata subscription/user match
         if str(metadata.get("user_id")) != str(payment.user_id) or str(metadata.get("subscription_id")) != str(payment.subscription_id):
             payment.status = "failed"
-            payment.failed_at = datetime.utcnow()
+            payment.failed_at = utc_now()
             payment.failure_code = "metadata_mismatch"
             pm.setdefault("verification_issues", []).append({
                 "reason": "metadata_mismatch",
                 "metadata": metadata,
-                "at": datetime.utcnow().isoformat()
+                "at": utc_now().isoformat()
             })
             payment.payment_metadata = pm
             db.add(payment)
@@ -494,7 +495,7 @@ def verify_payment(
         subscription = payment.subscription
         if not subscription:
             payment.status = "failed"
-            payment.failed_at = datetime.utcnow()
+            payment.failed_at = utc_now()
             payment.failure_code = "missing_subscription"
             payment.payment_metadata = pm
             db.add(payment)
@@ -511,11 +512,11 @@ def verify_payment(
         provider_fees = verification.get("fees", 0) or 0
         payment.fee = Decimal(provider_fees) / 100
         payment.net_amount = Decimal(payment.amount) - payment.fee
-        payment.succeeded_at = datetime.utcnow()
+        payment.succeeded_at = utc_now()
         payment.raw_provider_payload = verification
 
         # Start billing period using tier.duration_days (fallback to 30)
-        now = datetime.utcnow()
+        now = utc_now()
         days = getattr(subscription.tier, "duration_days", 30) or 30
         subscription.current_period_start = now
         subscription.current_period_end = now + timedelta(days=int(days))
@@ -530,7 +531,7 @@ def verify_payment(
         pm["provider_verification"] = {
             "id": verification.get("id"),
             "raw": verification,
-            "verified_at": datetime.utcnow().isoformat()
+            "verified_at": utc_now().isoformat()
         }
         payment.payment_metadata = pm
 
@@ -603,7 +604,7 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
         if not reference:
             reference = str(data.get("id") or "unknown")
 
-        now_iso = datetime.utcnow().isoformat()
+        now_iso = utc_now().isoformat()
         try:
             with db.begin():
                 existing = db.query(PaymentReconciliationEvent).filter(
@@ -673,7 +674,7 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
 
                 # If local payment row does not exist, persist a reconciliation event for follow-up.
                 if not payment:
-                    now_iso = datetime.utcnow().isoformat()
+                    now_iso = utc_now().isoformat()
                     provider_event = event_name or "unknown"
                     provider_event_id = str(data.get("id")) if data.get("id") is not None else None
 
@@ -734,7 +735,7 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
                 if provider_currency != "GHS" or provider_amount != int(Decimal(payment.amount) * 100):
                     # mismatch: mark failed and persist reason
                     payment.status = "failed"
-                    payment.failed_at = datetime.utcnow()
+                    payment.failed_at = utc_now()
                     payment.failure_code = "amount_currency_mismatch"
                     pm = payment.payment_metadata or {}
                     pm.setdefault("webhook_issues", []).append({
@@ -742,7 +743,7 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
                         "provider_amount": provider_amount,
                         "expected_amount": int(Decimal(payment.amount) * 100),
                         "metadata":metadata,
-                        "at": datetime.utcnow().isoformat()
+                        "at": utc_now().isoformat()
                     })
                     payment.payment_metadata = pm
                     db.add(payment)
@@ -777,13 +778,13 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
                 # Guard metadata subscription/user match (same enforcement as verify endpoint)
                 if str(metadata.get("user_id")) != str(payment.user_id) or str(metadata.get("subscription_id")) != str(payment.subscription_id):
                     payment.status = "failed"
-                    payment.failed_at = datetime.utcnow()
+                    payment.failed_at = utc_now()
                     payment.failure_code = "metadata_mismatch"
                     pm = payment.payment_metadata or {}
                     pm.setdefault("webhook_issues", []).append({
                         "reason": "metadata_mismatch",
                         "metadata": metadata,
-                        "at": datetime.utcnow().isoformat()
+                        "at": utc_now().isoformat()
                     })
                     payment.payment_metadata = pm
                     db.add(payment)
@@ -816,7 +817,7 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
                 subscription = payment.subscription
                 if not subscription:
                     payment.status = "failed"
-                    payment.failed_at = datetime.utcnow()
+                    payment.failed_at = utc_now()
                     payment.failure_code = "missing_subscription"
                     db.add(payment)
                     write_audit_log(
@@ -847,10 +848,10 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
                 payment.provider_payment_id = str(data.get("id"))
                 payment.fee = Decimal(data.get("fees", 0)) / 100
                 payment.net_amount = Decimal(payment.amount) - payment.fee
-                payment.succeeded_at = datetime.utcnow()
+                payment.succeeded_at = utc_now()
                 payment.raw_provider_payload = data
 
-                now = datetime.utcnow()
+                now = utc_now()
                 days = getattr(subscription.tier, "duration_days", 30) or 30
                 subscription.current_period_start = now
                 subscription.current_period_end = now + timedelta(days=int(days))

@@ -2,6 +2,7 @@ from sqlalchemy import Column, String, Text, TIMESTAMP, ForeignKey, Enum, Boolea
 from uuid import uuid4
 from app.core.database import Base
 from sqlalchemy.orm import relationship
+from app.models.types import TIMESTAMP
 
 class Announcement(Base):
     __tablename__ = "announcements"

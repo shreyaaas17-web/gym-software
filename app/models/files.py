@@ -2,8 +2,10 @@ from sqlalchemy import Column, String, Enum, TIMESTAMP, Integer, Boolean, func, 
 from uuid import uuid4
 from app.core.database import Base
 from sqlalchemy.orm import relationship
+from app.models.types import TIMESTAMP
+from app.core.model_mixins import DemoDataMixin
 
-class File(Base):
+class File(Base, DemoDataMixin):
     __tablename__ = "files"
 
     file_id = Column(String, primary_key=True, default=lambda: str(uuid4()))

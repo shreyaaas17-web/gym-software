@@ -10,6 +10,7 @@ from fastapi import HTTPException, status
 from datetime import datetime, timedelta
 from app.models.auth import Session
 from app.core.config import settings
+from app.core.time import utc_now
 
 def login_user(db: DBSession, email: str, password: str):
     user = get_user_by_email(db, email)
@@ -45,7 +46,7 @@ def login_user(db: DBSession, email: str, password: str):
         user_id=user.user_id,
         access_token=access_token,      
         refresh_token=refresh_token,    # REQUIRED
-        expires_at=datetime.utcnow() + timedelta(days=30),
+        expires_at=utc_now() + timedelta(days=30),
         is_active=True
     )
 
@@ -86,7 +87,7 @@ def refresh_access_token(db: DBSession, refresh_token: str):
     session = db.query(Session).filter(
         Session.refresh_token == refresh_token,
         Session.is_active == True,
-        Session.expires_at > datetime.utcnow()
+        Session.expires_at > utc_now()
     ).first()
 
     if not session:
@@ -97,7 +98,7 @@ def refresh_access_token(db: DBSession, refresh_token: str):
 
     session.access_token = new_access
     session.refresh_token = new_refresh
-    session.expires_at = datetime.utcnow() + timedelta(days=30)
+    session.expires_at = utc_now() + timedelta(days=30)
 
     db.commit()
 

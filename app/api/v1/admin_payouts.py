@@ -25,6 +25,7 @@ from app.schemas.payouts import (
 )
 from app.services.paystack_service import PaystackService
 from app.services.audit_log_service import sanitize_metadata, write_audit_log
+from app.core.time import utc_now
 
 
 router = APIRouter(tags=["Admin | Payouts"])
@@ -274,7 +275,7 @@ def verify_receive_payments(
 
     gym.paystack_recipient_code = str(recipient_code)
     gym.payouts_enabled = True
-    gym.payout_recipient_verified_at = datetime.utcnow()
+    gym.payout_recipient_verified_at = utc_now()
 
     db.add(gym)
     write_audit_log(
@@ -320,7 +321,7 @@ def create_payout(
     pm = {
         "note": payload.note,
         "created_by_admin": admin.user_id,
-        "created_at": datetime.utcnow().isoformat(),
+        "created_at": utc_now().isoformat(),
         "gym_snapshot": {
             "gym_id": gym.gym_id,
             "name": gym.name,
@@ -422,12 +423,12 @@ def approve_payout(
         raise HTTPException(status_code=400, detail=f"Cannot approve payout in status={payout.status}")
 
     payout.approved_by = admin.user_id
-    payout.approved_at = datetime.utcnow()
+    payout.approved_at = utc_now()
 
     pm = payout.payout_metadata or {}
     if payload.note:
         pm.setdefault("approval_notes", []).append(
-            {"note": payload.note, "by": admin.user_id, "at": datetime.utcnow().isoformat()}
+            {"note": payload.note, "by": admin.user_id, "at": utc_now().isoformat()}
         )
     payout.payout_metadata = pm
 
@@ -511,7 +512,7 @@ def process_payout(
         try:
             verification = paystack_service.verify_transfer(payout.payout_id)
             pm_pre.setdefault("paystack_verifications", []).append(
-                {"raw": verification, "at": datetime.utcnow().isoformat()}
+                {"raw": verification, "at": utc_now().isoformat()}
             )
             payout.payout_metadata = pm_pre
 
@@ -526,7 +527,7 @@ def process_payout(
 
             if provider_status == "success":
                 payout.status = "completed"
-                payout.completed_date = datetime.utcnow()
+                payout.completed_date = utc_now()
                 payout.failure_reason = None
                 db.add(payout)
                 write_audit_log(
@@ -559,7 +560,7 @@ def process_payout(
                 # pending/processing/otp/etc -> keep processing and do not create a second transfer
                 payout.status = "processing"
                 if payout.processed_date is None:
-                    payout.processed_date = datetime.utcnow()
+                    payout.processed_date = utc_now()
                 db.add(payout)
                 write_audit_log(
                     db,
@@ -587,7 +588,7 @@ def process_payout(
         except HTTPException as e:
             # If verification fails, don't blindly initiate a second transfer unless explicitly retrying.
             pm_pre.setdefault("verification_errors", []).append(
-                {"detail": str(e.detail), "at": datetime.utcnow().isoformat()}
+                {"detail": str(e.detail), "at": utc_now().isoformat()}
             )
             payout.payout_metadata = pm_pre
             db.add(payout)
@@ -616,12 +617,12 @@ def process_payout(
                 raise HTTPException(status_code=409, detail="Unable to verify previous transfer; retry required to proceed")
 
     payout.status = "processing"
-    payout.processed_date = datetime.utcnow()
+    payout.processed_date = utc_now()
     payout.failure_reason = None
 
     pm = payout.payout_metadata or {}
     pm.setdefault("process_attempts", []).append(
-        {"by": admin.user_id, "at": datetime.utcnow().isoformat(), "retry": bool(payload.retry)}
+        {"by": admin.user_id, "at": utc_now().isoformat(), "retry": bool(payload.retry)}
     )
     payout.payout_metadata = pm
 
@@ -667,7 +668,7 @@ def process_payout(
             payout2.failure_reason = str(e.detail)
             pm2 = payout2.payout_metadata or {}
             pm2.setdefault("paystack_errors", []).append(
-                {"detail": str(e.detail), "at": datetime.utcnow().isoformat()}
+                {"detail": str(e.detail), "at": utc_now().isoformat()}
             )
             payout2.payout_metadata = pm2
             db.add(payout2)
@@ -716,7 +717,7 @@ def process_payout(
     pm3 = payout3.payout_metadata or {}
     pm3["paystack_transfer"] = {
         "raw": transfer,
-        "stored_at": datetime.utcnow().isoformat(),
+        "stored_at": utc_now().isoformat(),
     }
     payout3.payout_metadata = pm3
 
@@ -773,13 +774,13 @@ def cancel_payout(
         raise HTTPException(status_code=400, detail=f"Cannot cancel payout in status={payout.status}")
 
     payout.status = "cancelled"
-    payout.completed_date = datetime.utcnow()
+    payout.completed_date = utc_now()
     payout.failure_reason = "cancelled_by_admin"
 
     pm = payout.payout_metadata or {}
     pm["cancelled"] = {
         "by": admin.user_id,
-        "at": datetime.utcnow().isoformat(),
+        "at": utc_now().isoformat(),
         "reason": payload.reason,
     }
     payout.payout_metadata = pm
@@ -825,7 +826,7 @@ def retry_payout(
 
     pm = payout.payout_metadata or {}
     pm.setdefault("retry_requests", []).append(
-        {"by": admin.user_id, "at": datetime.utcnow().isoformat(), "note": payload.note}
+        {"by": admin.user_id, "at": utc_now().isoformat(), "note": payload.note}
     )
     payout.payout_metadata = pm
     db.add(payout)
@@ -956,7 +957,7 @@ def handle_paystack_transfer_webhook(*, event: dict, db: Session, request: Reque
 
             if not payout:
                 # Record for manual reconciliation (unknown payout reference).
-                now_iso = datetime.utcnow().isoformat()
+                now_iso = utc_now().isoformat()
                 existing_recon = (
                     db.query(PaymentReconciliationEvent)
                     .filter(
@@ -1015,7 +1016,7 @@ def handle_paystack_transfer_webhook(*, event: dict, db: Session, request: Reque
             if payout.status == "completed":
                 pm = payout.payout_metadata or {}
                 pm.setdefault("webhook_duplicates", []).append(
-                    {"event": event_name, "at": datetime.utcnow().isoformat()}
+                    {"event": event_name, "at": utc_now().isoformat()}
                 )
                 payout.payout_metadata = pm
                 db.add(payout)
@@ -1024,7 +1025,7 @@ def handle_paystack_transfer_webhook(*, event: dict, db: Session, request: Reque
             if payout.status == "failed" and event_name != "transfer.success":
                 pm = payout.payout_metadata or {}
                 pm.setdefault("webhook_duplicates", []).append(
-                    {"event": event_name, "at": datetime.utcnow().isoformat()}
+                    {"event": event_name, "at": utc_now().isoformat()}
                 )
                 payout.payout_metadata = pm
                 db.add(payout)
@@ -1041,11 +1042,11 @@ def handle_paystack_transfer_webhook(*, event: dict, db: Session, request: Reque
 
             pm = payout.payout_metadata or {}
             pm.setdefault("paystack_webhooks", []).append(
-                {"event": event_name, "data": data, "received_at": datetime.utcnow().isoformat()}
+                {"event": event_name, "data": data, "received_at": utc_now().isoformat()}
             )
             payout.payout_metadata = pm
 
-            now = datetime.utcnow()
+            now = utc_now()
 
             if event_name == "transfer.success":
                 payout.status = "completed"
@@ -1126,11 +1127,11 @@ def refresh_payout_status(
 
     pm = payout.payout_metadata or {}
     pm.setdefault("paystack_verifications", []).append(
-        {"raw": verification, "at": datetime.utcnow().isoformat()}
+        {"raw": verification, "at": utc_now().isoformat()}
     )
     payout.payout_metadata = pm
 
-    now = datetime.utcnow()
+    now = utc_now()
     if provider_status == "success":
         payout.status = "completed"
         payout.completed_date = now

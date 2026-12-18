@@ -10,7 +10,7 @@ Audit scope: Phase 1 only. Current app/API state was inspected and exercised aga
 - The three GET 403s are expected with the supplied fixtures: two dietician-only routes have no seeded dietician account, and admin-invite listing requires a higher admin role.
 - Seed reset completed: 1 admin, 25 approved owners, 323 members, 25 gyms, 3,235 check-ins and 323 ratings.
 - `python -m py_compile app/main.py app/crud/gym_qr_code.py seed.py` passed. No project-owned pytest suite was found; pytest is not installed in the project virtual environment.
-- Startup remains healthy; Firebase push is disabled because its optional credentials are not configured, and Pydantic emits a non-fatal `orm_mode` to `from_attributes` deprecation warning.
+- Firebase push remains optional; Pydantic response schemas use `from_attributes` configuration.
 - The two pure workout-planner POST operations were exercised. State-changing routes and routes that call payment, identity, media or push integrations were inventoried but not invoked against Neon or live providers; their write paths need a disposable test database/provider sandbox.
 
 ## Confirmed backend defects fixed

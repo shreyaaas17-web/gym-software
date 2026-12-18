@@ -1,5 +1,5 @@
 from fastapi import UploadFile
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr
 from typing import Optional, List, Dict
 from uuid import UUID
 from enum import Enum  
@@ -49,15 +49,13 @@ class GymResponse(BaseModel):
     average_rating: float
     total_ratings: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class GymListResponse(BaseModel):
     gyms: List[GymResponse]
     total: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class GymUpdate(BaseModel):
     name: Optional[str]
@@ -94,8 +92,7 @@ class FileResponse(BaseModel):
     file_type: str
     purpose: str
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class GymPhotoResponse(BaseModel):
     gym_photo_id: str
@@ -104,8 +101,7 @@ class GymPhotoResponse(BaseModel):
     display_order: int
     file: FileResponse
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class GymDocumentResponse(BaseModel):
     gym_document_id: str
@@ -113,8 +109,7 @@ class GymDocumentResponse(BaseModel):
     document_type: str
     file: FileResponse
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 
@@ -140,8 +135,7 @@ class GymStaffRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class GymStaffListResponse(BaseModel):

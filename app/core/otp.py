@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from app.models.auth import OTP
 from app.core.config import settings  # from .env
+from app.core.time import utc_now
 
 def generate_unique_otp(db: Session, user_id: str) -> str:
     length = settings.OTP_LENGTH
@@ -19,7 +20,7 @@ def generate_unique_otp(db: Session, user_id: str) -> str:
         user_id=user_id,
         code=code,
         purpose="email_verification",
-        expires_at=datetime.utcnow() + timedelta(minutes=expires_minutes),
+        expires_at=utc_now() + timedelta(minutes=expires_minutes),
         is_used=False
     )
     db.add(otp)

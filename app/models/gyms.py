@@ -4,10 +4,12 @@ from app.core.database import Base
 from sqlalchemy.orm import relationship, foreign
 from sqlalchemy import and_
 from app.models.ratings import Rating
+from app.models.types import TIMESTAMP
+from app.core.model_mixins import DemoDataMixin
 
 
 
-class Gym(Base):
+class Gym(Base, DemoDataMixin):
     __tablename__ = "gyms"
 
     gym_id = Column(String, primary_key=True, default=lambda: str(uuid4()))
@@ -107,7 +109,7 @@ class Gym(Base):
 
 
 
-class GymPhoto(Base):
+class GymPhoto(Base, DemoDataMixin):
     """Proper relationship table for gym photos"""
     __tablename__ = "gym_photos"
     

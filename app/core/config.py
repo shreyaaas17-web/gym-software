@@ -1,15 +1,15 @@
 import json
 import logging
-from typing_extensions import Optional
-from pydantic import Field, SecretStr, field_validator
-from pydantic_settings  import BaseSettings
-from typing import Any, Dict, Literal
+from typing import Any, Dict, Literal, Optional
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str = "sqlite:///./gym_local.db"
+    DATABASE_URL: Optional[str] = None
     SECRET_KEY: str
     JWT_SECRET: str
 
@@ -28,9 +28,12 @@ class Settings(BaseSettings):
     PAYSTACK_SECRET_KEY: str
     PAYSTACK_PUBLIC_KEY: str
 
-    ALLOWED_CALLBACK_DOMAINS: list[str] = []
+    ALLOWED_CALLBACK_DOMAINS: list[str] = Field(default_factory=list)
+    CORS_ORIGINS: list[str] = Field(default_factory=list)
+    ALLOWED_HOSTS: list[str] = Field(default_factory=list)
 
-    ENVIRONMENT: Literal["dev", "prod"] = "dev"
+    ENVIRONMENT: Literal["dev", "staging", "prod"] = "dev"
+    SQLALCHEMY_ECHO: bool = False
 
     SUBSCRIPTION_PENDING_THRESHOLD_HOURS: int = 24
 
@@ -78,14 +81,42 @@ class Settings(BaseSettings):
             return None
 
 
-    @field_validator("ALLOWED_CALLBACK_DOMAINS", mode="before")
+    @field_validator("ALLOWED_CALLBACK_DOMAINS", "CORS_ORIGINS", "ALLOWED_HOSTS", mode="before")
     @classmethod
     def parse_domains(cls, v):
         if isinstance(v, str):
-            return json.loads(v)
+            value = v.strip()
+            if not value:
+                return []
+            if value.startswith("["):
+                return json.loads(value)
+            return [item.strip() for item in value.split(",") if item.strip()]
         return v
 
-    class Config:
-        env_file = ".env"
+    @model_validator(mode="after")
+    def validate_deployment_settings(self):
+        if self.ENVIRONMENT == "prod":
+            database_url = (self.DATABASE_URL or "").strip().lower()
+            if not database_url.startswith(
+                ("postgres://", "postgresql://", "postgresql+psycopg://")
+            ):
+                raise ValueError("Production requires a PostgreSQL DATABASE_URL.")
+            if not self.CORS_ORIGINS or not self.ALLOWED_HOSTS:
+                raise ValueError("Production requires explicit CORS_ORIGINS and ALLOWED_HOSTS.")
+            if "*" in self.CORS_ORIGINS or "*" in self.ALLOWED_HOSTS or "*" in self.ALLOWED_CALLBACK_DOMAINS:
+                raise ValueError("Wildcard origins and hosts are not allowed in production.")
+        else:
+            if not self.CORS_ORIGINS:
+                self.CORS_ORIGINS = [
+                    "http://127.0.0.1:8000",
+                    "http://localhost:8000",
+                    "http://127.0.0.1:5500",
+                    "http://localhost:5500",
+                ]
+            if not self.ALLOWED_HOSTS:
+                self.ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]
+        return self
+
+    model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True)
 
 settings = Settings()

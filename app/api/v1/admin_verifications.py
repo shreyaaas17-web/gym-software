@@ -16,6 +16,7 @@ from app.schemas.verifications import (
     VerificationRejectRequest,
 )
 from app.services.audit_log_service import write_audit_log
+from app.core.time import utc_now
 
 
 router = APIRouter(tags=["Admin | Verifications"])
@@ -75,7 +76,7 @@ def get_verification_application(
 
 
 def _append_admin_note(existing: Optional[str], *, note: str, admin_id: str) -> str:
-    stamp = datetime.utcnow().isoformat()
+    stamp = utc_now().isoformat()
     entry = f"[{stamp}] admin:{admin_id} — {note.strip()}"
     if existing and existing.strip():
         return existing.rstrip() + "\n" + entry
@@ -111,7 +112,7 @@ def approve_verification_application(
         raise HTTPException(status_code=400, detail="Cannot approve a withdrawn application")
 
     application.status = "approved"
-    application.reviewed_at = datetime.utcnow()
+    application.reviewed_at = utc_now()
     application.reviewed_by = admin.user_id
     application.rejection_reason = None
     application.info_request = None
@@ -171,7 +172,7 @@ def reject_verification_application(
         raise HTTPException(status_code=400, detail="Cannot reject a withdrawn application")
 
     application.status = "rejected"
-    application.reviewed_at = datetime.utcnow()
+    application.reviewed_at = utc_now()
     application.reviewed_by = admin.user_id
     application.rejection_reason = payload.rejection_reason.strip()
 
@@ -231,7 +232,7 @@ def request_more_info_for_verification_application(
 
     application.status = "more_info_required"
     application.info_request = payload.info_request.strip()
-    application.info_requested_at = datetime.utcnow()
+    application.info_requested_at = utc_now()
     application.reviewed_at = None
     application.reviewed_by = None
 

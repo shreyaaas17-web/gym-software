@@ -4,10 +4,7 @@ owner plan/member management and admin approval of newly registered gyms.
 Mounted at /api/v1/gymflow (see app/main.py).
 """
 import hashlib
-import math
-from datetime import datetime, timedelta
 from typing import List, Optional
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -16,11 +13,11 @@ from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, get_db
 from app.crud.gym import _active_gym_owner_verified_filter
-from app.models.financials import Payment
 from app.models.gyms import Gym
 from app.models.memberships import GymApproval, GymMembership, GymPlan
 from app.models.users import User
 from app.models.verifications import VerificationApplication
+from app.core.time import utc_now
 
 router = APIRouter(tags=["Gym Flow"])
 
@@ -51,22 +48,17 @@ def ensure_default_plans(db: Session, gym: Gym) -> bool:
     base = lo + (h % (hi - lo + 1))
     for name, days, mult, feats in DEFAULT_PLANS:
         price = int(round(base * mult / 10.0)) * 10
-        db.add(GymPlan(gym_id=gym.gym_id, name=name, price_monthly=price, duration_days=days, features=feats))
+        db.add(
+            GymPlan(
+                gym_id=gym.gym_id,
+                name=name,
+                price_monthly=price,
+                duration_days=days,
+                features=feats,
+                is_demo=bool(gym.is_demo),
+            )
+        )
     return True
-
-
-def seed_default_plans(session_factory) -> None:
-    """Called once at startup: every active gym without plans gets starter plans."""
-    db = session_factory()
-    try:
-        gyms = db.query(Gym).filter(Gym.status == "active").all()
-        changed = False
-        for g in gyms:
-            changed = ensure_default_plans(db, g) or changed
-        if changed:
-            db.commit()
-    finally:
-        db.close()
 
 
 def _plan_out(p: GymPlan) -> dict:
@@ -102,7 +94,7 @@ def _gym_out(g: Gym) -> dict:
 
 
 def _membership_out(m: GymMembership, gym_name: Optional[str] = None) -> dict:
-    now = datetime.utcnow()
+    now = utc_now()
     expired = m.ends_at <= now
     status = "cancelled" if m.status == "cancelled" else ("expired" if expired else "active")
     return {
@@ -201,85 +193,12 @@ def gym_plans(gym_id: str, db: Session = Depends(get_db)):
     return [_plan_out(p) for p in rows]
 
 
-# ------------------------------------------------------------ join a gym
-class JoinIn(BaseModel):
-    gym_id: str
-    plan_id: str
-    payment_method: str = Field("upi", max_length=20)
-
-
 @router.post("/join")
-def join_gym(payload: JoinIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    gym = db.query(Gym).filter(Gym.gym_id == payload.gym_id).first()
-    if not gym or gym.status != "active":
-        raise HTTPException(status_code=404, detail="This gym is not open for new members")
-
-    plan = (
-        db.query(GymPlan)
-        .filter(GymPlan.plan_id == payload.plan_id, GymPlan.gym_id == gym.gym_id, GymPlan.is_active.is_(True))
-        .first()
+def join_gym():
+    raise HTTPException(
+        status_code=503,
+        detail="Online membership checkout is not available yet. No payment has been processed.",
     )
-    if not plan:
-        raise HTTPException(status_code=400, detail="That plan is not available at this gym")
-
-    now = datetime.utcnow()
-    current = (
-        db.query(GymMembership)
-        .filter(
-            GymMembership.user_id == user.user_id,
-            GymMembership.gym_id == gym.gym_id,
-            GymMembership.status == "active",
-            GymMembership.ends_at > now,
-        )
-        .first()
-    )
-    if current:
-        raise HTTPException(
-            status_code=400,
-            detail=f"You are already a member of {gym.name} until {current.ends_at.date().isoformat()}",
-        )
-
-    amount = round(float(plan.price_monthly) * _months(plan.duration_days), 2)
-
-    # Demo payment record (college project - no real money moves).
-    payment_id = None
-    try:
-        with db.begin_nested():
-            pay = Payment(
-                user_id=user.user_id,
-                gym_id=gym.gym_id,
-                amount=amount,
-                fee=0,
-                net_amount=amount,
-                status="succeeded",
-                payment_type="subscription",
-                provider="demo",
-                provider_payment_id="DEMO-" + uuid4().hex[:12].upper(),
-                payment_metadata={"demo": True, "plan": plan.name, "method": payload.payment_method},
-                succeeded_at=now,
-            )
-            db.add(pay)
-            db.flush()
-            payment_id = pay.payment_id
-    except Exception:
-        payment_id = None
-
-    m = GymMembership(
-        user_id=user.user_id,
-        gym_id=gym.gym_id,
-        plan_id=plan.plan_id,
-        plan_name=plan.name,
-        amount_paid=amount,
-        payment_method=payload.payment_method,
-        payment_id=payment_id,
-        status="active",
-        starts_at=now,
-        ends_at=now + timedelta(days=plan.duration_days or 30),
-    )
-    db.add(m)
-    db.commit()
-    db.refresh(m)
-    return _membership_out(m, gym.name)
 
 
 @router.get("/my-memberships")
@@ -402,7 +321,7 @@ def owner_resubmit(gym_id: str, db: Session = Depends(get_db), owner: User = Dep
 # ------------------------------------------------------- admin: approvals
 @router.get("/admin/stats")
 def admin_stats(db: Session = Depends(get_db), _admin: User = Depends(admin_required)):
-    now = datetime.utcnow()
+    now = utc_now()
     by_status = dict(db.query(Gym.status, func.count(Gym.gym_id)).group_by(Gym.status).all())
     active_members = (
         db.query(func.count(GymMembership.membership_id))
@@ -493,7 +412,7 @@ def admin_approve_gym(gym_id: str, db: Session = Depends(get_db), admin: User = 
                 applicant_type="gym_owner",
                 applicant_id=gym.owner_id,
                 status="approved",
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 reviewed_by=admin.user_id,
                 admin_notes="Approved together with gym registration.",
             )

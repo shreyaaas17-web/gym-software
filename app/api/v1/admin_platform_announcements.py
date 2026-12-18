@@ -14,6 +14,7 @@ from app.schemas.admin_platform_announcements import (
     PlatformAnnouncementUpdateRequest,
 )
 from app.services.audit_log_service import write_audit_log
+from app.core.time import utc_now
 
 
 router = APIRouter(tags=["Admin | Platform Announcements"])
@@ -164,7 +165,7 @@ def publish_platform_announcement(
     if announcement.status != "draft":
         raise HTTPException(status_code=400, detail="Only draft announcements can be published")
 
-    now = datetime.utcnow()
+    now = utc_now()
     if announcement.expires_at and announcement.expires_at <= now:
         raise HTTPException(status_code=400, detail="Cannot publish an announcement that is already expired")
 

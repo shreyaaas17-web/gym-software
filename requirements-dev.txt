@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# Test and database-inspection tools; not required by the deployed application.
+pgcli==4.4.0
+pytest==8.4.2

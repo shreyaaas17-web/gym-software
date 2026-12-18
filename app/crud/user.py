@@ -7,6 +7,7 @@ from datetime import datetime
 from app.models.files import File
 from app.services.cloudinary_service import upload_file
 from app.crud.files import MEDIA_PROJECT_FOLDER
+from app.core.time import utc_now
 
 
 def register_or_replace_user_face(db: Session, user: User, file):
@@ -31,7 +32,7 @@ def register_or_replace_user_face(db: Session, user: User, file):
         face_file = user.face_file
         face_file.original_filename=file.filename,
         face_file.storage_url = result["secure_url"]
-        face_file.updated_at = datetime.utcnow()
+        face_file.updated_at = utc_now()
         db.add(face_file)
     else:
         # create new file
@@ -53,7 +54,7 @@ def register_or_replace_user_face(db: Session, user: User, file):
 
         user.face_file_id = face_file.file_id
 
-    user.face_registered_at = datetime.utcnow()
+    user.face_registered_at = utc_now()
 
     db.add(user)
     db.commit()

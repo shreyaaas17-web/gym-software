@@ -31,6 +31,7 @@ from app.schemas.leads import (
     GymLeadUpdate,
     LeadStatus,
 )
+from app.core.time import utc_now
 
 router = APIRouter(tags=["Owner Dashboard"])
 
@@ -176,7 +177,7 @@ def my_verification(db: Session = Depends(get_db), owner: User = Depends(owner_r
 @router.get("/gyms/{gym_id}/overview")
 def gym_overview(gym_id: str, db: Session = Depends(get_db), owner: User = Depends(owner_required)):
     gym = _owned_gym(db, gym_id, owner)
-    now = datetime.utcnow()
+    now = utc_now()
 
     confirmed = db.query(Checkin).filter(Checkin.gym_id == gym_id, Checkin.status == "confirmed")
     total = confirmed.count()

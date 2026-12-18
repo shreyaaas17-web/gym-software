@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from app.models.checkins import Checkin
 from app.models.gyms import Gym, GymQRCode
+from app.core.time import utc_now
 
 
 PROVISIONAL_EXPIRY_MINUTES = 5
@@ -33,7 +34,7 @@ def create_provisional_checkin(
         raise ValueError("Invalid or expired QR code")
 
     # 2. Prevent duplicate provisional check-ins
-    expiry_cutoff = datetime.utcnow() - timedelta(minutes=PROVISIONAL_EXPIRY_MINUTES)
+    expiry_cutoff = utc_now() - timedelta(minutes=PROVISIONAL_EXPIRY_MINUTES)
 
     existing = (
         db.query(Checkin)

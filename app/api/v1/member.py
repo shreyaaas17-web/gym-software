@@ -16,6 +16,7 @@ from app.models.financials import Payment, Subscription
 from app.models.gyms import Gym
 from app.models.relationships import UserFavoriteGym
 from app.models.users import User
+from app.core.time import utc_now
 
 router = APIRouter(tags=["Member Area"])
 
@@ -64,7 +65,7 @@ def _subscription_payload(db: Session, user: User) -> dict:
         "features": (tier.features if tier else []) or [],
         "current_period_start": sub.current_period_start,
         "current_period_end": period_end,
-        "days_left": max(0, (period_end - datetime.utcnow()).days) if period_end and sub.status == "active" else None,
+        "days_left": max(0, (period_end - utc_now()).days) if period_end and sub.status == "active" else None,
         "cancel_at_period_end": bool(sub.cancel_at_period_end),
         "pending_payment_url": resume_url,
         "payments": pay_out,
@@ -78,7 +79,7 @@ def my_subscription(db: Session = Depends(get_db), user: User = Depends(get_curr
 
 @router.get("/summary")
 def my_summary(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    now = datetime.utcnow()
+    now = utc_now()
     confirmed = db.query(Checkin).filter(Checkin.user_id == user.user_id, Checkin.status == "confirmed")
     total = confirmed.count()
     last30 = confirmed.filter(Checkin.created_at >= now - timedelta(days=30)).count()
@@ -132,7 +133,7 @@ def my_checkins(limit: int = 100, db: Session = Depends(get_db), user: User = De
 @router.get("/updates")
 def gym_updates(limit: int = 30, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Published announcements from the gyms I have favourited."""
-    now = datetime.utcnow()
+    now = utc_now()
     fav_ids = [g for (g,) in db.query(UserFavoriteGym.gym_id).filter(UserFavoriteGym.user_id == user.user_id).all()]
     if not fav_ids:
         return []

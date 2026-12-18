@@ -17,6 +17,7 @@ from app.schemas.admin_invites import (
     AdminInviteRevokeRequest,
 )
 from app.services.audit_log_service import write_audit_log
+from app.core.time import utc_now
 
 
 router = APIRouter(tags=["Admin | Invites"])
@@ -46,7 +47,7 @@ def create_admin_invite(
 
     # Reduce attack surface:
     # - Revoke any existing pending invites for this email before issuing a new token.
-    now = datetime.utcnow()
+    now = utc_now()
     existing_pending = (
         db.query(AdminInvite)
         .filter(
@@ -114,7 +115,7 @@ def list_admin_invites(
     _superadmin: User = Depends(superadmin_required),
 ):
     q = db.query(AdminInvite)
-    now = datetime.utcnow()
+    now = utc_now()
     if status == "pending":
         q = q.filter(AdminInvite.accepted_at.is_(None), AdminInvite.revoked_at.is_(None), AdminInvite.expires_at > now)
     elif status == "accepted":
@@ -149,7 +150,7 @@ def revoke_admin_invite(
     if invite.revoked_at is not None:
         return invite
 
-    invite.revoked_at = datetime.utcnow()
+    invite.revoked_at = utc_now()
     invite.revoked_by = superadmin.user_id
     invite.revoke_reason = payload.reason.strip()
 
@@ -190,7 +191,7 @@ def resend_admin_invite(
     if invite.revoked_at is not None:
         raise HTTPException(status_code=400, detail="Invite is revoked")
 
-    now = datetime.utcnow()
+    now = utc_now()
     if invite.expires_at <= now:
         raise HTTPException(status_code=400, detail="Invite is expired; create a new one")
 

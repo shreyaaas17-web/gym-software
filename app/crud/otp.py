@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from uuid import uuid4
 from sqlalchemy.orm import Session
 from app.models.auth import OTP
+from app.core.time import utc_now
 
 OTP_EXPIRY_MINUTES = 10  # MVP expiry
 
@@ -20,7 +21,7 @@ def create_email_verification_otp(db: Session, user_id: str) -> OTP:
         code=f"{secrets.randbelow(10**6):06d}",  # secure 6-digit OTP
         purpose="email_verification",
         is_used=False,
-        expires_at=datetime.utcnow() + timedelta(minutes=OTP_EXPIRY_MINUTES)
+        expires_at=utc_now() + timedelta(minutes=OTP_EXPIRY_MINUTES)
     )
     db.add(otp)
     db.commit()
@@ -35,7 +36,7 @@ def get_valid_otp(db: Session, user_id: str, code: str, purpose: str) -> OTP | N
             OTP.code == code,
             OTP.purpose == purpose,
             OTP.is_used == False,
-            OTP.expires_at > datetime.utcnow()
+            OTP.expires_at > utc_now()
         )
         .first()
     )

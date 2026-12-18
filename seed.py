@@ -1,5 +1,5 @@
 import os, sys, json, uuid, random, secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import psycopg
 from dotenv import load_dotenv
 from app.core.security import hash_password
@@ -24,7 +24,7 @@ hash_pw = hash_password
 conn = psycopg.connect(os.environ["DATABASE_URL"])
 cur = conn.cursor()
 uid = lambda: str(uuid.uuid4())
-now = datetime.utcnow()
+now = datetime.now(timezone.utc)
 
 
 def bulk(sql, rows):
@@ -232,6 +232,42 @@ try:
             client_lat, client_lng, created_at, updated_at) values %s""", checkin_rows)
     bulk("""insert into ratings (rating_id, user_id, target_type, target_id, rating, comment, visit_date, would_recommend,
             created_at, updated_at) values %s""", rating_rows)
+    cur.execute("UPDATE users SET is_demo = TRUE WHERE email LIKE %s", ("%" + DOMAIN,))
+    cur.execute("UPDATE gyms SET is_demo = TRUE WHERE contact_email LIKE %s", ("%" + DOMAIN,))
+    cur.execute("UPDATE subscription_tiers SET is_demo = TRUE WHERE left(tier_id, 5) = 'seed_'")
+    cur.execute("UPDATE exercises SET is_demo = TRUE WHERE left(exercise_id, 8) = 'seed_ex_'")
+    cur.execute(
+        "UPDATE subscriptions SET is_demo = TRUE "
+        "WHERE user_id IN (SELECT user_id FROM users WHERE is_demo = TRUE)"
+    )
+    cur.execute(
+        "UPDATE checkins SET is_demo = TRUE "
+        "WHERE user_id IN (SELECT user_id FROM users WHERE is_demo = TRUE) "
+        "OR gym_id IN (SELECT gym_id FROM gyms WHERE is_demo = TRUE)"
+    )
+    cur.execute(
+        "UPDATE ratings SET is_demo = TRUE "
+        "WHERE user_id IN (SELECT user_id FROM users WHERE is_demo = TRUE) "
+        "OR target_id IN (SELECT gym_id FROM gyms WHERE is_demo = TRUE)"
+    )
+    cur.execute(
+        "UPDATE user_favorite_gyms SET is_demo = TRUE "
+        "WHERE user_id IN (SELECT user_id FROM users WHERE is_demo = TRUE) "
+        "OR gym_id IN (SELECT gym_id FROM gyms WHERE is_demo = TRUE)"
+    )
+    cur.execute(
+        "UPDATE files SET is_demo = TRUE "
+        "WHERE owner_id IN (SELECT user_id FROM users WHERE is_demo = TRUE) "
+        "OR owner_id IN (SELECT gym_id FROM gyms WHERE is_demo = TRUE)"
+    )
+    cur.execute(
+        "UPDATE gym_photos SET is_demo = TRUE "
+        "WHERE gym_id IN (SELECT gym_id FROM gyms WHERE is_demo = TRUE)"
+    )
+    cur.execute(
+        "UPDATE verification_applications SET is_demo = TRUE "
+        "WHERE applicant_id IN (SELECT user_id FROM users WHERE is_demo = TRUE)"
+    )
     cur.execute("""update gyms g set average_rating = r.avg, total_ratings = r.cnt
                    from (select target_id, round(avg(rating)::numeric, 2) avg, count(*) cnt
                          from ratings where target_type='gym' group by target_id) r
@@ -245,7 +281,7 @@ except SystemExit:
     raise
 except Exception as e:
     conn.rollback()
-    log(f"FAILED, nothing was saved: {e}")
+    log(f"FAILED; the transaction was rolled back ({type(e).__name__}).")
     sys.exit(1)
 finally:
     conn.close()

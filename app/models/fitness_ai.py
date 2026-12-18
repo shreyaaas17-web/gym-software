@@ -16,6 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
+from app.models.types import TIMESTAMP
 
 
 class FitnessProfile(Base):

@@ -1,10 +1,10 @@
 import os, uuid
-from datetime import datetime
-import psycopg2
+import psycopg
 from dotenv import load_dotenv
+from app.core.time import utc_now
 
 load_dotenv()
-conn = psycopg2.connect(os.environ["DATABASE_URL"])
+conn = psycopg.connect(os.environ["DATABASE_URL"])
 cur = conn.cursor()
 try:
     cur.execute("select user_id from users where email = 'admin@seed.example.com'")
@@ -12,7 +12,7 @@ try:
     admin_id = row[0] if row else None
     cur.execute("select user_id from users where email like 'owner%@seed.example.com'")
     owners = [r[0] for r in cur.fetchall()]
-    now = datetime.utcnow()
+    now = utc_now()
     for o in owners:
         cur.execute("delete from verification_applications where applicant_type='gym_owner' and applicant_id=%s", (o,))
         cur.execute("""insert into verification_applications

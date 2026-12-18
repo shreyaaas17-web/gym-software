@@ -18,8 +18,11 @@ from sqlalchemy import func
 from app.core.database import Base
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import expression
+from app.models.types import TIMESTAMP
 
-class SubscriptionTier(Base):
+from app.core.model_mixins import DemoDataMixin
+
+class SubscriptionTier(Base, DemoDataMixin):
     """Definition of subscription tiers (for users and gyms)"""
     __tablename__ = "subscription_tiers"
     
@@ -43,7 +46,7 @@ class SubscriptionTier(Base):
     
 
 
-class Subscription(Base):
+class Subscription(Base, DemoDataMixin):
     __tablename__ = "subscriptions"
 
     subscription_id = Column(String, primary_key=True, default=lambda: str(uuid4()))
@@ -78,7 +81,7 @@ class Subscription(Base):
     tier = relationship("SubscriptionTier", foreign_keys=[tier_id])
     payments = relationship("Payment", back_populates="subscription")
 
-class Payment(Base):
+class Payment(Base, DemoDataMixin):
     __tablename__ = "payments"
 
     payment_id = Column(String, primary_key=True, default=lambda: str(uuid4()))

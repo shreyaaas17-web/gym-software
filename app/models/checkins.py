@@ -13,10 +13,11 @@ from sqlalchemy import (
 from uuid import uuid4
 from app.core.database import Base
 from sqlalchemy.orm import relationship
+from app.models.types import TIMESTAMP
+from app.core.model_mixins import DemoDataMixin
 
 
-
-class Checkin(Base):
+class Checkin(Base, DemoDataMixin):
     __tablename__ = "checkins"
 
     checkin_id = Column(String, primary_key=True, default=lambda: str(uuid4()))

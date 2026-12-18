@@ -3,6 +3,7 @@ from sqlalchemy import and_
 from datetime import datetime
 
 from app.models.announcements import Announcement, AnnouncementRead
+from app.core.time import utc_now
 
 
 def create_announcement(db: Session, announcement: Announcement):
@@ -18,7 +19,7 @@ def list_published_announcements_for_gym(
     gym_id: str,
     user_id: str
 ):
-    now = datetime.utcnow()
+    now = utc_now()
 
     results = (
         db.query(   

@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+import logging
 from fastapi import FastAPI
 from app.api.health import router as health_router
 from app.api.v1.auth import router as auth_router
@@ -25,37 +27,46 @@ from app.api.v1.admin_reconciliation import router as admin_reconciliation_route
 from app.api.v1.admin_payments import router as admin_payments_router
 from app.api.v1.admin_subscriptions import router as admin_subscriptions_router
 from app.api.v1.paystack_webhook import router as paystack_webhook_router
-from app.api.v1.gymflow import router as gymflow_router, seed_default_plans
-from app.core.database import engine, SessionLocal
-from app.models import memberships as _memberships
+from app.api.v1.gymflow import router as gymflow_router
+from app.core.database import engine
 from app.api.ws.chat import websocket_endpoint
 from app.middleware.request_context import RequestContextMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 from pathlib import Path
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-import traceback
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    try:
+        yield
+    finally:
+        engine.dispose()
+
 
 app = FastAPI(
     title="Gym Software API",
     version="1.0",
     docs_url="/docs",
+    lifespan=lifespan,
 )
 app.add_middleware(RequestContextMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:5500",
-        "http://localhost:5500",
-        "http://127.0.0.1:8000",
-        "http://localhost:8000",
-        "http://127.0.0.1:8001",
-        "http://localhost:8001",
-    ],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -183,14 +194,58 @@ app.openapi = custom_openapi
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
-    """Return the real error as JSON (dev only) instead of a blank 500."""
-    traceback.print_exc()
-    if settings.ENVIRONMENT == "dev":
-        first_line = (str(exc).splitlines() or [""])[0][:300]
-        detail = f"Server error - {type(exc).__name__}: {first_line}"
-    else:
-        detail = "Internal server error"
-    return JSONResponse(status_code=500, content={"detail": detail})
+    request_id = getattr(request.state, "request_id", None)
+    logger.error(
+        "Unhandled request failure request_id=%s exception_type=%s",
+        request_id,
+        type(exc).__name__,
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "code": "INTERNAL_SERVER_ERROR",
+            "message": "Internal server error",
+            "details": None,
+            "detail": "Internal server error",
+        },
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    message = exc.detail if isinstance(exc.detail, str) else "Request failed"
+    details = None if isinstance(exc.detail, str) else exc.detail
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "code": f"HTTP_{exc.status_code}",
+            "message": message,
+            "details": details,
+            "detail": exc.detail,
+        },
+        headers=exc.headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_exception_handler(request: Request, exc: RequestValidationError):
+    details = [
+        {
+            "loc": list(error.get("loc", ())),
+            "msg": error.get("msg", "Invalid value"),
+            "type": error.get("type", "value_error"),
+        }
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={
+            "code": "VALIDATION_ERROR",
+            "message": "Request validation failed",
+            "details": details,
+            "detail": details,
+        },
+    )
 
 base = "/api/v1"
 
@@ -221,24 +276,6 @@ app.include_router(admin_payments_router, prefix=base + "/admin/payments")
 app.include_router(admin_subscriptions_router, prefix=base + "/admin/subscriptions")
 app.include_router(paystack_webhook_router, prefix=base + "/paystack")
 app.include_router(gymflow_router, prefix=base + "/gymflow")
-
-# New tables for gym plans / memberships / approvals (existing tables are untouched).
-_memberships.Base.metadata.create_all(
-    bind=engine,
-    tables=[
-        _memberships.GymPlan.__table__,
-        _memberships.GymMembership.__table__,
-        _memberships.GymApproval.__table__,
-    ],
-)
-
-
-@app.on_event("startup")
-def _seed_gym_plans():
-    try:
-        seed_default_plans(SessionLocal)
-    except Exception:
-        traceback.print_exc()
 
 app.add_api_websocket_route("/ws/chat", websocket_endpoint, name="websocket_messages")
 

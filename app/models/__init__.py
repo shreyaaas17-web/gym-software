@@ -38,6 +38,7 @@ from .goals import Exercise, WorkoutSession, SessionExercise
 from .fitness_ai import FitnessProfile, AIConversation, AIMessage, FitnessPlan
 from .checkins import Checkin
 from .leads import GymLead
+from .memberships import GymPlan, GymMembership, GymApproval
 
 # Verification system
 from .verifications import VerificationApplication, VerificationDocument
@@ -79,6 +80,7 @@ __all__ = [
     "FitnessProfile", "AIConversation", "AIMessage", "FitnessPlan",
     "Checkin",
     "GymLead",
+    "GymPlan", "GymMembership", "GymApproval",
     
     # Verification
     "VerificationApplication", "VerificationDocument",

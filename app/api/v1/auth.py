@@ -19,6 +19,7 @@ from app.schemas.auth_admin_invites import AcceptAdminInviteRequest
 from datetime import datetime
 import hashlib
 from app.core.config import settings
+from app.core.time import utc_now
 
 router = APIRouter(tags=["Auth"])
 
@@ -131,7 +132,7 @@ def accept_admin_invite(
     if len(token) < 20:
         raise HTTPException(status_code=400, detail="Invalid token")
 
-    now = datetime.utcnow()
+    now = utc_now()
     invite = (
         db.query(AdminInvite)
         .filter(AdminInvite.token_hash == _hash_token(token))

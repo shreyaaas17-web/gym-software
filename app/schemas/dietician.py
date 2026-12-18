@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import List, Literal, Optional
 
 
@@ -8,8 +8,7 @@ class DieticianDocumentSchema(BaseModel):
     document_type: str
     document_url: str
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class DieticianBaseSchema(BaseModel):
     dietician_id: str
@@ -25,8 +24,7 @@ class DieticianBaseSchema(BaseModel):
     total_ratings: int
     verified_document_count: int
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class DieticianListingSchema(DieticianBaseSchema):
     """
@@ -61,8 +59,7 @@ class ClientAssignmentSchema(BaseModel):
     status: str
     assigned_at: str
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ClientAssignmentStatusUpdate(BaseModel):
     status: Literal["paused", "ended"]
@@ -76,8 +73,7 @@ class ClientDieticianAssignmentSchema(BaseModel):
     ended_reason: Optional[str]
     dietician: DieticianListingSchema  # embed public-safe dietician info
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class DieticianVerificationStatusSchema(BaseModel):
     application_id: str
@@ -88,6 +84,4 @@ class DieticianVerificationStatusSchema(BaseModel):
     withdrawn_at: Optional[datetime] = None
     withdrawn_reason: Optional[str] = None
 
-    model_config = {
-        "from_attributes": True  # <-- replaces orm_mode in Pydantic v2
-    }
+    model_config = ConfigDict(from_attributes=True)

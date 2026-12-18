@@ -13,6 +13,7 @@ from uuid import uuid4
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 from app.models.enums import UserRole, user_role_enum
+from app.models.types import TIMESTAMP
 
 
 class Message(Base):

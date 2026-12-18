@@ -1,13 +1,14 @@
 # scripts/expire_pending_subscriptions.py
-from datetime import datetime, timedelta
+from datetime import timedelta
 from app.core.database import SessionLocal
 from app.models import Subscription, Payment
 from app.core.config import settings
+from app.core.time import utc_now
 
 THRESH = settings.SUBSCRIPTION_PENDING_THRESHOLD_HOURS or 24
 
 def run():
-    cutoff = datetime.utcnow() - timedelta(hours=THRESH)
+    cutoff = utc_now() - timedelta(hours=THRESH)
     db = SessionLocal()
     try:
         pending = db.query(Subscription).filter(
@@ -23,7 +24,7 @@ def run():
                     p.status = "failed"
                     # append metadata
                     pm = p.payment_metadata or {}
-                    pm["auto_expired"] = {"expired_at": datetime.utcnow().isoformat()}
+                    pm["auto_expired"] = {"expired_at": utc_now().isoformat()}
                     p.payment_metadata = pm
             db.add(s)
         db.commit()

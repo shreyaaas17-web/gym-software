@@ -1,18 +1,26 @@
-"""Gym plans, memberships and gym-registration approvals (college-project flow).
-
-New tables only - nothing existing is altered. They are created on startup
-by app/main.py (Base.metadata.create_all for these tables).
-"""
+"""Gym-specific plans, memberships, and registration decisions."""
 from uuid import uuid4
 
 from sqlalchemy import (
-    DECIMAL, JSON, TIMESTAMP, Boolean, Column, ForeignKey, Integer, String, Text, func,
+    DECIMAL,
+    JSON,
+    Boolean,
+    CheckConstraint,
+    Column,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    func,
 )
+from sqlalchemy.orm import relationship
 
 from app.core.database import Base
+from app.models.types import TIMESTAMP
+from app.core.model_mixins import DemoDataMixin
 
 
-class GymPlan(Base):
+class GymPlan(Base, DemoDataMixin):
     """A membership plan that one gym sells (price per month, duration in days)."""
     __tablename__ = "gym_plans"
 
@@ -24,9 +32,16 @@ class GymPlan(Base):
     features = Column(JSON, default=list)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(TIMESTAMP, server_default=func.now(), nullable=False)
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+    deleted_at = Column(TIMESTAMP, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("price_monthly >= 0", name="ck_gym_plans_price_nonnegative"),
+        CheckConstraint("duration_days > 0", name="ck_gym_plans_duration_positive"),
+    )
 
 
-class GymMembership(Base):
+class GymMembership(Base, DemoDataMixin):
     """A user who joined a gym with a plan."""
     __tablename__ = "gym_memberships"
 
@@ -42,9 +57,17 @@ class GymMembership(Base):
     starts_at = Column(TIMESTAMP, nullable=False)
     ends_at = Column(TIMESTAMP, nullable=False)
     created_at = Column(TIMESTAMP, server_default=func.now(), nullable=False)
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+    deleted_at = Column(TIMESTAMP, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("amount_paid >= 0", name="ck_gym_memberships_amount_nonnegative"),
+        CheckConstraint("ends_at > starts_at", name="ck_gym_memberships_period_valid"),
+        CheckConstraint("status IN ('active', 'cancelled')", name="ck_gym_memberships_status"),
+    )
 
 
-class GymApproval(Base):
+class GymApproval(Base, DemoDataMixin):
     """Admin decision on a newly registered gym."""
     __tablename__ = "gym_approvals"
 
@@ -52,5 +75,15 @@ class GymApproval(Base):
     gym_id = Column(String, ForeignKey("gyms.gym_id", ondelete="CASCADE"), nullable=False, index=True)
     decision = Column(String, nullable=False)  # approved | rejected | resubmitted
     reason = Column(Text, nullable=True)
-    decided_by = Column(String, nullable=True)
+    decided_by = Column(String, ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
     decided_at = Column(TIMESTAMP, server_default=func.now(), nullable=False)
+    created_at = Column(TIMESTAMP, server_default=func.now(), nullable=False)
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+    deleted_at = Column(TIMESTAMP, nullable=True)
+
+    gym = relationship("Gym")
+    decider = relationship("User", foreign_keys=[decided_by])
+
+    __table_args__ = (
+        CheckConstraint("decision IN ('approved', 'rejected', 'resubmitted')", name="ck_gym_approvals_decision"),
+    )

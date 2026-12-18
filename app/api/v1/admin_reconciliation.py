@@ -16,6 +16,7 @@ from app.schemas.reconciliation import (
 )
 from app.services.audit_log_service import write_audit_log
 from app.services.paystack_service import PaystackService
+from app.core.time import utc_now
 
 
 router = APIRouter(tags=["Admin | Reconciliation"])
@@ -44,7 +45,7 @@ def _payload_size(payload: Any) -> int:
 def _append_verification(event: PaymentReconciliationEvent, *, verification: dict[str, Any]) -> None:
     payload = event.payload or {}
     payload.setdefault("verifications", []).append(
-        {"at": datetime.utcnow().isoformat(), "result": verification}
+        {"at": utc_now().isoformat(), "result": verification}
     )
     event.payload = payload
 
@@ -215,7 +216,7 @@ def verify_reconciliation_with_provider(
         provider=event.provider,
         reference=event.reference,
         provider_event=event.provider_event,
-        verified_at=datetime.utcnow(),
+        verified_at=utc_now(),
         verification=verification,
     )
 

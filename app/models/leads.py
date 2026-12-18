@@ -12,6 +12,7 @@ from sqlalchemy import (
 )
 
 from app.core.database import Base
+from app.models.types import TIMESTAMP
 
 
 class GymLead(Base):

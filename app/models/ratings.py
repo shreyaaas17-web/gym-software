@@ -2,8 +2,10 @@ from sqlalchemy import Column, Index, String, ForeignKey, Integer, Text, TIMESTA
 from uuid import uuid4
 from app.core.database import Base
 from sqlalchemy.orm import relationship
+from app.models.types import TIMESTAMP
+from app.core.model_mixins import DemoDataMixin
 
-class Rating(Base):
+class Rating(Base, DemoDataMixin):
     """Unified rating system for gyms, dieticians, etc."""
     __tablename__ = "ratings"
     

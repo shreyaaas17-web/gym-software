@@ -30,7 +30,7 @@
     </div>`;
   };
 
-  /* ---------------- join checkout (demo payment) ---------------- */
+  /* ---------------- join checkout ---------------- */
   function startJoin(gymId, planId) {
     if (!store.access) { toast("Please log in to join a gym", true); closeModal(); location.hash = "#/login"; return; }
     const gym = CACHE.gyms[gymId] || { name: "this gym" };
@@ -41,38 +41,10 @@
       <div class="gf-summary">
         <div><span>Plan</span><b>${esc(p.name)}</b></div>
         <div><span>Duration</span><b>${esc(p.duration_days)} days</b></div>
-        <div><span>Price</span><b>${money(p.price_monthly)} / month</b></div>
-        <div><span>Total today</span><b>${money(p.total_price)}</b></div>
       </div>
-      <form id="gfPay" class="gf-form">
-        <label>Payment method
-          <select name="method"><option value="upi">UPI</option><option value="card">Debit / credit card</option><option value="cash">Pay at the gym</option></select></label>
-        <label id="gfRefWrap"><span id="gfRefLbl">UPI ID</span><input name="ref" placeholder="name@bank" required></label>
-        <p class="fitness-muted">Demo checkout for a college project. No real payment is made and nothing you type here is stored.</p>
-        <button class="btn" type="submit">Pay ${money(p.total_price)} &amp; join</button>
-      </form>`);
-    const f = $("#gfPay");
-    f.elements.method.onchange = () => {
-      const m = f.elements.method.value, ref = f.elements.ref;
-      $("#gfRefWrap").style.display = m === "cash" ? "none" : "grid";
-      ref.required = m !== "cash";
-      $("#gfRefLbl").textContent = m === "upi" ? "UPI ID" : "Card number";
-      ref.placeholder = m === "upi" ? "name@bank" : "1234 5678 9012 3456";
-    };
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = f.querySelector("button[type=submit]");
-      btn.disabled = true;
-      try {
-        const m = await post("/gymflow/join", { gym_id: gymId, plan_id: planId, payment_method: f.elements.method.value });
-        openModal(`<div class="gf-done"><div class="gf-tick">✓</div><h2>You're in!</h2>
-          <p>Welcome to <b>${esc(gym.name)}</b>. Your <b>${esc(m.plan_name)}</b> membership is active until <b>${when(m.ends_at)}</b>.</p>
-          <p class="fitness-muted">Paid ${money(m.amount_paid)} (demo)</p>
-          <div class="gf-actions"><a class="btn" href="#/my-gyms">Go to my gyms</a><button class="btn ghost" id="gfClose">Close</button></div></div>`);
-        $("#gfClose").onclick = closeModal;
-        toast("Membership activated 💪");
-      } catch (er) { toast(er.message, true); btn.disabled = false; }
-    };
+      <p class="fitness-muted">Online checkout is not available yet. No payment has been taken.</p>
+      <button class="btn" type="button" id="gfClose">Close</button>`);
+    $("#gfClose").onclick = closeModal;
   }
 
   document.addEventListener("click", (e) => {
@@ -180,7 +152,7 @@
     app.innerHTML = `
     <section class="section">
       <h2>Choose your membership</h2>
-      <p class="sub">Pick a price and see every gym that sells a plan at or below it. Then join in two clicks.</p>
+      <p class="sub">Pick a price and see every gym that sells a plan at or below it.</p>
       <div class="toggle" id="tType"><button data-t="user" class="on">Members</button><button data-t="gym">Gym owners</button></div>
       <div class="grid" id="planGrid">${skeletons(3)}</div>
       <div class="filters" id="gfBudget" style="margin-top:28px">

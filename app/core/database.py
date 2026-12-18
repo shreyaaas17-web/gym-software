@@ -1,12 +1,14 @@
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, Session
-import os
-from dotenv import load_dotenv
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session, declarative_base, sessionmaker, with_loader_criteria
 
-load_dotenv()
+from app.core.config import settings
+from app.core.model_mixins import DemoDataMixin
 
-DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite:///./gym_local.db"
+DATABASE_URL = settings.DATABASE_URL
+if not DATABASE_URL:
+    if settings.ENVIRONMENT == "prod":
+        raise RuntimeError("DATABASE_URL is required in production.")
+    DATABASE_URL = "sqlite:///./gym_local.db"
 
 
 def normalize_database_url(url: str) -> str:
@@ -25,20 +27,10 @@ def normalize_database_url(url: str) -> str:
 
 DATABASE_URL = normalize_database_url(DATABASE_URL)
 IS_SQLITE = DATABASE_URL.startswith("sqlite")
+if settings.ENVIRONMENT == "prod" and IS_SQLITE:
+    raise RuntimeError("SQLite is not supported in production.")
 
-
-def _parse_bool(value: str | None, default: bool = False) -> bool:
-    if value is None:
-        return default
-    normalized = value.strip().lower()
-    if normalized in {"1", "true", "yes", "y", "on"}:
-        return True
-    if normalized in {"0", "false", "no", "n", "off"}:
-        return False
-    return default
-
-
-SQLALCHEMY_ECHO = _parse_bool(os.getenv("SQLALCHEMY_ECHO"), default=False)
+SQLALCHEMY_ECHO = settings.SQLALCHEMY_ECHO
 if IS_SQLITE:
     engine = create_engine(
         DATABASE_URL, echo=SQLALCHEMY_ECHO, connect_args={"check_same_thread": False}
@@ -54,6 +46,18 @@ SessionLocal = sessionmaker(
 )
 
 Base = declarative_base()
+
+
+@event.listens_for(Session, "do_orm_execute")
+def exclude_demo_data_in_production(execute_state):
+    if settings.ENVIRONMENT == "prod" and execute_state.is_select:
+        execute_state.statement = execute_state.statement.options(
+            with_loader_criteria(
+                DemoDataMixin,
+                lambda model: model.is_demo.is_(False),
+                include_aliases=True,
+            )
+        )
 
 
 def get_db() :

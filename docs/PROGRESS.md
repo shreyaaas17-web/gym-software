@@ -1,31 +1,41 @@
-# IMPULSO progress tracker
+# IMPULSO production roadmap
 
-Updated: 2026-12-17
-Status: [x] done, [~] in progress, [ ] not started
+Status: [x] complete, [~] in progress, [ ] not started
 
-| # | Phase | Status | Remaining |
-|---|-------|--------|-----------|
-| 1 | Audit | [x] | Write routes still untested (see PHASE1_AUDIT.md) |
-| 2 | Design system | [~] | Browser test; shared components (tabs, table, form errors); states on other pages; mobile pass |
-| 3 | Member interface | [~] | Gym photos/reviews, subscribe/pay, check-in, history, profile, notifications, chat |
-| 4 | Owner interface | [ ] | Dashboard, gym editor, photos, plans, announcements, staff, QR, payouts, verification |
-| 5 | Admin interface | [ ] | Stats, approvals, users/gyms, payments, audit logs, announcements |
-| 6 | Fitness module | [ ] | Plans, session logging, charts |
-| 7 | Payments | [ ] | Provider abstraction, Razorpay test mode, mock mode |
-| 8 | Quality | [ ] | Validation, pagination, rate limits, indexes, pytest |
-| 9 | Deployment | [ ] | Dockerfile, /health, env CORS, .gitignore, README |
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Foundation: configuration, UTC timestamps, migrations, production boundaries, dependency hygiene, CI | [~] |
+| 1 | Gym and member profiles, onboarding, verification, and approval workflows | [ ] |
+| 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [ ] |
+| 3 | Notifications, delivery outbox, preferences, and retry handling | [ ] |
+| 4 | Offers, referral attribution, and campaign reporting | [ ] |
+| 5 | Events, registrations, ticket inventory, and check-in | [ ] |
+| 6 | Membership lifecycle, attendance, and operational reporting | [ ] |
+| 7 | Fitness plans, workout history, and member-facing experiences | [ ] |
+| 8 | Gym-owner operations, staff access, and payout controls | [ ] |
+| 9 | Admin controls, auditability, and support workflows | [ ] |
+| 10 | Security, privacy, accessibility, and performance hardening | [ ] |
+| 11 | Deployment, monitoring, backups, and release readiness | [ ] |
 
-## Done in Phase 2 so far (not yet run in a browser)
-- ui.css: light theme, keyboard focus rings, skeleton styles
-- ui.js: theme toggle (saved per browser), skeleton helper
-- Gym list: skeleton loading, "Clear filters" on empty, "Try again" on error
+## Phase 0 notes
 
-## Done in Phase 3 so far (not yet run in a browser)
-- maps.js: #/map page (Leaflet + OpenStreetMap), "Near me", radius filter, distance list, directions
-- app/crud/gym.py: guard against an acos rounding error in the radius search
+- Production requires PostgreSQL, explicit CORS origins, and explicit allowed hosts.
+- Schema changes are applied with Alembic; application startup does not create tables or seed demo data.
+- Timestamp values are normalized to aware UTC in application code and ORM results.
+- Demo rows are tagged and excluded from production ORM reads. The seed script refuses production and requires `SEED_USER_PASSWORD`.
+- The simulated membership checkout has been disabled; no membership or payment is created until a real provider integration is implemented.
+- Runtime and developer dependencies are separated. CI is configured for fresh migrations and upgrades from the previous head with legacy gym-flow tables present; its PostgreSQL jobs have not yet run in this environment.
 
-## Known issues
-- Gym search ignores the equipment and facility filters when a search term is entered (Phase 3)
-- Plan prices show no currency symbol (Phase 7)
-- frontend/fx.js is not loaded by index.html; decide whether to use or remove it
-- CORS origins are hard-coded in app/main.py (Phase 9)
+## Planned schema evolution
+
+Phase 0 adopts the existing `gym_plans`, `gym_memberships`, and `gym_approvals`
+tables through Alembic rather than relying on startup `create_all()`. Later
+phases will extend existing users, gyms, subscriptions, payments, and audit
+records, and add durable payment/invoice records, a notification outbox and
+preferences, offer/referral attribution, and event/ticket inventory. Each phase
+must preserve existing data through additive, reviewed migrations.
+
+## Phase gate
+
+Complete and validate one phase before starting the next. Record implementation
+decisions and verification commands before advancing.

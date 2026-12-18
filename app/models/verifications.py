@@ -4,8 +4,10 @@ from app.core.database import Base
 from sqlalchemy.orm import relationship
 
 from app.models.enums import DocumentTypeEnum
+from app.models.types import TIMESTAMP
+from app.core.model_mixins import DemoDataMixin
 
-class VerificationApplication(Base):
+class VerificationApplication(Base, DemoDataMixin):
     """Central verification system for dieticians and gym owners ONLY"""
     __tablename__ = "verification_applications"
     

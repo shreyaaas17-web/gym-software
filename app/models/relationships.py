@@ -2,8 +2,10 @@ from sqlalchemy import Column, String, ForeignKey, TIMESTAMP, Enum, UniqueConstr
 from uuid import uuid4
 from app.core.database import Base
 from sqlalchemy.orm import relationship
+from app.models.types import TIMESTAMP
+from app.core.model_mixins import DemoDataMixin
 
-class UserFavoriteGym(Base):
+class UserFavoriteGym(Base, DemoDataMixin):
     """User favorite/bookmarked gyms"""
     __tablename__ = "user_favorite_gyms"
     
