@@ -1,0 +1,8 @@
+line-length = 120
+target-version = "py313"
+extend-exclude = ["venv", "scripts", "alembic/versions", "seed.py"]
+
+[lint]
+# Gate on real bugs only: syntax errors, undefined names, invalid comparisons.
+# Style and unused-import cleanup is tracked as Phase 0 debt in docs/PROGRESS.md.
+select = ["E9", "F63", "F82"]
