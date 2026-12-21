@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[##############----------]  7 of 12 phases done (58%)
+[################--------]  8 of 12 phases done (67%)
 ```
 
-- **Done (7):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance
-- **Next:** Phase 7 Fitness plans, workout history, and member-facing experiences
-- **Pending (5):** Phases 7 to 11, done one by one in order
+- **Done (8):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history
+- **Next:** Phase 8 Gym-owner operations, staff access, and payout controls
+- **Pending (4):** Phases 8 to 11, done one by one in order
 
 ### Phase 3 checklist
 
@@ -29,7 +29,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 4 | Offers, referral attribution, and campaign reporting | [x] |
 | 5 | Events, registrations, ticket inventory, and check-in | [x] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [x] |
-| 7 | Fitness plans, workout history, and member-facing experiences | [ ] |
+| 7 | Fitness plans, workout history, and member-facing experiences | [x] |
 | 8 | Gym-owner operations, staff access, and payout controls | [ ] |
 | 9 | Admin controls, auditability, and support workflows | [ ] |
 | 10 | Security, privacy, accessibility, and performance hardening | [ ] |
@@ -152,3 +152,10 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 - The existing check-in history remains available to members. Owner reports now include active/cancelled memberships, total and selected-period attendance, and daily check-in counts, scoped to the owner's gym.
 - Added additive migration `7b6e2d4a9c10` and tests for cancellation without refund, server-priced renewal/extension after verification, scoped reports, and migration preservation.
 - Local verification: Ruff passes; pytest passes (127 tests); Mypy baseline passes at 696 diagnostics across 139 source files; Alembic has one head (`7b6e2d4a9c10`); gym dashboard JavaScript syntax check passes.
+
+## Phase 7 progress
+
+- Members can generate deterministic workout plans at beginner, intermediate, or advanced level and save completed workout entries with duration and optional notes. The fitness screen includes level selection, workout logging, and a member-only history list.
+- Added authenticated, member-scoped `GET/POST /api/v1/fitness/workout-history` endpoints with bounded input validation.
+- Added additive migration `8c4d2f6a1b90` for workout history; migration test confirms existing member data remains intact.
+- Local verification: Ruff passes; pytest passes (131 tests); Mypy baseline passes at 696 diagnostics across 140 source files; Alembic has one head (`8c4d2f6a1b90`); fitness JavaScript syntax and `git diff --check` pass.

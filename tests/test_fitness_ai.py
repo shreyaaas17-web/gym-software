@@ -18,6 +18,7 @@ from app.models.fitness_ai import (
     FitnessPlan,
     FitnessProfile,
 )
+from app.models.workout_history import WorkoutHistory
 from app.models.goals import Exercise
 from app.models.users import User
 from app.services import ai_provider
@@ -38,6 +39,7 @@ class FitnessAITests(unittest.TestCase):
                 AIConversation.__table__,
                 AIMessage.__table__,
                 FitnessPlan.__table__,
+                WorkoutHistory.__table__,
                 Exercise.__table__,
             ],
         )
@@ -95,6 +97,69 @@ class FitnessAITests(unittest.TestCase):
         plans_response = self.client.get("/api/v1/fitness/plans")
         self.assertEqual(plans_response.status_code, 200, plans_response.text)
         self.assertEqual(len(plans_response.json()), 1)
+
+    def test_workout_plans_support_all_experience_levels(self):
+        self.save_profile()
+        for level in ("beginner", "intermediate", "advanced"):
+            response = self.client.post(
+                "/api/v1/fitness/workouts",
+                json={"experience_level": level},
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["plan_data"]["summary"]["experience"], level)
+
+    def test_workout_history_is_saved_and_scoped_to_the_member(self):
+        response = self.client.post(
+            "/api/v1/fitness/workout-history",
+            json={
+                "title": "  Upper body  ",
+                "experience_level": "intermediate",
+                "duration_minutes": 50,
+                "notes": "  Felt good  ",
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(response.json()["title"], "Upper body")
+        self.assertEqual(response.json()["notes"], "Felt good")
+
+        other = User(
+            user_id="fitness-history-other",
+            full_name="Other member",
+            email="fitness-history-other@example.com",
+            password_hash="not-used",
+            role="gym_user",
+            status="active",
+        )
+        self.db.add(other)
+        self.db.add(
+            WorkoutHistory(
+                user_id=other.user_id,
+                title="Private session",
+                experience_level="beginner",
+                duration_minutes=30,
+            )
+        )
+        self.db.commit()
+        history = self.client.get("/api/v1/fitness/workout-history")
+        self.assertEqual(history.status_code, 200, history.text)
+        self.assertEqual([item["history_id"] for item in history.json()], [response.json()["history_id"]])
+
+    def test_workout_history_rejects_invalid_duration_and_blank_title(self):
+        for payload in (
+            {
+                "title": "Session",
+                "experience_level": "beginner",
+                "duration_minutes": 0,
+            },
+            {
+                "title": "  ",
+                "experience_level": "beginner",
+                "duration_minutes": 30,
+            },
+        ):
+            response = self.client.post("/api/v1/fitness/workout-history", json=payload)
+            self.assertEqual(response.status_code, 422, response.text)
+        self.assertEqual(self.db.query(WorkoutHistory).count(), 0)
 
     def test_ai_message_requires_member_consent_before_provider_call(self):
         self.save_profile()

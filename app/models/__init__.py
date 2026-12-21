@@ -56,6 +56,7 @@ from .referrals import (
     PaymentRefund,
 )
 from .events import GymEvent, GymEventRegistration
+from .workout_history import WorkoutHistory
 from .member_profiles import MemberProfile
 
 # Verification system
@@ -104,6 +105,7 @@ __all__ = [
     "ReferralIdentity", "GymReferralProgram", "GymReferralAttribution",
     "GymReferralCreditReservation", "GymReferralCreditLedger", "PaymentRefund",
     "GymEvent", "GymEventRegistration",
+    "WorkoutHistory",
     "MemberProfile",
     
     # Verification

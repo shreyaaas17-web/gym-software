@@ -34,6 +34,7 @@ import app.models.memberships
 import app.models.offers
 import app.models.referrals
 import app.models.events
+import app.models.workout_history
 
 # Get Alembic config
 config = context.config
