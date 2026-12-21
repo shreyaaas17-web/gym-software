@@ -40,6 +40,7 @@ class GymReferralProgram(Base, DemoDataMixin):
     invitee_discount_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
     invitee_discount_value: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     referrer_credit_paise: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    credit_expiry_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default="90")
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         TIMESTAMP, nullable=False, server_default=func.now(), onupdate=func.now()
@@ -52,6 +53,10 @@ class GymReferralProgram(Base, DemoDataMixin):
         ),
         CheckConstraint("invitee_discount_value >= 0", name="ck_gym_referral_discount_nonnegative"),
         CheckConstraint("referrer_credit_paise >= 0", name="ck_gym_referral_credit_nonnegative"),
+        CheckConstraint(
+            "credit_expiry_days BETWEEN 1 AND 90",
+            name="ck_gym_referral_credit_expiry_days",
+        ),
         CheckConstraint(
             "invitee_discount_type != 'percentage' OR invitee_discount_value <= 10000",
             name="ck_gym_referral_percentage_max",
@@ -158,11 +163,13 @@ class GymReferralCreditLedger(Base, DemoDataMixin):
     entry_type: Mapped[str] = mapped_column(String(24), nullable=False)
     amount_delta_paise: Mapped[int] = mapped_column(Integer, nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(160), nullable=False, unique=True)
+    expires_at: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
+    expiry_processed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
 
     __table_args__ = (
         CheckConstraint(
-            "entry_type IN ('earned', 'spent', 'earned_reversed', 'spent_restored', 'late_debit')",
+            "entry_type IN ('earned', 'spent', 'earned_reversed', 'spent_restored', 'late_debit', 'expired')",
             name="ck_gym_referral_ledger_type",
         ),
         CheckConstraint("amount_delta_paise != 0", name="ck_gym_referral_ledger_nonzero"),

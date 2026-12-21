@@ -400,8 +400,11 @@
                 value="${referral.invitee_discount_type === "fixed" ? esc(referral.invitee_discount_value / 100) : ""}">
               <input name="credit" type="number" min="0" step="0.01" placeholder="Referrer credit (₹)"
                 value="${esc(referral.referrer_credit_paise / 100)}">
+              <label>Referral credit expiry (days)
+                <input name="credit_expiry_days" type="number" min="1" max="90" value="${esc(referral.credit_expiry_days || 90)}" required>
+              </label>
               <button class="btn small" type="submit">Save referral rules</button>
-              <p class="fitness-muted">Only one benefit can be applied per checkout. Referrer credit is earned after the invitee’s first captured membership payment.</p>
+              <p class="fitness-muted">Only one benefit can be applied per checkout. Referrer credit is earned after the invitee’s first captured membership payment and expires within 90 days.</p>
             </form></div>
           <div class="card"><h3>Campaign performance</h3>
             <p>Referrals: <b>${esc(report.referrals.qualified_referrals)}</b> qualified of ${esc(report.referrals.attributions)} attributed</p>
@@ -428,6 +431,7 @@
           ...(type === "percentage" ? { percentage_basis_points: Math.round(Number(f.percentage.value) * 100) } : {}),
           ...(type === "fixed" ? { amount_paise: Math.round(Number(f.fixed.value) * 100) } : {}),
           referrer_credit_paise: Math.round(Number(f.credit.value || 0) * 100),
+          credit_expiry_days: Number(f.credit_expiry_days.value),
         };
         run(() => put(`/gymflow/owner/gyms/${gymId}/referral-program`, body), () => {
           toast("Referral rules saved"); loadPM(gymId);

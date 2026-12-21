@@ -49,6 +49,7 @@ from app.services.gym_referrals import (
     RESERVATION_DURATION as REFERRAL_RESERVATION_DURATION,
     available_credit_paise,
     calculate_referral_discount,
+    credit_balance_paise,
     finalize_referral_payment,
     reconcile_expired_credit_reservation,
 )
@@ -836,13 +837,10 @@ def my_referral_credit(
 ):
     if _role(user) != "gym_user":
         raise HTTPException(status_code=403, detail="Only members can view referral credit")
-    balance = (
-        db.query(func.coalesce(func.sum(GymReferralCreditLedger.amount_delta_paise), 0))
-        .filter(
-            GymReferralCreditLedger.user_id == user.user_id,
-            GymReferralCreditLedger.gym_id == gym_id,
-        )
-        .scalar()
+    balance = credit_balance_paise(
+        db,
+        user_id=cast(str, user.user_id),
+        gym_id=gym_id,
     )
     reserved = (
         db.query(func.coalesce(func.sum(GymReferralCreditReservation.amount_paise), 0))
@@ -853,11 +851,21 @@ def my_referral_credit(
         )
         .scalar()
     )
+    available = available_credit_paise(
+        db,
+        user_id=cast(str, user.user_id),
+        gym_id=gym_id,
+    )
+    displayed_balance = (
+        max(balance, available + int(reserved or 0))
+        if int(reserved or 0) > 0
+        else balance
+    )
     return {
         "gym_id": gym_id,
-        "balance_paise": int(balance or 0),
+        "balance_paise": displayed_balance,
         "reserved_paise": int(reserved or 0),
-        "available_paise": max(0, int(balance or 0) - int(reserved or 0)),
+        "available_paise": available,
     }
 
 
@@ -1076,6 +1084,7 @@ class ReferralProgramIn(BaseModel):
     percentage_basis_points: Optional[int] = Field(None, ge=1, le=10000)
     amount_paise: Optional[int] = Field(None, ge=1)
     referrer_credit_paise: int = Field(0, ge=0)
+    credit_expiry_days: Optional[int] = Field(None, ge=1, le=90)
 
 
 def _referral_program_out(program: GymReferralProgram | None, gym_id: str) -> dict:
@@ -1085,6 +1094,7 @@ def _referral_program_out(program: GymReferralProgram | None, gym_id: str) -> di
         "invitee_discount_type": program.invitee_discount_type if program else None,
         "invitee_discount_value": program.invitee_discount_value if program else 0,
         "referrer_credit_paise": program.referrer_credit_paise if program else 0,
+        "credit_expiry_days": program.credit_expiry_days if program else 90,
     }
 
 
@@ -1135,6 +1145,8 @@ def owner_update_referral_program(
     setattr(program, "invitee_discount_type", body.invitee_discount_type)
     setattr(program, "invitee_discount_value", discount_value)
     setattr(program, "referrer_credit_paise", body.referrer_credit_paise)
+    if body.credit_expiry_days is not None:
+        setattr(program, "credit_expiry_days", body.credit_expiry_days)
     db.commit()
     db.refresh(program)
     return _referral_program_out(program, gym_id)

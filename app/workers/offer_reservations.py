@@ -5,7 +5,10 @@ import time
 
 from app.core.database import SessionLocal
 from app.services.gym_offers import reconcile_due_redemptions
-from app.services.gym_referrals import reconcile_due_credit_reservations
+from app.services.gym_referrals import (
+    expire_due_referral_credits,
+    reconcile_due_credit_reservations,
+)
 from app.services.gym_events import reconcile_due_event_registrations
 from app.services.razorpay_service import RazorpayService
 
@@ -25,6 +28,7 @@ def run_once(limit: int = 100) -> dict[str, int]:
         events = reconcile_due_event_registrations(
             db, razorpay_service=service, limit=limit
         )
+        expired_credits = expire_due_referral_credits(db, limit=limit)
         return {
             "offer_checked": offers["checked"],
             "offer_released": offers["released"],
@@ -35,6 +39,9 @@ def run_once(limit: int = 100) -> dict[str, int]:
             "event_checked": events["checked"],
             "event_released": events["released"],
             "event_retained": events["retained"],
+            "credit_expiry_checked": expired_credits["checked"],
+            "credit_expiry_applied": expired_credits["expired"],
+            "credit_expiry_deferred": expired_credits["deferred"],
         }
     finally:
         db.close()

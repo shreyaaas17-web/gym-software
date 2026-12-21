@@ -19,7 +19,12 @@ from app.models.referrals import (
     ReferralIdentity,
 )
 from app.models.verifications import VerificationApplication
-from app.services.gym_referrals import reconcile_expired_credit_reservation
+from app.services.gym_referrals import (
+    available_credit_paise,
+    credit_balance_paise,
+    expire_due_referral_credits,
+    reconcile_expired_credit_reservation,
+)
 from tests import test_payment_phase2 as payments
 
 SERVICE = "app.api.v1.gymflow.razorpay_service"
@@ -75,6 +80,29 @@ class GymReferralTests(unittest.TestCase):
 
         forbidden = self.client.get("/api/v1/gymflow/my-referral-code")
         self.assertEqual(forbidden.status_code, 403)
+
+    def test_owner_can_set_shorter_credit_expiry_within_90_days(self):
+        response = self.set_program(
+            {
+                "is_active": True,
+                "invitee_discount_type": None,
+                "referrer_credit_paise": 1000,
+                "credit_expiry_days": 30,
+            }
+        )
+        self.assertEqual(response["credit_expiry_days"], 30)
+
+        self.set_user(self.owner)
+        invalid = self.client.put(
+            "/api/v1/gymflow/owner/gyms/g1/referral-program",
+            json={
+                "is_active": True,
+                "invitee_discount_type": None,
+                "referrer_credit_paise": 1000,
+                "credit_expiry_days": 91,
+            },
+        )
+        self.assertEqual(invalid.status_code, 422, invalid.text)
 
     def set_program(self, body):
         self.set_user(self.owner)
@@ -189,6 +217,128 @@ class GymReferralTests(unittest.TestCase):
         )
         attribution = self.db.query(GymReferralAttribution).one()
         self.assertEqual(attribution.qualified_payment_id, reference)
+        earned = self.db.query(GymReferralCreditLedger).filter_by(
+            user_id=self.other_member.user_id,
+            entry_type="earned",
+        ).one()
+        self.assertGreater(earned.expires_at, earned.created_at)
+        self.assertLessEqual(
+            earned.expires_at - earned.created_at,
+            timedelta(days=90),
+        )
+
+    def test_expired_credit_spends_oldest_first_and_records_remainder(self):
+        now = utc_now()
+        old_earned_at = now - timedelta(days=100)
+        old_expiry = now - timedelta(days=1)
+        newer_earned_at = now - timedelta(days=50)
+        self.db.add_all(
+            [
+                GymReferralCreditLedger(
+                    user_id=self.member.user_id,
+                    gym_id="g1",
+                    entry_type="earned",
+                    amount_delta_paise=100,
+                    idempotency_key="fifo-old-credit",
+                    created_at=old_earned_at,
+                    expires_at=old_expiry,
+                ),
+                GymReferralCreditLedger(
+                    user_id=self.member.user_id,
+                    gym_id="g1",
+                    entry_type="spent",
+                    amount_delta_paise=-50,
+                    idempotency_key="fifo-oldest-spend",
+                    created_at=old_earned_at + timedelta(days=10),
+                ),
+                GymReferralCreditLedger(
+                    user_id=self.member.user_id,
+                    gym_id="g1",
+                    entry_type="earned",
+                    amount_delta_paise=200,
+                    idempotency_key="fifo-new-credit",
+                    created_at=newer_earned_at,
+                    expires_at=now + timedelta(days=40),
+                ),
+            ]
+        )
+        self.db.commit()
+
+        result = expire_due_referral_credits(self.db)
+        old_grant = self.db.query(GymReferralCreditLedger).filter_by(
+            idempotency_key="fifo-old-credit"
+        ).one()
+        expired = self.db.query(GymReferralCreditLedger).filter_by(
+            idempotency_key=f"credit-expiry:{old_grant.ledger_id}"
+        ).one()
+        self.assertEqual(result["expired"], 1)
+        self.assertEqual(expired.amount_delta_paise, -50)
+        self.assertEqual(
+            available_credit_paise(self.db, user_id=self.member.user_id, gym_id="g1"),
+            200,
+        )
+
+    def test_reserved_credit_is_protected_when_its_grant_expires(self):
+        now = utc_now()
+        earned_at = now - timedelta(days=100)
+        expires_at = now - timedelta(minutes=5)
+        grant = GymReferralCreditLedger(
+            user_id=self.member.user_id,
+            gym_id="g1",
+            entry_type="earned",
+            amount_delta_paise=500,
+            idempotency_key="reserved-expiring-credit",
+            created_at=earned_at,
+            expires_at=expires_at,
+        )
+        self.db.add(grant)
+        self.db.flush()
+        payment = Payment(
+            payment_id="payment-reserved-expiry",
+            user_id=self.member.user_id,
+            gym_id="g1",
+            amount=Decimal("1.00"),
+            fee=Decimal("0"),
+            net_amount=Decimal("1.00"),
+            status="pending",
+            payment_type="other",
+            provider="razorpay",
+            payment_metadata={},
+        )
+        self.db.add(payment)
+        self.db.flush()
+        reservation = GymReferralCreditReservation(
+            user_id=self.member.user_id,
+            gym_id="g1",
+            payment_id=payment.payment_id,
+            amount_paise=300,
+            status="reserved",
+            reserved_until=now + timedelta(minutes=20),
+            created_at=expires_at - timedelta(minutes=5),
+        )
+        self.db.add(reservation)
+        self.db.commit()
+
+        result = expire_due_referral_credits(self.db)
+        self.assertEqual(result["deferred"], 1)
+        self.assertEqual(result["expired"], 0)
+        self.assertIsNone(
+            self.db.query(GymReferralCreditLedger).filter_by(
+                idempotency_key=f"credit-expiry:{grant.ledger_id}"
+            ).first()
+        )
+        reservation.status = "released"
+        self.db.commit()
+        result = expire_due_referral_credits(self.db)
+        expired = self.db.query(GymReferralCreditLedger).filter_by(
+            idempotency_key=f"credit-expiry:{grant.ledger_id}"
+        ).one()
+        self.assertEqual(result["expired"], 1)
+        self.assertEqual(expired.amount_delta_paise, -500)
+        self.assertEqual(
+            available_credit_paise(self.db, user_id=self.member.user_id, gym_id="g1"),
+            0,
+        )
 
     def test_referral_self_use_and_benefit_stacking_are_rejected(self):
         self.set_program(
@@ -374,6 +524,7 @@ class GymReferralTests(unittest.TestCase):
                 entry_type="earned",
                 amount_delta_paise=5000,
                 idempotency_key="late-seed-credit",
+                expires_at=utc_now() + timedelta(days=1),
             )
         )
         self.db.commit()
@@ -403,23 +554,22 @@ class GymReferralTests(unittest.TestCase):
             ),
             "released",
         )
-        self.db.add(
-            GymReferralCreditLedger(
-                user_id=self.member.user_id,
-                gym_id="g1",
-                payment_id=payment.payment_id,
-                entry_type="spent",
-                amount_delta_paise=-5000,
-                idempotency_key="reuse-released-credit",
-            )
-        )
+        grant = self.db.query(GymReferralCreditLedger).filter_by(
+            idempotency_key="late-seed-credit"
+        ).one()
+        grant.expires_at = utc_now() - timedelta(seconds=1)
         self.db.commit()
+        expire_due_referral_credits(self.db)
+        self.assertEqual(
+            available_credit_paise(self.db, user_id=self.member.user_id, gym_id="g1"),
+            0,
+        )
         self.assertEqual(self.verify(payment.payment_id, 145000).status_code, 200)
-        balance = (
-            self.db.query(GymReferralCreditLedger)
-            .filter_by(user_id=self.member.user_id, gym_id="g1")
-            .with_entities(func.sum(GymReferralCreditLedger.amount_delta_paise))
-            .scalar()
+        self.assertEqual(payment.amount, Decimal("1450.00"))
+        balance = credit_balance_paise(
+            self.db,
+            user_id=self.member.user_id,
+            gym_id="g1",
         )
         self.assertEqual(balance, -5000)
         self.assertEqual(

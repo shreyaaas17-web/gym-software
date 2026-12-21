@@ -1,6 +1,6 @@
 """Referral credit accounting and verified Razorpay refund processing."""
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, cast
 from uuid import uuid4
@@ -17,6 +17,7 @@ from app.models.referrals import (
     GymReferralAttribution,
     GymReferralCreditLedger,
     GymReferralCreditReservation,
+    GymReferralProgram,
     PaymentRefund,
 )
 from app.models.users import User
@@ -46,24 +47,239 @@ def calculate_referral_discount(
 
 
 def available_credit_paise(db: Session, *, user_id: str, gym_id: str) -> int:
-    balance = (
-        db.query(func.coalesce(func.sum(GymReferralCreditLedger.amount_delta_paise), 0))
+    balance, _ = _credit_lot_state(
+        db,
+        user_id=user_id,
+        gym_id=gym_id,
+        include_reservations=True,
+    )
+    return max(0, balance)
+
+
+def credit_balance_paise(db: Session, *, user_id: str, gym_id: str) -> int:
+    balance, _ = _credit_lot_state(
+        db,
+        user_id=user_id,
+        gym_id=gym_id,
+        include_reservations=False,
+    )
+    return balance
+
+
+def _credit_lot_state(
+    db: Session,
+    *,
+    user_id: str,
+    gym_id: str,
+    include_reservations: bool,
+    now: datetime | None = None,
+) -> tuple[int, dict[str, int]]:
+    now = now or utc_now()
+    events: list[tuple[datetime, int, str, int, datetime | None]] = []
+    entries = (
+        db.query(GymReferralCreditLedger)
         .filter(
             GymReferralCreditLedger.user_id == user_id,
             GymReferralCreditLedger.gym_id == gym_id,
+            GymReferralCreditLedger.entry_type != "expired",
+            GymReferralCreditLedger.created_at <= now,
         )
-        .scalar()
+        .order_by(GymReferralCreditLedger.created_at, GymReferralCreditLedger.ledger_id)
+        .all()
     )
-    reserved = (
-        db.query(func.coalesce(func.sum(GymReferralCreditReservation.amount_paise), 0))
+    for entry in entries:
+        amount = int(cast(int, entry.amount_delta_paise))
+        events.append(
+            (
+                cast(datetime, entry.created_at),
+                0 if amount > 0 else 1,
+                cast(str, entry.ledger_id),
+                amount,
+                cast(datetime | None, entry.expires_at),
+            )
+        )
+    if include_reservations:
+        reservations = (
+            db.query(GymReferralCreditReservation)
+            .filter(
+                GymReferralCreditReservation.user_id == user_id,
+                GymReferralCreditReservation.gym_id == gym_id,
+                GymReferralCreditReservation.status == "reserved",
+                GymReferralCreditReservation.created_at <= now,
+            )
+            .all()
+        )
+        for reservation in reservations:
+            events.append(
+                (
+                    cast(datetime, reservation.created_at),
+                    1,
+                    cast(str, reservation.reservation_id),
+                    -int(cast(int, reservation.amount_paise)),
+                    None,
+                )
+            )
+    events.sort(key=lambda event: (event[0], event[1], event[2]))
+
+    lots: list[dict[str, Any]] = []
+    expired: dict[str, int] = {}
+    debt = 0
+
+    def remove_expired(before: datetime) -> None:
+        nonlocal lots
+        current: list[dict[str, Any]] = []
+        for lot in lots:
+            expires_at = cast(datetime | None, lot["expires_at"])
+            if expires_at is not None and expires_at <= before:
+                expired[cast(str, lot["ledger_id"])] = int(lot["remaining"])
+            else:
+                current.append(lot)
+        lots = current
+
+    for event_at, _, ledger_id, amount, expires_at in events:
+        remove_expired(event_at)
+        if amount > 0:
+            repaid = min(debt, amount)
+            debt -= repaid
+            remaining = amount - repaid
+            if remaining:
+                lots.append(
+                    {
+                        "ledger_id": ledger_id,
+                        "created_at": event_at,
+                        "expires_at": expires_at,
+                        "remaining": remaining,
+                    }
+                )
+            continue
+
+        debit = -amount
+        for lot in lots:
+            used = min(int(lot["remaining"]), debit)
+            lot["remaining"] = int(lot["remaining"]) - used
+            debit -= used
+            if debit == 0:
+                break
+        if debit:
+            debt += debit
+        lots = [lot for lot in lots if int(lot["remaining"]) > 0]
+
+    remove_expired(now)
+    balance = sum(int(lot["remaining"]) for lot in lots) - debt
+    return balance, expired
+
+
+def referral_credit_expiry_days(db: Session, *, gym_id: str) -> int:
+    program = (
+        db.query(GymReferralProgram)
+        .filter(GymReferralProgram.gym_id == gym_id)
+        .first()
+    )
+    return int(cast(int, program.credit_expiry_days)) if program else 90
+
+
+def expire_due_referral_credits(db: Session, *, limit: int = 100) -> dict[str, int]:
+    now = utc_now()
+    due_ids = (
+        db.query(GymReferralCreditLedger.ledger_id)
         .filter(
-            GymReferralCreditReservation.user_id == user_id,
-            GymReferralCreditReservation.gym_id == gym_id,
-            GymReferralCreditReservation.status == "reserved",
+            GymReferralCreditLedger.entry_type.in_(("earned", "spent_restored")),
+            GymReferralCreditLedger.expires_at <= now,
+            GymReferralCreditLedger.expiry_processed_at.is_(None),
         )
-        .scalar()
+        .order_by(
+            GymReferralCreditLedger.expires_at,
+            GymReferralCreditLedger.ledger_id,
+        )
+        .limit(limit)
+        .all()
     )
-    return max(0, int(balance or 0) - int(reserved or 0))
+    result = {"checked": 0, "expired": 0, "empty": 0, "busy": 0, "deferred": 0}
+    for (ledger_id,) in due_ids:
+        try:
+            source = (
+                db.query(GymReferralCreditLedger)
+                .filter(GymReferralCreditLedger.ledger_id == ledger_id)
+                .first()
+            )
+            if not source or source.expiry_processed_at is not None:
+                result["busy"] += 1
+                continue
+            db.query(User.user_id).filter(
+                User.user_id == source.user_id
+            ).with_for_update().first()
+            source = (
+                db.query(GymReferralCreditLedger)
+                .filter(GymReferralCreditLedger.ledger_id == ledger_id)
+                .with_for_update(nowait=False)
+                .first()
+            )
+            if not source or source.expiry_processed_at is not None:
+                db.rollback()
+                result["busy"] += 1
+                continue
+
+            active_reservation = (
+                db.query(GymReferralCreditReservation.reservation_id)
+                .filter(
+                    GymReferralCreditReservation.user_id == source.user_id,
+                    GymReferralCreditReservation.gym_id == source.gym_id,
+                    GymReferralCreditReservation.status == "reserved",
+                    GymReferralCreditReservation.created_at < source.expires_at,
+                )
+                .first()
+            )
+            if active_reservation:
+                db.rollback()
+                result["deferred"] += 1
+                continue
+
+            _, expired_amounts = _credit_lot_state(
+                db,
+                user_id=cast(str, source.user_id),
+                gym_id=cast(str, source.gym_id),
+                include_reservations=True,
+                now=now,
+            )
+            amount = expired_amounts.get(cast(str, source.ledger_id), 0)
+            processed_at = utc_now()
+            claim = db.execute(
+                update(GymReferralCreditLedger)
+                .where(
+                    GymReferralCreditLedger.ledger_id == source.ledger_id,
+                    GymReferralCreditLedger.expiry_processed_at.is_(None),
+                )
+                .values(expiry_processed_at=processed_at)
+                .execution_options(synchronize_session=False)
+            )
+            if cast(CursorResult[Any], claim).rowcount != 1:
+                db.rollback()
+                result["busy"] += 1
+                continue
+            if amount > 0:
+                db.add(
+                    GymReferralCreditLedger(
+                        user_id=source.user_id,
+                        gym_id=source.gym_id,
+                        attribution_id=source.attribution_id,
+                        payment_id=source.payment_id,
+                        entry_type="expired",
+                        amount_delta_paise=-amount,
+                        idempotency_key=f"credit-expiry:{source.ledger_id}",
+                        created_at=source.expires_at,
+                        is_demo=bool(source.is_demo),
+                    )
+                )
+                result["expired"] += 1
+            else:
+                result["empty"] += 1
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.exception("Referral credit expiry failed for ledger %s", ledger_id)
+            raise
+        result["checked"] += 1
+    return result
 
 
 def _record_reconciliation(
@@ -125,6 +341,7 @@ def finalize_referral_payment(db: Session, payment: Payment) -> None:
             key = f"credit-spend:{payment.payment_id}"
             exists = db.query(GymReferralCreditLedger.ledger_id).filter_by(idempotency_key=key).first()
             if not exists:
+                spent_at = utc_now() if was_released else reservation.created_at
                 db.add(
                     GymReferralCreditLedger(
                         user_id=reservation.user_id,
@@ -133,6 +350,7 @@ def finalize_referral_payment(db: Session, payment: Payment) -> None:
                         entry_type="late_debit" if was_released else "spent",
                         amount_delta_paise=-reservation.amount_paise,
                         idempotency_key=key,
+                        created_at=spent_at,
                         is_demo=bool(reservation.is_demo),
                     )
                 )
@@ -167,6 +385,8 @@ def finalize_referral_payment(db: Session, payment: Payment) -> None:
             key = f"referral-earned:{attribution.attribution_id}"
             exists = db.query(GymReferralCreditLedger.ledger_id).filter_by(idempotency_key=key).first()
             if not exists:
+                earned_at = payment.succeeded_at or utc_now()
+                expiry_days = referral_credit_expiry_days(db, gym_id=attribution.gym_id)
                 db.add(
                     GymReferralCreditLedger(
                         user_id=attribution.referrer_user_id,
@@ -176,6 +396,8 @@ def finalize_referral_payment(db: Session, payment: Payment) -> None:
                         entry_type="earned",
                         amount_delta_paise=attribution.referrer_credit_paise,
                         idempotency_key=key,
+                        created_at=earned_at,
+                        expires_at=earned_at + timedelta(days=expiry_days),
                         is_demo=bool(attribution.is_demo),
                     )
                 )
@@ -518,6 +740,15 @@ def _apply_refund_credit_adjustments(
         restore = max(0, target_restore - reservation.restored_paise)
         if restore:
             reservation.restored_paise += restore
+            restored_at = utc_now()
+            expiry_days = (
+                referral_credit_expiry_days(
+                    db,
+                    gym_id=cast(str, payment.gym_id),
+                )
+                if payment.gym_id
+                else 90
+            )
             db.add(
                 GymReferralCreditLedger(
                     user_id=reservation.user_id,
@@ -526,6 +757,8 @@ def _apply_refund_credit_adjustments(
                     entry_type="spent_restored",
                     amount_delta_paise=restore,
                     idempotency_key=f"spent-restored:{refund_id}:{payment.payment_id}",
+                    created_at=restored_at,
+                    expires_at=restored_at + timedelta(days=expiry_days),
                     is_demo=bool(reservation.is_demo),
                 )
             )
