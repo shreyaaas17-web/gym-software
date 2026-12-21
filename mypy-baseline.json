@@ -1,0 +1,2178 @@
+{
+  "mypy_version": "1.14.1",
+  "checked_source_files": 130,
+  "diagnostics": [
+    {
+      "path": "app/api/v1/admin_dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_dieticians.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"payee_gym_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_gyms.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_invites.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_invites.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_invites.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"dict[str, Any] | None\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"dict[str, Any]\", variable has type \"Column[Any]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"account_number\" to \"create_transfer_recipient\" of \"PaystackService\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"approved_by_user_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 10
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"bank_code\" to \"create_transfer_recipient\" of \"PaystackService\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 15
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"gym_id\" to \"_ensure_no_other_processing_payout_for_gym\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"initiated_by_user_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 11
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"name\" to \"create_transfer_recipient\" of \"PaystackService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"payee_gym_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 13
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"payout_id\" to \"_ensure_no_other_processing_payout_for_gym\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"provider\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 11
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"provider_reference\" to \"write_audit_log\" has incompatible type \"Column[str] | str\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"provider_reference\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 8
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"provider_reference\" to \"write_audit_log\" has incompatible type \"str | Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"recipient_code\" to \"create_transfer\" of \"PaystackService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument \"reference\" to \"create_transfer\" of \"PaystackService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"Decimal\" has incompatible type \"Column[Any]\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
+      "count": 12
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"delete_transfer_recipient\" of \"PaystackService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"verify_transfer\" of \"PaystackService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Column[Any] | dict[Any, Any]\", variable has type \"Column[Any]\")",
+      "count": 11
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Column[Any] | dict[Never, Never]\", variable has type \"Column[Any]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Column[str] | str\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", variable has type \"Column[str]\")",
+      "count": 5
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 9
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str | Column[Any]\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str | Column[str]\", variable has type \"Column[str]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 10
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 9
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"setdefault\" of \"MutableMapping\" matches argument types \"str\", \"list[Never]\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"payload\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"pm\"",
+      "count": 7
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"pm2\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"pm3\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_payouts.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"pm_pre\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_platform_announcements.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/admin_platform_announcements.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Literal['all', 'members', 'staff']\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_platform_announcements.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_platform_announcements.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime | None\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_platform_announcements.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_platform_announcements.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/admin_platform_announcements.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/admin_platform_notifications.py",
+      "code": "arg-type",
+      "message": "Argument \"sent_by_role\" to \"send\" of \"FCMService\" has incompatible type \"Column[Any]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_platform_notifications.py",
+      "code": "arg-type",
+      "message": "Argument \"sent_by_role\" to \"send_to_user\" of \"FCMService\" has incompatible type \"Column[Any]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_platform_notifications.py",
+      "code": "arg-type",
+      "message": "Argument \"sent_by_user_id\" to \"send\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_platform_notifications.py",
+      "code": "arg-type",
+      "message": "Argument \"sent_by_user_id\" to \"send_to_user\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "arg-type",
+      "message": "Argument \"provider\" to \"ReconciliationEventVerifyResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "arg-type",
+      "message": "Argument \"provider_event\" to \"ReconciliationEventVerifyResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "arg-type",
+      "message": "Argument \"reconciliation_event_id\" to \"ReconciliationEventVerifyResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "arg-type",
+      "message": "Argument \"reference\" to \"ReconciliationEventVerifyResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Column[Any] | dict[Any, Any]\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Literal['open', 'flagged', 'resolved', 'ignored']\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"dict[str, Any]\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str | None\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"get\" of \"dict\" matches argument types \"str\", \"list[Never]\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_reconciliation.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"payload\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_subscriptions.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_subscriptions.py",
+      "code": "arg-type",
+      "message": "Argument \"payer_user_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_subscriptions.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_subscriptions.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_subscriptions.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_users.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 3
+    },
+    {
+      "path": "app/api/v1/admin_users.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/admin_users.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/admin_verifications.py",
+      "code": "arg-type",
+      "message": "Argument \"admin_id\" to \"_append_admin_note\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 3
+    },
+    {
+      "path": "app/api/v1/admin_verifications.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 5
+    },
+    {
+      "path": "app/api/v1/admin_verifications.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"_append_admin_note\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 3
+    },
+    {
+      "path": "app/api/v1/admin_verifications.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", variable has type \"Column[datetime]\")",
+      "count": 3
+    },
+    {
+      "path": "app/api/v1/admin_verifications.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", variable has type \"Column[str]\")",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/admin_verifications.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 3
+    },
+    {
+      "path": "app/api/v1/admin_verifications.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/admin_verifications.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 5
+    },
+    {
+      "path": "app/api/v1/auth.py",
+      "code": "arg-type",
+      "message": "Argument \"email\" to \"SignupResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/auth.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/auth.py",
+      "code": "arg-type",
+      "message": "Argument \"user_id\" to \"SignupResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/auth.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"send_verification_email\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"assigned_at\" to \"ClientDieticianAssignmentSchema\" has incompatible type \"Column[datetime]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"assignment_id\" to \"ClientDieticianAssignmentSchema\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"bio\" to \"DieticianListingSchema\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"dietician_id\" to \"DieticianListingSchema\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"ended_at\" to \"ClientDieticianAssignmentSchema\" has incompatible type \"Column[datetime]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"ended_reason\" to \"ClientDieticianAssignmentSchema\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"experience_years\" to \"DieticianListingSchema\" has incompatible type \"Column[int]\"; expected \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"specializations\" to \"DieticianListingSchema\" has incompatible type \"Column[Any]\"; expected \"list[str]\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"status\" to \"ClientDieticianAssignmentSchema\" has incompatible type \"Column[Any]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"status\" to \"DieticianListingSchema\" has incompatible type \"Column[Any]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"total_ratings\" to \"DieticianListingSchema\" has incompatible type \"Column[int]\"; expected \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument \"user_id\" to \"DieticianListingSchema\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianInfoSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"float\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianInfoSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianInfoSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"list[str]\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianInfoSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianInfoSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianListingSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"float\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianListingSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianListingSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"list[str]\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianListingSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"DieticianListingSchema\" has incompatible type \"**dict[str, Column[int] | float | Column[Any] | Any | None]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Literal['paused', 'ended']\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"now\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str | None\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/dieticians.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "arg-type",
+      "message": "Argument \"days_per_week\" to \"generate_plan\" has incompatible type \"int | Column[int]\"; expected \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "arg-type",
+      "message": "Argument \"experience\" to \"generate_plan\" has incompatible type \"Literal['beginner', 'intermediate', 'advanced'] | Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "arg-type",
+      "message": "Argument \"goal\" to \"generate_plan\" has incompatible type \"Literal['strength', 'hypertrophy', 'fat_loss', 'endurance', 'general'] | Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "arg-type",
+      "message": "Argument \"session_minutes\" to \"generate_plan\" has incompatible type \"int | Column[int]\"; expected \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"get\" of \"dict\" has incompatible type \"Column[str] | str\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"list[dict[str, Any]]\", target has type \"Column[datetime] | Column[str] | str\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "dict-item",
+      "message": "Dict entry 0 has incompatible type \"str\": \"Column[str]\"; expected \"str\": \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "dict-item",
+      "message": "Dict entry 1 has incompatible type \"str\": \"ColumnElement[Any]\"; expected \"str\": \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/fitness.py",
+      "code": "union-attr",
+      "message": "Item \"Column[Any]\" of \"Column[Any] | list[Never]\" has no attribute \"__iter__\" (not iterable)",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "arg-type",
+      "message": "Argument \"order_id\" to \"verify_payment_signature\" of \"RazorpayService\" has incompatible type \"ColumnElement[Any]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "arg-type",
+      "message": "Argument \"receipt\" to \"create_order\" of \"RazorpayService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"Decimal\" has incompatible type \"Column[Any] | Any\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"Decimal\" has incompatible type \"Column[Any]\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
+      "count": 3
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"_months\" has incompatible type \"Column[int] | Any\"; expected \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"_months\" has incompatible type \"Column[int]\"; expected \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"_owned_gym\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"ColumnElement[Any]\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Decimal\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"dict[str, Any]\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "dict-item",
+      "message": "Dict entry 1 has incompatible type \"str\": \"Column[str] | Any\"; expected \"str\": \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "operator",
+      "message": "Unsupported operand types for * (\"float\" and \"int\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"GymPlan | None\" has no attribute \"duration_days\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"GymPlan | None\" has no attribute \"name\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"GymPlan | None\" has no attribute \"plan_id\"",
+      "count": 3
+    },
+    {
+      "path": "app/api/v1/gymflow.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"GymPlan | None\" has no attribute \"price_monthly\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"announcement_id\" to \"AnnouncementResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"audience\" to \"AnnouncementResponse\" has incompatible type \"Column[Any]\"; expected \"str\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"content\" to \"AnnouncementResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"created_at\" to \"AnnouncementResponse\" has incompatible type \"Column[datetime]\"; expected \"datetime\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"file_url\" to \"GymQRCodeOut\" has incompatible type \"Any | None\"; expected \"str\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"filename\" to \"add_or_replace_gym_document\" has incompatible type \"str | None\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"filename\" to \"add_or_replace_gym_photo\" has incompatible type \"str | None\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"gyms\" to \"GymListResponse\" has incompatible type \"list[Gym]\"; expected \"list[GymResponse]\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"is_important\" to \"AnnouncementResponse\" has incompatible type \"Column[bool]\"; expected \"bool\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "arg-type",
+      "message": "Argument \"title\" to \"AnnouncementResponse\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible default for argument \"equipment\" (default has type \"None\", argument has type \"str\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible default for argument \"facility\" (default has type \"None\", argument has type \"str\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible default for argument \"lat\" (default has type \"None\", argument has type \"float\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible default for argument \"lng\" (default has type \"None\", argument has type \"float\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible default for argument \"min_capacity\" (default has type \"None\", argument has type \"int\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible default for argument \"radius_km\" (default has type \"None\", argument has type \"float\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible default for argument \"subscription_tier\" (default has type \"None\", argument has type \"str\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/member.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"get\" of \"dict\" matches argument type \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/member_profile.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Column[Any] | datetime\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/member_profile.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/member_profile.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/messaging.py",
+      "code": "arg-type",
+      "message": "Argument \"sender_type\" to \"send_message\" of \"MessagingService\" has incompatible type \"Column[Any]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/messaging.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"UUID\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/notifications.py",
+      "code": "arg-type",
+      "message": "Argument \"token_id\" to \"DeviceRegistrationResponse\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/notifications.py",
+      "code": "arg-type",
+      "message": "Argument \"user_id\" to \"send_to_user\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/notifications.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"get_notifications\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/notifications.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"get_unread_count\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/notifications.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"mark_as_read\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/notifications.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/notifications.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str | None\", variable has type \"Column[str]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/notifications.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/owner.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument \"entity_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 10
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument \"payer_user_id\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 9
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument \"provider\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 7
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument \"provider_reference\" to \"write_audit_log\" has incompatible type \"Column[str] | str\"; expected \"str | None\"",
+      "count": 7
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument \"provider_reference\" to \"write_audit_log\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument \"receipt\" to \"create_order\" of \"RazorpayService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"Decimal\" has incompatible type \"Column[Any]\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
+      "count": 22
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"validate_callback\" has incompatible type \"str | None\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"_get_user_active_or_pending\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Any | dict[Any, Any]\", target has type \"Never\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Any | dict[Any, Any]\", variable has type \"Column[Any]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"ColumnElement[Any]\", variable has type \"Column[Any]\")",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Column[Any] | dict[Any, Any]\", variable has type \"Column[Any]\")",
+      "count": 9
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Column[Any] | dict[Never, Never]\", variable has type \"Column[Any]\")",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Decimal\", variable has type \"Column[Any]\")",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 13
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"dict[Any, Any]\", target has type \"Never\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"dict[Any, Any]\", variable has type \"Column[Any]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"dict[str, Any]\", variable has type \"Column[Any]\")",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"int\", target has type \"Never\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str | Column[str]\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str | None\", target has type \"Never\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", target has type \"Never\")",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 13
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 13
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"get\" of \"dict\" matches argument type \"str\"",
+      "count": 4
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"get\" of \"dict\" matches argument types \"str\", \"int\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"setdefault\" of \"MutableMapping\" matches argument types \"str\", \"list[Never]\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "index",
+      "message": "Invalid index type \"str\" for \"dict[Never, Never]\"; expected type \"Never\"",
+      "count": 6
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"metadata\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"payload\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/v1/payments.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"pm\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/ws/chat.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"UUID\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/ws/chat.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"connect\" of \"ConnectionManager\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/api/ws/chat.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"disconnect\" of \"ConnectionManager\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 2
+    },
+    {
+      "path": "app/api/ws/chat.py",
+      "code": "typeddict-item",
+      "message": "Missing keys (\"type\", \"loc\", \"input\") for TypedDict \"ErrorDetails\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/config.py",
+      "code": "call-arg",
+      "message": "Missing named argument \"CLOUDINARY_API_KEY\" for \"Settings\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/config.py",
+      "code": "call-arg",
+      "message": "Missing named argument \"CLOUDINARY_API_SECRET\" for \"Settings\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/config.py",
+      "code": "call-arg",
+      "message": "Missing named argument \"CLOUDINARY_CLOUD_NAME\" for \"Settings\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/config.py",
+      "code": "call-arg",
+      "message": "Missing named argument \"FACE_API_KEY\" for \"Settings\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/config.py",
+      "code": "call-arg",
+      "message": "Missing named argument \"FACE_API_SECRET\" for \"Settings\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/config.py",
+      "code": "call-arg",
+      "message": "Missing named argument \"JWT_SECRET\" for \"Settings\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/config.py",
+      "code": "call-arg",
+      "message": "Missing named argument \"SECRET_KEY\" for \"Settings\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/dependencies.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"decode_token\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/core/otp.py",
+      "code": "return-value",
+      "message": "Incompatible return value type (got \"Column[str]\", expected \"str\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/checkins.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"in_\" of \"SQLCoreOperations\" has incompatible type \"Subquery\"; expected \"Iterable[Any] | BindParameter[Any] | InElementRole\"",
+      "count": 1
+    },
+    {
+      "path": "app/crud/dietician.py",
+      "code": "arg-type",
+      "message": "Argument \"resource_type\" to \"upload_file\" has incompatible type \"str\"; expected \"Literal['image', 'raw']\"",
+      "count": 1
+    },
+    {
+      "path": "app/crud/dietician.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"int\", variable has type \"Column[int]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/dietician.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"list[str]\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/dietician.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/dietician.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/gym_media.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/gym_media.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/gym_owner.py",
+      "code": "arg-type",
+      "message": "Argument \"resource_type\" to \"upload_file\" has incompatible type \"str\"; expected \"Literal['image', 'raw']\"",
+      "count": 1
+    },
+    {
+      "path": "app/crud/gym_qr_code.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"generate_gym_qr\" has incompatible type \"Any | None\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/crud/gym_qr_code.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/gym_qr_code.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/otp.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/subscription.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/user.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/crud/user.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/main.py",
+      "code": "method-assign",
+      "message": "Cannot assign to a method",
+      "count": 1
+    },
+    {
+      "path": "app/models/announcements.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/announcements.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"audience\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/announcements.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/announcements.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"target_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/audit_logs.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/audit_logs.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"amount\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/auth.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/auth.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"provider\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/auth.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"purpose\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/checkins.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/checkins.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/dieticians.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/dieticians.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"average_rating\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/dieticians.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"document_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/dieticians.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/files.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/files.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"file_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/files.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"owner_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/files.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"purpose\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/files.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"storage_provider\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"amount\"",
+      "count": 3
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"fee\"",
+      "count": 2
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"net_amount\"",
+      "count": 2
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"payment_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"price_monthly\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"price_yearly\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 4
+    },
+    {
+      "path": "app/models/financials.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"tier_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/fitness_ai.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/goals.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/goals.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"category\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/goals.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"measurement_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/goals.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/gyms.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/gyms.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"average_rating\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/gyms.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"document_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/gyms.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"latitude\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/gyms.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"longitude\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/gyms.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/gyms.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"subscription_tier\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/leads.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/member_profiles.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"created_at\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/member_profiles.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"onboarding_completed_at\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/member_profiles.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"terms_accepted_at\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/member_profiles.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"updated_at\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/memberships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"amount_paid\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/memberships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"created_at\"",
+      "count": 3
+    },
+    {
+      "path": "app/models/memberships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"decided_at\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/memberships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"deleted_at\"",
+      "count": 3
+    },
+    {
+      "path": "app/models/memberships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"ends_at\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/memberships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"price_monthly\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/memberships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"starts_at\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/memberships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"updated_at\"",
+      "count": 3
+    },
+    {
+      "path": "app/models/messages.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/messages.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"receiver_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/messages.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"sender_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/notifications.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/notifications.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"scope\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/notifications.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/ratings.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/ratings.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"target_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/relationships.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/relationships.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 2
+    },
+    {
+      "path": "app/models/users.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/users.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"role\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/users.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/verifications.py",
+      "code": "assignment",
+      "message": "Incompatible import of \"TIMESTAMP\" (imported name has type \"UTCDateTime\", local name has type \"type[TIMESTAMP]\")",
+      "count": 1
+    },
+    {
+      "path": "app/models/verifications.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"applicant_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/verifications.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"document_type\"",
+      "count": 1
+    },
+    {
+      "path": "app/models/verifications.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"status\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/ai_provider.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"str | None\" has no attribute \"strip\"",
+      "count": 2
+    },
+    {
+      "path": "app/services/audit_log_service.py",
+      "code": "index",
+      "message": "Value of type \"str | None\" is not indexable",
+      "count": 1
+    },
+    {
+      "path": "app/services/auth_service.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"create_email_verification_otp\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/auth_service.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"get_valid_otp\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/auth_service.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"mark_email_verified\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/auth_service.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/services/auth_service.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/services/checkin_service.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 1
+    },
+    {
+      "path": "app/services/checkin_service.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"float\", variable has type \"Column[float]\")",
+      "count": 1
+    },
+    {
+      "path": "app/services/checkin_service.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
+      "count": 3
+    },
+    {
+      "path": "app/services/checkin_service.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 2
+    },
+    {
+      "path": "app/services/email_service.py",
+      "code": "import-untyped",
+      "message": "Library stubs not installed for \"requests\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/face_id_service.py",
+      "code": "import-untyped",
+      "message": "Library stubs not installed for \"requests\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/fcm_service.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/services/fcm_service.py",
+      "code": "misc",
+      "message": "Generator has incompatible item type \"object\"; expected \"bool\"",
+      "count": 2
+    },
+    {
+      "path": "app/services/fcm_service.py",
+      "code": "return-value",
+      "message": "Incompatible return value type (got \"list[Column[str]]\", expected \"list[str]\")",
+      "count": 1
+    },
+    {
+      "path": "app/services/gym_checkout.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"Decimal\" has incompatible type \"Column[Any]\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
+      "count": 2
+    },
+    {
+      "path": "app/services/gym_checkout.py",
+      "code": "call-overload",
+      "message": "No overload variant of \"get\" of \"dict\" matches argument type \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/gym_checkout.py",
+      "code": "return-value",
+      "message": "Incompatible return value type (got \"ColumnElement[bool] | Any\", expected \"bool\")",
+      "count": 1
+    },
+    {
+      "path": "app/services/gym_checkout.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"User | None\" has no attribute \"email\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/gym_checkout.py",
+      "code": "union-attr",
+      "message": "Item \"None\" of \"User | None\" has no attribute \"full_name\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/gym_checkout.py",
+      "code": "var-annotated",
+      "message": "Need type annotation for \"meta\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/paystack_service.py",
+      "code": "import-untyped",
+      "message": "Library stubs not installed for \"requests\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/qr_service.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"upload_file\" has incompatible type \"**dict[str, object]\"; expected \"Literal['image', 'raw']\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/qr_service.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"upload_file\" has incompatible type \"**dict[str, object]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/qr_service.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"upload_file\" has incompatible type \"**dict[str, object]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/razorpay_service.py",
+      "code": "import-untyped",
+      "message": "Library stubs not installed for \"requests\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/workout_planner.py",
+      "code": "arg-type",
+      "message": "Argument 1 to \"_prescribe\" has incompatible type \"Sequence[Collection[Any]]\"; expected \"list[dict[Any, Any]]\"",
+      "count": 3
+    },
+    {
+      "path": "app/services/workout_planner.py",
+      "code": "arg-type",
+      "message": "Argument 2 to \"readiness_factor\" has incompatible type \"float | None\"; expected \"int | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/workout_planner.py",
+      "code": "arg-type",
+      "message": "Argument 3 to \"readiness_factor\" has incompatible type \"float | None\"; expected \"int | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/services/workout_planner.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"Sequence[Collection[Any]]\", variable has type \"list[dict[Any, Any]]\")",
+      "count": 2
+    },
+    {
+      "path": "app/services/workout_planner.py",
+      "code": "operator",
+      "message": "Unsupported left operand type for + (\"object\")",
+      "count": 1
+    },
+    {
+      "path": "app/services/workout_planner.py",
+      "code": "operator",
+      "message": "Unsupported operand types for < (\"int\" and \"object\")",
+      "count": 1
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "arg-type",
+      "message": "Argument \"body\" to \"_send_fcm\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "arg-type",
+      "message": "Argument \"image_url\" to \"_send_fcm\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str | None\"",
+      "count": 1
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "arg-type",
+      "message": "Argument \"title\" to \"_send_fcm\" of \"FCMService\" has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"ColumnElement[int]\", variable has type \"Column[int]\")",
+      "count": 2
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", variable has type \"Column[datetime]\")",
+      "count": 7
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"None\", variable has type \"Column[str]\")",
+      "count": 8
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"NotificationOutbox | None\", variable has type \"NotificationOutbox\")",
+      "count": 2
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
+      "count": 1
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
+      "count": 4
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "assignment",
+      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
+      "count": 14
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "attr-defined",
+      "message": "\"Result[Any]\" has no attribute \"rowcount\"",
+      "count": 1
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "list-item",
+      "message": "List item 0 has incompatible type \"Column[str]\"; expected \"str\"",
+      "count": 1
+    },
+    {
+      "path": "app/workers/notification_outbox.py",
+      "code": "operator",
+      "message": "No overload variant of \"__pow__\" of \"int\" matches argument type \"ColumnElement[int]\"",
+      "count": 1
+    }
+  ]
+}

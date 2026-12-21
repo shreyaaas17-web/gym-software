@@ -5,9 +5,17 @@ import logging
 from app.core.database import get_db
 from app.core.dependencies import get_current_session, get_current_user
 from app.models.users import User
-from app.models.notifications import DeviceToken, NotificationRecipient
+from app.models.notifications import (
+    DeviceToken,
+    NotificationPreference,
+    NotificationRecipient,
+)
 from app.models.auth import Session as AuthSession
-from app.schemas.notifications import DeviceRegistrationRequest, DeviceRegistrationResponse
+from app.schemas.notifications import (
+    DeviceRegistrationRequest,
+    DeviceRegistrationResponse,
+    NotificationPreferences,
+)
 from app.services.fcm_service import fcm_service
 
 
@@ -15,6 +23,33 @@ router = APIRouter(tags=["Notifications"])
 logger = logging.getLogger(__name__)
 
 
+@router.get("/preferences", response_model=NotificationPreferences)
+def get_notification_preferences(
+    db: DbSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    preferences = db.get(NotificationPreference, current_user.user_id)
+    if preferences is None:
+        return NotificationPreferences(push_enabled=True, email_enabled=True)
+    return preferences
+
+
+@router.put("/preferences", response_model=NotificationPreferences)
+def update_notification_preferences(
+    preferences: NotificationPreferences,
+    db: DbSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    record = db.get(NotificationPreference, current_user.user_id)
+    if record is None:
+        record = NotificationPreference(user_id=current_user.user_id)
+        db.add(record)
+
+    record.push_enabled = preferences.push_enabled
+    record.email_enabled = preferences.email_enabled
+    db.commit()
+    db.refresh(record)
+    return record
 
 
 @router.post("/register", response_model=DeviceRegistrationResponse)

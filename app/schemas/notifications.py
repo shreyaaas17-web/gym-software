@@ -13,3 +13,9 @@ class DeviceRegistrationRequest(BaseModel):
 class DeviceRegistrationResponse(BaseModel):
     status: str
     message: str
+    token_id: Optional[str] = None
+
+
+class NotificationPreferences(BaseModel):
+    push_enabled: bool
+    email_enabled: bool

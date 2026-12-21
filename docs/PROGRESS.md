@@ -3,20 +3,20 @@
 ## Where we are (2026-12-21)
 
 ```
-[######------------------]  3 of 12 phases done (25%)
+[########----------------]  4 of 12 phases done (33%)
 ```
 
-- **Done (3):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments
-- **Next:** Phase 3 Notifications (not started)
-- **Pending (9):** Phases 3 to 11, done one by one in order
+- **Done (4):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications
+- **Next:** Phase 4 Offers, referral attribution, and campaign reporting
+- **Pending (8):** Phases 4 to 11, done one by one in order
 
 ### Phase 3 checklist
 
-- [ ] Fix push notifications (`send_multicast` was removed in firebase-admin 7)
-- [ ] Delivery outbox
-- [ ] Retry handling
-- [ ] User notification preferences
-- [ ] Tests pass and CI is green
+- [x] Fix push notifications (`send_multicast` was removed in firebase-admin 7)
+- [x] Delivery outbox
+- [x] Retry handling
+- [x] User notification preferences
+- [x] Tests pass and CI is green
 
 Status: [x] complete, [~] in progress, [ ] not started
 
@@ -25,7 +25,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 0 | Foundation: configuration, UTC timestamps, migrations, production boundaries, dependency hygiene, CI | [x] |
 | 1 | Gym and member profiles, onboarding, verification, and approval workflows | [x] |
 | 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [x] |
-| 3 | Notifications, delivery outbox, preferences, and retry handling | [ ] |
+| 3 | Notifications, delivery outbox, preferences, and retry handling | [x] |
 | 4 | Offers, referral attribution, and campaign reporting | [ ] |
 | 5 | Events, registrations, ticket inventory, and check-in | [ ] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [ ] |
@@ -43,6 +43,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Demo rows are tagged and excluded from production ORM reads. The seed script refuses production and requires `SEED_USER_PASSWORD`.
 - Gym-membership and platform subscription checkout use Razorpay test credentials by default; payment activation depends on server-side provider verification rather than browser claims.
 - Runtime and developer dependencies are separated. CI is configured for fresh migrations and upgrades from the previous head with legacy gym-flow tables present; its PostgreSQL jobs have not yet run in this environment.
+- Separate follow-up task: reduce the existing Mypy debt under `mypy-baseline.json`. The blocking CI check pins Mypy 1.14.1, compares normalized diagnostic counts (including duplicate counts), ignores source line numbers, and fails on incomplete/crashed runs. At baseline creation, `mypy app` reported 725 errors in 67 of 130 source files: `assignment` 294, `arg-type` 288, `var-annotated` 86, `union-attr` 12, `call-overload` 11, `call-arg` 7, `index` 7, `operator` 4, `import-untyped` 4, `return-value` 3, `dict-item` 3, `misc` 2, `attr-defined` 1, `list-item` 1, `typeddict-item` 1, and `method-assign` 1. Most remaining model errors arise from legacy SQLAlchemy `Column` declarations.
 
 ## Phase 1 progress
 
@@ -64,6 +65,19 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Verified: `python -m alembic heads` reports one head (`4c74b9a2c6e1`); `python -m ruff check .` passes; `python -m pytest -q` passes (48 tests).
 
 - Gym "Join" uses Razorpay test checkout with server-side plan pricing, completed onboarding, payment and webhook verification, duplicate-payment protection, and one membership and invoice per payment.
+
+## Phase 3 progress
+
+- Done: FCM now uses `send_each_for_multicast`, JSON-encodes dictionary/list/boolean data values, omits null data, sends batches of at most 500 tokens, and returns per-token outcomes while preserving partial successes across batch errors.
+- Done: notification creation and per-device push outbox rows commit together. API requests enqueue only; `app.workers.notification_outbox` claims deliveries and sends them outside the request. PostgreSQL uses `FOR UPDATE SKIP LOCKED`; SQLite claims with a conditional atomic update. Expired processing leases are reclaimed after a worker crash.
+- Done: worker claims one delivery at a time, verifies and renews its ownership immediately before sending, and commits each delivery outcome before claiming another. Failed sends use exponential backoff (30 seconds doubling to a one-hour cap), with five maximum attempts; invalid or missing/inactive tokens fail immediately and invalid FCM tokens are deactivated. Push-disabled outcomes release the row without consuming attempts. `delivered_at` is set only after a successful send.
+- Done: user notification preferences are stored in an additive `notification_preferences` table and exposed at authenticated `GET/PUT /api/v1/notifications/preferences`; both push and email default to enabled. Broadcasts load preferences in one query. Push-disabled users still receive the in-app notification but no new push is queued, and the worker cancels already-queued pushes after a preference change.
+- Verification/account emails remain direct and ignore notification preferences. No optional email notification flows exist yet; none were added, and `email_enabled` is stored for future optional email notifications.
+- Worker usage, locally: from the project root, run `python -m alembic upgrade head`, then `python -m app.workers.notification_outbox` for continuous polling. Use `python -m app.workers.notification_outbox --once` to process one batch and exit.
+- Worker usage, production: run `python -m app.workers.notification_outbox` as a separate supervised process/container with the API's application environment and database configuration. PostgreSQL row locking allows multiple worker instances.
+- Verified Step 2: `python -m ruff check .` passes; `python -m pytest -q` passes (54 tests); `python -m alembic heads` reports one head (`e7b6c4a9d2f1`).
+- Verified Step 3: `python -m ruff check .` passes; `python -m pytest -q` passes (63 tests).
+- Verified Step 4 and Phase 3 gate: Alembic reports one head; Ruff passes; pytest passes (79 tests). CI run 28 passed all jobs, including the blocking Mypy baseline check. Existing Mypy debt remains tracked separately and does not mask new diagnostics.
 
 ## Phase 2 close-out (2026-12-21)
 
@@ -92,7 +106,7 @@ Open items from the previous review, now addressed in code:
 
 - Security headers and CSP: one middleware (`app/middleware/security_headers.py`) sets every response header. The CSP is enforced; it was already enforced by `RequestContextMiddleware`, which also sent a duplicate report-only policy that is now gone. HSTS is added in production.
 - Rate limiting: `app/middleware/rate_limit.py`, per client IP and in memory per worker. POSTs under `/api/v1/auth/` get 20/min and everything else 300/min. Static files, health checks, webhooks and CORS preflights are exempt. Tune with `RATE_LIMIT_*` and `TRUST_PROXY_HEADERS` (see `.env.example`). Move the counters to Redis before running several workers.
-- Lint and type-check: `ruff check .` stays a blocking job. A `typecheck` job runs `mypy app` as non-blocking until the baseline is clean. Broader ruff rules (unused imports, style) remain debt for Phase 10.
+- Lint and type-check: `ruff check .` is blocking. The `typecheck` job is blocking on new Mypy diagnostics using a pinned-version multiset baseline; existing debt remains tracked separately. Broader ruff rules (unused imports, style) remain debt for Phase 10.
 - Template leftovers: `frontend/index.html` has no placeholder content or inline scripts; only "(template)" comments remain. The other frontend files were not audited.
 
 These changes were written without running the test suite. Phase 0 stays [~] until both commands pass:
