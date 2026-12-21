@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[##################------]  9 of 12 phases done (75%)
+[####################----]  10 of 12 phases done (83%)
 ```
 
-- **Done (9):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history, Phase 8 Staff access and payout request review
-- **Next:** Phase 9 Admin controls, auditability, and support workflows
-- **Pending (3):** Phases 9 to 11, done one by one in order
+- **Done (10):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history, Phase 8 Staff access and payout request review, Phase 9 Admin controls, auditability, and support workflows
+- **Next:** Phase 10 Security, privacy, accessibility, and performance hardening
+- **Pending (2):** Phases 10 to 11, done one by one in order
 
 ### Phase 3 checklist
 
@@ -31,7 +31,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 6 | Membership lifecycle, attendance, and operational reporting | [x] |
 | 7 | Fitness plans, workout history, and member-facing experiences | [x] |
 | 8 | Gym-owner operations, staff access, and payout controls | [x] |
-| 9 | Admin controls, auditability, and support workflows | [~] |
+| 9 | Admin controls, auditability, and support workflows | [x] |
 | 10 | Security, privacy, accessibility, and performance hardening | [ ] |
 | 11 | Deployment, monitoring, backups, and release readiness | [ ] |
 
@@ -168,7 +168,7 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 
 ## Phase 9 progress
 
-- In progress: authenticated users can submit support requests and read only their own history. Admins can triage, reply, resolve, close, and reopen requests; changes are audited without copying message or reply contents into audit metadata.
+- Authenticated users can submit support requests and read only their own history. Admins can triage, reply, resolve, close, and reopen requests; changes are audited without copying message or reply contents into audit metadata.
 - Added an admin audit-log view and audit entries for support updates, audit-log purges, and Phase 8 record-only payout decisions. Audit-log purging is restricted to superadmins and the purge action itself remains in the audit log.
 - Added additive migration `e20a7f4b6c91`; its test verifies existing payment and membership rows survive. Focused API tests cover private request scope, authentication, admin triage, audit records, purge authorization, and migration behavior.
-- Local verification: Ruff passes; pytest passes (151 tests); the Mypy baseline passes with 696 diagnostics across 145 files; Alembic reports one head (`e20a7f4b6c91`); both changed JavaScript files pass `node --check`. CI is pending; Phase 9 remains in progress until CI is green.
+- Verification: Ruff passes; pytest passes (151 tests); the Mypy baseline passes with 696 diagnostics across 145 files; Alembic reports one head (`e20a7f4b6c91`); both changed JavaScript files pass `node --check`. CI run #46 passed lint, migration/tests, legacy upgrade, and typecheck.
