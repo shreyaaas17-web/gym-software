@@ -5,7 +5,7 @@ Mounted at /api/v1/gymflow (see app/main.py).
 """
 import hashlib
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, List, Optional, cast
 from uuid import uuid4
@@ -20,6 +20,7 @@ from app.core.dependencies import get_current_user, get_db
 from app.crud.gym import _active_gym_owner_verified_filter
 from app.models.gyms import Gym
 from app.models.memberships import GymApproval, GymMembership, GymPlan
+from app.models.checkins import Checkin
 from app.models.offers import GymCampaign, GymOffer, GymOfferRedemption
 from app.models.referrals import (
     GymReferralAttribution,
@@ -144,6 +145,7 @@ def _membership_out(m: GymMembership, gym_name: Optional[str] = None) -> dict:
         "status": status,
         "starts_at": m.starts_at,
         "ends_at": m.ends_at,
+        "cancelled_at": m.cancelled_at,
         "days_left": max(0, (m.ends_at - now).days) if status == "active" else 0,
         "created_at": m.created_at,
     }
@@ -861,18 +863,184 @@ def my_referral_credit(
 
 @router.post("/memberships/{membership_id}/cancel")
 def cancel_membership(membership_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if _role(user) != "gym_user":
+        raise HTTPException(status_code=403, detail="Only members can cancel memberships")
     m = (
         db.query(GymMembership)
         .filter(GymMembership.membership_id == membership_id, GymMembership.user_id == user.user_id)
+        .with_for_update(nowait=False)
         .first()
     )
     if not m:
         raise HTTPException(status_code=404, detail="Membership not found")
     if m.status == "cancelled":
         raise HTTPException(status_code=400, detail="Already cancelled")
-    m.status = "cancelled"
+    setattr(m, "status", "cancelled")
+    setattr(m, "cancelled_at", utc_now())
     db.commit()
     return {"membership_id": m.membership_id, "status": "cancelled"}
+
+
+@router.post("/memberships/{membership_id}/renew")
+def renew_membership(
+    membership_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if _role(user) != "gym_user":
+        raise HTTPException(status_code=403, detail="Only members can renew memberships")
+    if not member_onboarding_status(db.get(MemberProfile, user.user_id))["complete"]:
+        raise HTTPException(status_code=409, detail="Complete member onboarding before renewing.")
+    membership = (
+        db.query(GymMembership)
+        .filter(
+            GymMembership.membership_id == membership_id,
+            GymMembership.user_id == user.user_id,
+        )
+        .first()
+    )
+    if not membership:
+        raise HTTPException(status_code=404, detail="Membership not found")
+    plan = (
+        db.query(GymPlan)
+        .filter(
+            GymPlan.plan_id == membership.plan_id,
+            GymPlan.gym_id == membership.gym_id,
+            GymPlan.is_active.is_(True),
+        )
+        .first()
+    )
+    gym = db.query(Gym).filter(
+        Gym.gym_id == membership.gym_id,
+        Gym.status == "active",
+        _active_gym_owner_verified_filter(db),
+    ).first()
+    if not plan or not gym:
+        raise HTTPException(status_code=409, detail="This membership plan is no longer available")
+
+    pending_payments = (
+        db.query(Payment)
+        .filter(
+            Payment.user_id == user.user_id,
+            Payment.gym_id == membership.gym_id,
+            Payment.provider == "razorpay",
+            Payment.status == "pending",
+        )
+        .all()
+    )
+    for pending in pending_payments:
+        metadata = _payment_metadata(pending)
+        if (
+            metadata.get("kind") == GYM_KIND
+            and metadata.get("renewal_of_membership_id") == membership_id
+            and metadata.get("razorpay_order_id")
+        ):
+            return _gym_checkout_out(pending)
+
+    duration_days = cast(int, plan.duration_days)
+    amount = cast(Decimal, plan.price_monthly) * _months(duration_days)
+    payment = Payment(
+        payment_id=str(uuid4()),
+        user_id=cast(str, user.user_id),
+        gym_id=cast(str, gym.gym_id),
+        amount=amount,
+        fee=Decimal("0"),
+        net_amount=amount,
+        status="pending",
+        payment_type="other",
+        provider="razorpay",
+        is_demo=bool(gym.is_demo),
+        payment_metadata={
+            "kind": GYM_KIND,
+            "plan_id": plan.plan_id,
+            "plan_name": plan.name,
+            "gym_name": gym.name,
+            "duration_days": duration_days,
+            "currency": "INR",
+            "base_amount_paise": int(amount * 100),
+            "discount_paise": 0,
+            "quoted_amount_paise": int(amount * 100),
+            "checkout_benefit": "none",
+            "renewal_of_membership_id": membership_id,
+        },
+    )
+    db.add(payment)
+    db.commit()
+    try:
+        order = razorpay_service.create_order(
+            amount=amount,
+            receipt=cast(str, payment.payment_id),
+            notes={
+                "user_id": cast(str, user.user_id),
+                "plan_id": cast(str, plan.plan_id),
+                "renewal_of_membership_id": membership_id,
+            },
+        )
+    except HTTPException:
+        persisted = db.get(Payment, payment.payment_id)
+        if persisted:
+            setattr(persisted, "status", "failed")
+            setattr(persisted, "failed_at", utc_now())
+            setattr(persisted, "failure_code", "razorpay_order_creation_failed")
+            db.commit()
+        raise
+    persisted = db.get(Payment, payment.payment_id)
+    if not persisted:
+        raise HTTPException(status_code=500, detail="Renewal payment record was lost")
+    metadata = dict(_payment_metadata(persisted))
+    metadata["razorpay_order_id"] = order["id"]
+    setattr(persisted, "payment_metadata", metadata)
+    db.commit()
+    return _gym_checkout_out(persisted)
+
+
+@router.get("/owner/gyms/{gym_id}/operations-report")
+def gym_operations_report(
+    gym_id: str,
+    days: int = Query(default=30, ge=1, le=90),
+    db: Session = Depends(get_db),
+    user: User = Depends(owner_required),
+):
+    _owned_gym(db, gym_id, user)
+    now = utc_now()
+    since = now - timedelta(days=days)
+    confirmed = db.query(Checkin).filter(
+        Checkin.gym_id == gym_id,
+        Checkin.status == "confirmed",
+    )
+    daily = (
+        db.query(func.date(Checkin.created_at), func.count(Checkin.checkin_id))
+        .filter(
+            Checkin.gym_id == gym_id,
+            Checkin.status == "confirmed",
+            Checkin.created_at >= since,
+        )
+        .group_by(func.date(Checkin.created_at))
+        .order_by(func.date(Checkin.created_at))
+        .all()
+    )
+    return {
+        "gym_id": gym_id,
+        "active_memberships": db.query(GymMembership.membership_id)
+        .filter(
+            GymMembership.gym_id == gym_id,
+            GymMembership.status == "active",
+            GymMembership.ends_at > now,
+        )
+        .count(),
+        "cancelled_memberships": db.query(GymMembership.membership_id)
+        .filter(
+            GymMembership.gym_id == gym_id,
+            GymMembership.status == "cancelled",
+        )
+        .count(),
+        "checkins_total": confirmed.count(),
+        "checkins_period": confirmed.filter(Checkin.created_at >= since).count(),
+        "daily_checkins": [
+            {"date": str(day), "count": count}
+            for day, count in daily
+        ],
+    }
 
 
 # ------------------------------------------------------------ owner tools

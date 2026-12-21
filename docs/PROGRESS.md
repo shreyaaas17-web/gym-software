@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[############------------]  6 of 12 phases done (50%)
+[##############----------]  7 of 12 phases done (58%)
 ```
 
-- **Done (6):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events
-- **Next:** Phase 6 Membership lifecycle, attendance, and operational reporting
-- **Pending (6):** Phases 6 to 11, done one by one in order
+- **Done (7):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance
+- **Next:** Phase 7 Fitness plans, workout history, and member-facing experiences
+- **Pending (5):** Phases 7 to 11, done one by one in order
 
 ### Phase 3 checklist
 
@@ -28,7 +28,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 3 | Notifications, delivery outbox, preferences, and retry handling | [x] |
 | 4 | Offers, referral attribution, and campaign reporting | [x] |
 | 5 | Events, registrations, ticket inventory, and check-in | [x] |
-| 6 | Membership lifecycle, attendance, and operational reporting | [ ] |
+| 6 | Membership lifecycle, attendance, and operational reporting | [x] |
 | 7 | Fitness plans, workout history, and member-facing experiences | [ ] |
 | 8 | Gym-owner operations, staff access, and payout controls | [ ] |
 | 9 | Admin controls, auditability, and support workflows | [ ] |
@@ -145,3 +145,10 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 - Owners can view registrations and check in confirmed tickets once; the conditional update rejects repeat check-ins.
 - Added additive migration `6f5a21c8d903` and tests for free and paid registration, capacity limits, signature and amount/currency checks, repeated webhook delivery, single-use check-in, and existing-payment preservation.
 - Local verification: Ruff passes; pytest passes (106 tests); Mypy baseline passes at 697 diagnostics across 139 source files; Alembic has one head (`6f5a21c8d903`); event/member JavaScript syntax checks pass.
+
+## Phase 6 progress
+
+- Members can cancel immediately; cancellation records `cancelled_at` and does not issue or initiate a refund. Members can explicitly renew an existing gym plan through Razorpay Checkout; every renewal is a user-started, server-priced payment, with no automatic charges.
+- The existing check-in history remains available to members. Owner reports now include active/cancelled memberships, total and selected-period attendance, and daily check-in counts, scoped to the owner's gym.
+- Added additive migration `7b6e2d4a9c10` and tests for cancellation without refund, server-priced renewal/extension after verification, scoped reports, and migration preservation.
+- Local verification: Ruff passes; pytest passes (127 tests); Mypy baseline passes at 696 diagnostics across 139 source files; Alembic has one head (`7b6e2d4a9c10`); gym dashboard JavaScript syntax check passes.

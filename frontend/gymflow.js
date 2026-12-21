@@ -265,10 +265,21 @@
           <div>${m.status === "active" ? "Ends" : "Ended"} <b>${when(m.ends_at)}</b></div>${m.status === "active" ? `<div>Days left <b>${esc(m.days_left)}</b></div>` : ""}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
           <button class="btn small" data-view="${esc(m.gym_id)}">View gym</button>
-          ${m.status === "active" ? `<button class="btn ghost small" data-cancel="${esc(m.membership_id)}">Cancel</button>` : `<button class="btn ghost small" data-view="${esc(m.gym_id)}">Rejoin</button>`}
+          <button class="btn ghost small" data-renew="${esc(m.membership_id)}">Renew</button>
+          ${m.status === "active" ? `<button class="btn ghost small" data-cancel="${esc(m.membership_id)}">Cancel (no refund)</button>` : ""}
         </div></div>`).join("")}</div>`
       : `<div class="empty">You haven't joined a gym yet.<br><a class="btn small" href="#/gyms">Browse gyms</a> <a class="btn ghost small" href="#/plans">Find by price</a></div>`;
-    box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => confirm("Cancel this membership?") && run(() => post(`/gymflow/memberships/${b.dataset.cancel}/cancel`), () => { toast("Membership cancelled"); renderMine(box); })));
+    box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => confirm("Cancel now? No refund will be issued.") && run(() => post(`/gymflow/memberships/${b.dataset.cancel}/cancel`), () => { toast("Membership cancelled. No refund was issued."); renderMine(box); })));
+    box.querySelectorAll("[data-renew]").forEach((b) => (b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const checkout = await post(`/gymflow/memberships/${b.dataset.renew}/renew`, {});
+        await startRazorpayCheckout(checkout, "/gymflow/join/verify/");
+      } catch (error) {
+        toast(error.message, true);
+        b.disabled = false;
+      }
+    }));
   }
   function myGymsPage() {
     if (needLogin()) return;
@@ -344,10 +355,11 @@
     const body = $("#gfPMBody");
     body.innerHTML = skeletons(1);
     try {
-      const [plans, mem, referral] = await Promise.all([
+      const [plans, mem, referral, operations] = await Promise.all([
         api(`/gymflow/gyms/${gymId}/plans`),
         getAuth(`/gymflow/owner/gyms/${gymId}/members`),
         getAuth(`/gymflow/owner/gyms/${gymId}/referral-program`),
+        getAuth(`/gymflow/owner/gyms/${gymId}/operations-report?days=30`),
       ]);
       const report = await getAuth(`/gymflow/owner/gyms/${gymId}/campaign-report`);
       body.innerHTML = `
@@ -355,6 +367,10 @@
           <div class="dx-stat"><span>Active members</span><b>${esc(mem.active)}</b></div>
           <div class="dx-stat"><span>Total joined</span><b>${esc(mem.total)}</b></div>
           <div class="dx-stat"><span>Revenue (demo)</span><b>${money(mem.revenue)}</b></div></div>
+        <div class="dx-stats">
+          <div class="dx-stat"><span>Confirmed check-ins</span><b>${esc(operations.checkins_total)}</b></div>
+          <div class="dx-stat"><span>Last 30 days</span><b>${esc(operations.checkins_period)}</b></div>
+          <div class="dx-stat"><span>Cancelled memberships</span><b>${esc(operations.cancelled_memberships)}</b></div></div>
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
           <div class="card"><h3>Your plans</h3>
             ${plans.length ? plans.map((p) => `<div class="gf-plan"><div><b>${esc(p.name)}</b> <small>${money(p.price_monthly)}/month · ${esc(p.duration_days)} days</small>
