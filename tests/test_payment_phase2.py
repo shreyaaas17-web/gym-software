@@ -26,6 +26,14 @@ from app.models.financials import (
 from app.models.gyms import Gym
 from app.models.member_profiles import MemberProfile
 from app.models.offers import GymCampaign, GymOffer, GymOfferRedemption
+from app.models.referrals import (
+    GymReferralAttribution,
+    GymReferralCreditLedger,
+    GymReferralCreditReservation,
+    GymReferralProgram,
+    PaymentRefund,
+    ReferralIdentity,
+)
 from app.models.users import User
 from app.services.paystack_service import PaystackService
 from app.services.razorpay_service import RazorpayService
@@ -62,6 +70,12 @@ class PaymentPhase2Tests(unittest.TestCase):
                     GymCampaign.__table__,
                     GymOffer.__table__,
                     GymOfferRedemption.__table__,
+                    ReferralIdentity.__table__,
+                    GymReferralProgram.__table__,
+                    GymReferralAttribution.__table__,
+                    GymReferralCreditReservation.__table__,
+                    GymReferralCreditLedger.__table__,
+                    PaymentRefund.__table__,
                 ],
             )
         finally:

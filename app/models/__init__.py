@@ -47,6 +47,14 @@ from .checkins import Checkin
 from .leads import GymLead
 from .memberships import GymPlan, GymMembership, GymApproval
 from .offers import GymCampaign, GymOffer, GymOfferRedemption
+from .referrals import (
+    ReferralIdentity,
+    GymReferralProgram,
+    GymReferralAttribution,
+    GymReferralCreditReservation,
+    GymReferralCreditLedger,
+    PaymentRefund,
+)
 from .member_profiles import MemberProfile
 
 # Verification system
@@ -92,6 +100,8 @@ __all__ = [
     "GymLead",
     "GymPlan", "GymMembership", "GymApproval",
     "GymCampaign", "GymOffer", "GymOfferRedemption",
+    "ReferralIdentity", "GymReferralProgram", "GymReferralAttribution",
+    "GymReferralCreditReservation", "GymReferralCreditLedger", "PaymentRefund",
     "MemberProfile",
     
     # Verification

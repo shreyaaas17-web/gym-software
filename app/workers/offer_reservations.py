@@ -5,6 +5,7 @@ import time
 
 from app.core.database import SessionLocal
 from app.services.gym_offers import reconcile_due_redemptions
+from app.services.gym_referrals import reconcile_due_credit_reservations
 from app.services.razorpay_service import RazorpayService
 
 logger = logging.getLogger(__name__)
@@ -13,9 +14,21 @@ logger = logging.getLogger(__name__)
 def run_once(limit: int = 100) -> dict[str, int]:
     db = SessionLocal()
     try:
-        return reconcile_due_redemptions(
-            db, razorpay_service=RazorpayService(), limit=limit
+        service = RazorpayService()
+        offers = reconcile_due_redemptions(
+            db, razorpay_service=service, limit=limit
         )
+        credits = reconcile_due_credit_reservations(
+            db, razorpay_service=service, limit=limit
+        )
+        return {
+            "offer_checked": offers["checked"],
+            "offer_released": offers["released"],
+            "offer_retained": offers["retained"],
+            "credit_checked": credits["checked"],
+            "credit_released": credits["released"],
+            "credit_retained": credits["retained"],
+        }
     finally:
         db.close()
 

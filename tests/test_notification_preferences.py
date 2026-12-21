@@ -190,7 +190,7 @@ def test_preferences_migration_preserves_existing_database_rows(tmp_path):
         ).fetchone() == ("existing-membership", "existing-payment", "active")
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("41c7e9a2d613",)
+        ).fetchone() == ("5a7d2c9e8f41",)
         assert connection.execute(
             "SELECT COUNT(*) FROM notification_preferences"
         ).fetchone() == (0,)

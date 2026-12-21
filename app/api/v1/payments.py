@@ -26,6 +26,7 @@ from app.services.gym_checkout import (
     finalize_offer_payment,
     is_gym_payment,
 )
+from app.services.gym_referrals import record_razorpay_refund_event, finalize_referral_payment
 
 router = APIRouter(tags=["Payments"])
 razorpay_service = RazorpayService()
@@ -696,6 +697,13 @@ def handle_razorpay_payment_webhook(
     *, event: dict, db: Session, request: Request | None = None
 ) -> dict:
     event_name = str(event.get("event") or "")
+    if event_name in {"refund.created", "refund.processed", "refund.failed"}:
+        event_id = request.headers.get("x-razorpay-event-id") if request else None
+        return record_razorpay_refund_event(
+            event=event,
+            db=db,
+            provider_event_id=event_id,
+        )
     if event_name not in {"payment.captured", "order.paid"}:
         return {"status": "ignored", "reason": "unsupported event"}
 
@@ -756,7 +764,7 @@ def handle_razorpay_payment_webhook(
                     )
                 return {"status": "ok", "note": "reconciliation_recorded"}
 
-            if payment.status == "succeeded":
+            if payment.status in {"succeeded", "refunded"}:
                 _issue_invoice(
                     db, payment,
                     currency=str((payment.payment_metadata or {}).get("currency") or "INR"),
@@ -809,6 +817,7 @@ def handle_razorpay_payment_webhook(
                 payment.net_amount = Decimal(payment.amount) - payment.fee
                 payment.succeeded_at = utc_now()
                 payment.raw_provider_payload = data
+                finalize_referral_payment(db, payment)
                 finalize_offer_payment(db, payment)
                 activate_gym_membership(db, payment)
                 return {"status": "ok"}

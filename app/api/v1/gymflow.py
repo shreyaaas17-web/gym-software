@@ -21,6 +21,13 @@ from app.crud.gym import _active_gym_owner_verified_filter
 from app.models.gyms import Gym
 from app.models.memberships import GymApproval, GymMembership, GymPlan
 from app.models.offers import GymCampaign, GymOffer, GymOfferRedemption
+from app.models.referrals import (
+    GymReferralAttribution,
+    GymReferralCreditLedger,
+    GymReferralCreditReservation,
+    GymReferralProgram,
+    ReferralIdentity,
+)
 from app.models.users import User
 from app.models.verifications import VerificationApplication
 from app.core.time import utc_now
@@ -36,6 +43,13 @@ from app.services.gym_offers import (
     RESERVATION_DURATION,
     calculate_offer_price,
     reconcile_expired_redemption,
+)
+from app.services.gym_referrals import (
+    RESERVATION_DURATION as REFERRAL_RESERVATION_DURATION,
+    available_credit_paise,
+    calculate_referral_discount,
+    finalize_referral_payment,
+    reconcile_expired_credit_reservation,
 )
 from app.services.member_onboarding import member_onboarding_status
 from app.services.razorpay_service import RazorpayService
@@ -222,6 +236,8 @@ def gym_plans(gym_id: str, db: Session = Depends(get_db)):
 class JoinIn(BaseModel):
     plan_id: str
     offer_code: Optional[str] = Field(None, min_length=3, max_length=32)
+    referral_code: Optional[str] = Field(None, min_length=3, max_length=16)
+    use_credit: bool = False
 
 
 class VerifyIn(BaseModel):
@@ -260,6 +276,119 @@ def join_gym(body: JoinIn, db: Session = Depends(get_db), user: User = Depends(g
     base_amount = monthly_price * _months(duration_days)
     base_amount_paise = int(base_amount * 100)
     normalized_code = body.offer_code.strip().upper() if body.offer_code else None
+    normalized_referral_code = body.referral_code.strip().upper() if body.referral_code else None
+    if normalized_code and (normalized_referral_code or body.use_credit):
+        raise HTTPException(status_code=400, detail="Only one membership benefit can be used per checkout.")
+    if normalized_referral_code and body.use_credit:
+        raise HTTPException(status_code=400, detail="Referral discounts and referral credit cannot be combined.")
+
+    referral_attribution: GymReferralAttribution | None = None
+    referral_discount_paise = 0
+    if normalized_referral_code:
+        identity = (
+            db.query(ReferralIdentity)
+            .filter(ReferralIdentity.referral_code == normalized_referral_code)
+            .first()
+        )
+        if not identity:
+            raise HTTPException(status_code=404, detail="Referral code was not found.")
+        if identity.user_id == user.user_id:
+            raise HTTPException(status_code=400, detail="You cannot use your own referral code.")
+        program = (
+            db.query(GymReferralProgram)
+            .filter(GymReferralProgram.gym_id == gym.gym_id)
+            .first()
+        )
+        if not program or not program.is_active:
+            raise HTTPException(status_code=400, detail="This gym's referral program is not active.")
+        if not program.invitee_discount_value and not program.referrer_credit_paise:
+            raise HTTPException(status_code=400, detail="This gym's referral program has no benefits configured.")
+        db.query(User.user_id).filter(User.user_id == user.user_id).with_for_update().first()
+        prior_gym_payment = (
+            db.query(Payment.payment_id)
+            .filter(
+                Payment.user_id == user.user_id,
+                Payment.gym_id == gym.gym_id,
+                Payment.provider == "razorpay",
+                Payment.status.in_(("succeeded", "refunded")),
+                Payment.payment_metadata["kind"].as_string() == GYM_KIND,
+            )
+            .first()
+        )
+        if prior_gym_payment:
+            raise HTTPException(
+                status_code=409,
+                detail="Referral codes are available only for a member's first captured membership payment at this gym.",
+            )
+        referral_attribution = (
+            db.query(GymReferralAttribution)
+            .filter(
+                GymReferralAttribution.gym_id == gym.gym_id,
+                GymReferralAttribution.invitee_user_id == user.user_id,
+            )
+            .with_for_update(nowait=False)
+            .first()
+        )
+        if referral_attribution and referral_attribution.referrer_user_id != identity.user_id:
+            raise HTTPException(status_code=409, detail="A different referral is already attributed to this gym.")
+        if not referral_attribution:
+            referral_attribution = GymReferralAttribution(
+                gym_id=cast(str, gym.gym_id),
+                referrer_user_id=identity.user_id,
+                invitee_user_id=cast(str, user.user_id),
+                referral_code=normalized_referral_code,
+                referrer_credit_paise=program.referrer_credit_paise,
+                is_demo=bool(gym.is_demo),
+            )
+            db.add(referral_attribution)
+            db.flush()
+        referral_discount_paise = calculate_referral_discount(
+            program.invitee_discount_type,
+            program.invitee_discount_value,
+            base_amount_paise,
+        )
+
+    active_credit_reservations = (
+        db.query(GymReferralCreditReservation, Payment)
+        .join(Payment, Payment.payment_id == GymReferralCreditReservation.payment_id)
+        .filter(
+            GymReferralCreditReservation.user_id == user.user_id,
+            GymReferralCreditReservation.gym_id == gym.gym_id,
+            GymReferralCreditReservation.status == "reserved",
+            Payment.payment_metadata["plan_id"].as_string() == plan_id,
+        )
+        .all()
+    )
+    for existing_reservation, existing_payment in active_credit_reservations:
+        if existing_reservation.reserved_until > utc_now():
+            metadata = _payment_metadata(existing_payment)
+            if body.use_credit and metadata.get("checkout_benefit") == "credit":
+                return _gym_checkout_out(existing_payment)
+            raise HTTPException(
+                status_code=409,
+                detail="A referral-credit checkout is already in progress for this plan.",
+            )
+        result = reconcile_expired_credit_reservation(
+            db,
+            cast(str, existing_reservation.reservation_id),
+            razorpay_service=razorpay_service,
+        )
+        if result != "released":
+            raise HTTPException(
+                status_code=409,
+                detail="The previous referral-credit checkout is being reconciled; retry shortly.",
+            )
+
+    credit_amount_paise = 0
+    if body.use_credit:
+        db.query(User.user_id).filter(User.user_id == user.user_id).with_for_update().first()
+        credit_amount_paise = min(
+            available_credit_paise(db, user_id=cast(str, user.user_id), gym_id=cast(str, gym.gym_id)),
+            max(0, base_amount_paise - 100),
+        )
+        if credit_amount_paise <= 0:
+            raise HTTPException(status_code=409, detail="No referral credit is available for this gym.")
+
     offer: GymOffer | None = None
     redemption: GymOfferRedemption | None = None
     discount_paise = 0
@@ -363,8 +492,21 @@ def join_gym(body: JoinIn, db: Session = Depends(get_db), user: User = Depends(g
         discount_paise, payable_paise = calculate_offer_price(
             offer, base_amount_paise, utc_now()
         )
+    elif normalized_referral_code:
+        discount_paise = referral_discount_paise
+        payable_paise -= referral_discount_paise
+
+    if body.use_credit:
+        discount_paise = credit_amount_paise
+        payable_paise -= credit_amount_paise
 
     amount = Decimal(payable_paise) / 100
+    checkout_benefit = (
+        "offer" if offer else
+        "referral" if normalized_referral_code else
+        "credit" if body.use_credit else
+        "none"
+    )
     pending = (
         db.query(Payment)
         .filter(
@@ -383,6 +525,9 @@ def join_gym(body: JoinIn, db: Session = Depends(get_db), user: User = Depends(g
             and _payment_metadata(item).get("plan_id") == plan_id
             and offer is None
             and _payment_metadata(item).get("offer_id") is None
+            and _payment_metadata(item).get("checkout_benefit", "none") == checkout_benefit
+            and _payment_metadata(item).get("referral_attribution_id")
+            == (referral_attribution.attribution_id if referral_attribution else None)
             and cast(Decimal, item.amount) == amount
             and _payment_metadata(item).get("razorpay_order_id")
         ),
@@ -413,6 +558,13 @@ def join_gym(body: JoinIn, db: Session = Depends(get_db), user: User = Depends(g
             "quoted_amount_paise": payable_paise,
             "offer_id": offer.offer_id if offer else None,
             "offer_code": normalized_code,
+            "checkout_benefit": checkout_benefit,
+            "referral_attribution_id": (
+                referral_attribution.attribution_id if referral_attribution else None
+            ),
+            "referral_code": normalized_referral_code,
+            "referral_discount_paise": referral_discount_paise,
+            "credit_amount_paise": credit_amount_paise,
         },
     )
 
@@ -494,11 +646,70 @@ def join_gym(body: JoinIn, db: Session = Depends(get_db), user: User = Depends(g
         setattr(payment, "payment_metadata", metadata)
         redemption.provider_order_id = order["id"]
         db.commit()
+    elif body.use_credit:
+        now = utc_now()
+        reservation = GymReferralCreditReservation(
+            user_id=cast(str, user.user_id),
+            gym_id=cast(str, gym.gym_id),
+            payment_id=cast(str, payment.payment_id),
+            amount_paise=credit_amount_paise,
+            reserved_until=now + REFERRAL_RESERVATION_DURATION,
+            next_reconcile_at=now + REFERRAL_RESERVATION_DURATION,
+            is_demo=bool(gym.is_demo),
+        )
+        db.add(payment)
+        db.add(reservation)
+        db.flush()
+        metadata = dict(_payment_metadata(payment))
+        metadata["credit_reservation_id"] = reservation.reservation_id
+        setattr(payment, "payment_metadata", metadata)
+        try:
+            db.commit()
+        except IntegrityError as error:
+            db.rollback()
+            raise HTTPException(
+                status_code=409, detail="Referral credit is already reserved for another checkout."
+            ) from error
+        try:
+            order = razorpay_service.create_order(
+                amount=amount,
+                receipt=cast(str, payment.payment_id),
+                notes={"user_id": str(user.user_id), "plan_id": plan_id, "credit_paise": str(credit_amount_paise)},
+            )
+        except HTTPException:
+            payment = db.get(Payment, payment.payment_id)
+            failed_reservation = db.get(
+                GymReferralCreditReservation, reservation.reservation_id
+            )
+            if payment:
+                setattr(payment, "status", "failed")
+                setattr(payment, "failed_at", utc_now())
+                setattr(payment, "failure_code", "razorpay_order_creation_failed")
+            if failed_reservation and failed_reservation.status == "reserved":
+                failed_reservation.status = "released"
+                failed_reservation.next_reconcile_at = None
+            db.commit()
+            raise
+        payment = db.get(Payment, payment.payment_id)
+        persisted_reservation = db.get(
+            GymReferralCreditReservation, reservation.reservation_id
+        )
+        if not payment or not persisted_reservation:
+            raise HTTPException(status_code=500, detail="Referral credit reservation was lost.")
+        metadata = dict(_payment_metadata(payment))
+        metadata["razorpay_order_id"] = order["id"]
+        setattr(payment, "payment_metadata", metadata)
+        persisted_reservation.provider_order_id = order["id"]
+        db.commit()
     else:
         order = razorpay_service.create_order(
             amount=amount,
             receipt=cast(str, payment.payment_id),
-            notes={"user_id": str(user.user_id), "plan_id": plan_id},
+            notes={
+                "user_id": str(user.user_id),
+                "plan_id": plan_id,
+                "referral_code": normalized_referral_code or "",
+            },
         )
         setattr(payment, "payment_metadata", {
             **_payment_metadata(payment),
@@ -522,6 +733,8 @@ def _gym_checkout_out(payment: Payment) -> dict:
         "base_amount": metadata.get("base_amount_paise"),
         "discount_amount": metadata.get("discount_paise", 0),
         "offer_code": metadata.get("offer_code"),
+        "referral_code": metadata.get("referral_code"),
+        "credit_amount": metadata.get("credit_amount_paise", 0),
     }
 
 
@@ -534,6 +747,8 @@ def verify_join(
     payment = db.query(Payment).filter(Payment.payment_id == reference).with_for_update().first()
     if not payment or payment.user_id != user.user_id or not is_gym_payment(payment):
         raise HTTPException(status_code=404, detail="Payment not found")
+    if payment.status == "refunded":
+        raise HTTPException(status_code=409, detail="This payment has been refunded.")
     if payment.status != "succeeded":
         if not member_onboarding_status(db.get(MemberProfile, user.user_id))["complete"]:
             raise HTTPException(status_code=409, detail="Complete member onboarding before buying a membership.")
@@ -566,6 +781,7 @@ def verify_join(
         setattr(payment, "fee", fee)
         setattr(payment, "net_amount", cast(Decimal, payment.amount) - fee)
         setattr(payment, "succeeded_at", utc_now())
+        finalize_referral_payment(db, payment)
         finalize_offer_payment(db, payment)
     membership = activate_gym_membership(db, payment)
     db.commit()
@@ -582,6 +798,64 @@ def my_memberships(db: Session = Depends(get_db), user: User = Depends(get_curre
         .all()
     )
     return [_membership_out(m, name) for m, name in rows]
+
+
+@router.get("/my-referral-code")
+def my_referral_code(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if _role(user) != "gym_user":
+        raise HTTPException(status_code=403, detail="Only members have referral codes")
+    identity = db.get(ReferralIdentity, cast(str, user.user_id))
+    if identity:
+        return {"referral_code": identity.referral_code}
+    for _ in range(3):
+        identity = ReferralIdentity(
+            user_id=cast(str, user.user_id),
+            referral_code=uuid4().hex[:10].upper(),
+            is_demo=bool(user.is_demo),
+        )
+        db.add(identity)
+        try:
+            db.commit()
+            return {"referral_code": identity.referral_code}
+        except IntegrityError:
+            db.rollback()
+            identity = db.get(ReferralIdentity, cast(str, user.user_id))
+            if identity:
+                return {"referral_code": identity.referral_code}
+    raise HTTPException(status_code=503, detail="Could not create a referral code; retry shortly.")
+
+
+@router.get("/my-referral-credit")
+def my_referral_credit(
+    gym_id: str = Query(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if _role(user) != "gym_user":
+        raise HTTPException(status_code=403, detail="Only members can view referral credit")
+    balance = (
+        db.query(func.coalesce(func.sum(GymReferralCreditLedger.amount_delta_paise), 0))
+        .filter(
+            GymReferralCreditLedger.user_id == user.user_id,
+            GymReferralCreditLedger.gym_id == gym_id,
+        )
+        .scalar()
+    )
+    reserved = (
+        db.query(func.coalesce(func.sum(GymReferralCreditReservation.amount_paise), 0))
+        .filter(
+            GymReferralCreditReservation.user_id == user.user_id,
+            GymReferralCreditReservation.gym_id == gym_id,
+            GymReferralCreditReservation.status == "reserved",
+        )
+        .scalar()
+    )
+    return {
+        "gym_id": gym_id,
+        "balance_paise": int(balance or 0),
+        "reserved_paise": int(reserved or 0),
+        "available_paise": max(0, int(balance or 0) - int(reserved or 0)),
+    }
 
 
 @router.post("/memberships/{membership_id}/cancel")
@@ -625,6 +899,76 @@ class OfferIn(BaseModel):
 
 class ActiveIn(BaseModel):
     is_active: bool
+
+
+class ReferralProgramIn(BaseModel):
+    is_active: bool = True
+    invitee_discount_type: Optional[str] = None
+    percentage_basis_points: Optional[int] = Field(None, ge=1, le=10000)
+    amount_paise: Optional[int] = Field(None, ge=1)
+    referrer_credit_paise: int = Field(0, ge=0)
+
+
+def _referral_program_out(program: GymReferralProgram | None, gym_id: str) -> dict:
+    return {
+        "gym_id": gym_id,
+        "is_active": bool(program.is_active) if program else False,
+        "invitee_discount_type": program.invitee_discount_type if program else None,
+        "invitee_discount_value": program.invitee_discount_value if program else 0,
+        "referrer_credit_paise": program.referrer_credit_paise if program else 0,
+    }
+
+
+@router.get("/owner/gyms/{gym_id}/referral-program")
+def owner_get_referral_program(
+    gym_id: str,
+    db: Session = Depends(get_db),
+    owner: User = Depends(owner_required),
+):
+    _owned_gym(db, gym_id, owner)
+    program = db.query(GymReferralProgram).filter(GymReferralProgram.gym_id == gym_id).first()
+    return _referral_program_out(program, gym_id)
+
+
+@router.put("/owner/gyms/{gym_id}/referral-program")
+def owner_update_referral_program(
+    gym_id: str,
+    body: ReferralProgramIn,
+    db: Session = Depends(get_db),
+    owner: User = Depends(owner_required),
+):
+    gym = _owned_gym(db, gym_id, owner)
+    if body.invitee_discount_type is None:
+        if body.percentage_basis_points is not None or body.amount_paise is not None:
+            raise HTTPException(status_code=422, detail="Set invitee_discount_type to use a discount.")
+        discount_value = 0
+    elif body.invitee_discount_type == "percentage":
+        if body.percentage_basis_points is None or body.amount_paise is not None:
+            raise HTTPException(
+                status_code=422,
+                detail="Percentage discounts require percentage_basis_points only.",
+            )
+        discount_value = body.percentage_basis_points
+    elif body.invitee_discount_type == "fixed":
+        if body.amount_paise is None or body.percentage_basis_points is not None:
+            raise HTTPException(status_code=422, detail="Fixed discounts require amount_paise only.")
+        discount_value = body.amount_paise
+    else:
+        raise HTTPException(status_code=422, detail="invitee_discount_type must be percentage or fixed.")
+
+    if body.is_active and discount_value == 0 and body.referrer_credit_paise == 0:
+        raise HTTPException(status_code=422, detail="An active program needs a discount or referrer credit.")
+    program = db.query(GymReferralProgram).filter(GymReferralProgram.gym_id == gym_id).first()
+    if not program:
+        program = GymReferralProgram(gym_id=gym_id, is_demo=bool(gym.is_demo))
+        db.add(program)
+    setattr(program, "is_active", body.is_active)
+    setattr(program, "invitee_discount_type", body.invitee_discount_type)
+    setattr(program, "invitee_discount_value", discount_value)
+    setattr(program, "referrer_credit_paise", body.referrer_credit_paise)
+    db.commit()
+    db.refresh(program)
+    return _referral_program_out(program, gym_id)
 
 
 def _campaign_out(campaign: GymCampaign) -> dict:

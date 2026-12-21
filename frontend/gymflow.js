@@ -7,6 +7,7 @@
   const run = async (fn, done) => { try { await fn(); done && done(); } catch (e) { toast(e.message, true); } };
   const del = (p) => api(p, { method: "DELETE", auth: true });
   const patch = (p, body) => api(p, { method: "PATCH", auth: true, body });
+  const put = (p, body) => api(p, { method: "PUT", auth: true, body });
   const CACHE = { plans: {}, gyms: {} };
   const PROFILE_LABELS = {
     name: "Gym name",
@@ -54,7 +55,35 @@
       <p class="fitness-muted">Total ${money(p.total_price)}. Test mode: no real money is taken.</p>
       <label for="gfOfferCode">Offer code (optional)</label>
       <input id="gfOfferCode" type="text" maxlength="32" autocomplete="off" placeholder="Enter offer code">
+      <label for="gfReferralCode">Referral code (optional)</label>
+      <input id="gfReferralCode" type="text" maxlength="16" autocomplete="off" placeholder="Enter referral code">
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0">
+        <input id="gfUseCredit" type="checkbox" style="width:auto">
+        Use referral credit <span id="gfCreditAvailable" class="fitness-muted"></span>
+      </label>
       <button class="btn" type="button" id="gfPay">Pay with Razorpay</button>`);
+    const offerInput = $("#gfOfferCode"), referralInput = $("#gfReferralCode"), creditInput = $("#gfUseCredit");
+    const syncBenefits = () => {
+      if (offerInput.value.trim() || referralInput.value.trim()) creditInput.checked = false;
+      offerInput.disabled = creditInput.checked;
+      referralInput.disabled = creditInput.checked;
+      creditInput.disabled = !!(offerInput.value.trim() || referralInput.value.trim());
+    };
+    offerInput.addEventListener("input", syncBenefits);
+    referralInput.addEventListener("input", syncBenefits);
+    creditInput.addEventListener("change", syncBenefits);
+    if (store.access) {
+      getAuth(`/gymflow/my-referral-credit?gym_id=${encodeURIComponent(gymId)}`)
+        .then((credit) => {
+          $("#gfCreditAvailable").textContent = credit.available_paise > 0
+            ? `(${money(credit.available_paise / 100)} available)`
+            : "(none available)";
+          creditInput.disabled = credit.available_paise <= 0;
+        })
+        .catch(() => { $("#gfCreditAvailable").textContent = ""; });
+    } else {
+      creditInput.disabled = true;
+    }
     $("#gfPay").onclick = async () => {
       const button = $("#gfPay");
       button.disabled = true;
@@ -66,10 +95,13 @@
           location.hash = "#/onboarding";
           return;
         }
-        const offerCode = $("#gfOfferCode").value.trim();
+        const offerCode = offerInput.value.trim();
+        const referralCode = referralInput.value.trim();
         const checkout = await post("/gymflow/join", {
           plan_id: planId,
           ...(offerCode ? { offer_code: offerCode } : {}),
+          ...(referralCode ? { referral_code: referralCode } : {}),
+          ...(creditInput.checked ? { use_credit: true } : {}),
         });
         closeModal();
         await startRazorpayCheckout(checkout, "/gymflow/join/verify/");
@@ -240,7 +272,11 @@
   }
   function myGymsPage() {
     if (needLogin()) return;
-    app.innerHTML = `<section class="section"><h2>My gyms</h2><p class="sub">Every gym you have joined and its membership status.</p><div id="gfMine"></div></section>`;
+    app.innerHTML = `<section class="section"><h2>My gyms</h2><p class="sub">Every gym you have joined and its membership status.</p>
+      <p id="gfReferral" class="fitness-muted">Your referral code is loading…</p><div id="gfMine"></div></section>`;
+    getAuth("/gymflow/my-referral-code")
+      .then((data) => { $("#gfReferral").textContent = `Share your referral code: ${data.referral_code}`; })
+      .catch((error) => { $("#gfReferral").textContent = error.message; });
     renderMine($("#gfMine"));
   }
   window.gfMember = (box) => { if (box) renderMine(box); };
@@ -308,7 +344,11 @@
     const body = $("#gfPMBody");
     body.innerHTML = skeletons(1);
     try {
-      const [plans, mem] = await Promise.all([api(`/gymflow/gyms/${gymId}/plans`), getAuth(`/gymflow/owner/gyms/${gymId}/members`)]);
+      const [plans, mem, referral] = await Promise.all([
+        api(`/gymflow/gyms/${gymId}/plans`),
+        getAuth(`/gymflow/owner/gyms/${gymId}/members`),
+        getAuth(`/gymflow/owner/gyms/${gymId}/referral-program`),
+      ]);
       body.innerHTML = `
         <div class="dx-stats">
           <div class="dx-stat"><span>Active members</span><b>${esc(mem.active)}</b></div>
@@ -327,6 +367,25 @@
           <div class="card"><h3>Members</h3>
             ${mem.members.length ? `<div class="gf-table">${mem.members.map((m) => `<div><span><b>${esc(m.member_name)}</b><br><small>${esc(m.member_email)}</small></span>
               <span>${esc(m.plan_name)}<br><small>until ${when(m.ends_at)}</small></span>${chip(m.status, m.status === "active")}</div>`).join("")}</div>` : `<p>No members yet. They appear here when someone joins.</p>`}</div>
+          <div class="card"><h3>Referral program</h3>
+            <form id="gfReferralProgram" class="gf-form">
+              <label><input name="is_active" type="checkbox" style="width:auto" ${referral.is_active ? "checked" : ""}> Enable referrals</label>
+              <label>Invitee discount
+                <select name="discount_type">
+                  <option value="" ${!referral.invitee_discount_type ? "selected" : ""}>No discount</option>
+                  <option value="percentage" ${referral.invitee_discount_type === "percentage" ? "selected" : ""}>Percentage</option>
+                  <option value="fixed" ${referral.invitee_discount_type === "fixed" ? "selected" : ""}>Fixed amount</option>
+                </select>
+              </label>
+              <input name="percentage" type="number" min="0.01" max="100" step="0.01" placeholder="Discount percent"
+                value="${referral.invitee_discount_type === "percentage" ? esc(referral.invitee_discount_value / 100) : ""}">
+              <input name="fixed" type="number" min="0.01" step="0.01" placeholder="Fixed discount (₹)"
+                value="${referral.invitee_discount_type === "fixed" ? esc(referral.invitee_discount_value / 100) : ""}">
+              <input name="credit" type="number" min="0" step="0.01" placeholder="Referrer credit (₹)"
+                value="${esc(referral.referrer_credit_paise / 100)}">
+              <button class="btn small" type="submit">Save referral rules</button>
+              <p class="fitness-muted">Only one benefit can be applied per checkout. Referrer credit is earned after the invitee’s first captured membership payment.</p>
+            </form></div>
         </div>`;
       body.querySelectorAll("[data-rmplan]").forEach((b) => (b.onclick = () => confirm("Remove this plan?") && run(() => del(`/gymflow/owner/plans/${b.dataset.rmplan}`), () => loadPM(gymId))));
       $("#gfAddPlan").onsubmit = (e) => {
@@ -334,6 +393,20 @@
         const f = e.target.elements;
         run(() => post("/gymflow/owner/plans", { gym_id: gymId, name: f.name.value.trim(), price_monthly: +f.price.value, duration_days: +f.days.value,
           features: f.features.value.split(",").map((x) => x.trim()).filter(Boolean) }), () => { toast("Plan added"); loadPM(gymId); });
+      };
+      $("#gfReferralProgram").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target.elements, type = f.discount_type.value;
+        const body = {
+          is_active: f.is_active.checked,
+          invitee_discount_type: type || null,
+          ...(type === "percentage" ? { percentage_basis_points: Math.round(Number(f.percentage.value) * 100) } : {}),
+          ...(type === "fixed" ? { amount_paise: Math.round(Number(f.fixed.value) * 100) } : {}),
+          referrer_credit_paise: Math.round(Number(f.credit.value || 0) * 100),
+        };
+        run(() => put(`/gymflow/owner/gyms/${gymId}/referral-program`, body), () => {
+          toast("Referral rules saved"); loadPM(gymId);
+        });
       };
     } catch (e) { body.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
