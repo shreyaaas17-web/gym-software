@@ -33,7 +33,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 8 | Gym-owner operations, staff access, and payout controls | [x] |
 | 9 | Admin controls, auditability, and support workflows | [x] |
 | 10 | Security, privacy, accessibility, and performance hardening | [x] |
-| 11 | Deployment, monitoring, backups, and release readiness | [ ] |
+| 11 | Deployment, monitoring, backups, and release readiness | [~] |
 
 ## Phase 0 notes
 
@@ -177,3 +177,10 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 
 - Rate-limit key exhaustion now blocks new keys rather than clearing active counters; a regression test covers the bounded behavior. The app has a keyboard-visible skip link to main content.
 - Verification: Ruff passes; pytest passes (152 tests); the Mypy baseline passes with 696 diagnostics across 145 files; Alembic reports one head (`e20a7f4b6c91`). CI run #48 passed lint, migration/tests, legacy upgrade, and typecheck.
+
+## Phase 11 progress
+
+- In progress: added a non-root Python 3.13 image, local Compose services for PostgreSQL, one-shot migration, API and both background workers, plus API and worker health checks.
+- Added `/api/v1/health/live` and `/api/v1/health/ready`; kept the existing health response compatible. `.env.example` documents local Compose DB variables and optional Brevo settings; `.dockerignore` excludes `.env`.
+- `DEPLOY.md` recommends Azure Container Apps with PostgreSQL Flexible Server and documents worker operation, release/migration order, probes, backups and isolated restore. No deployment or production data access was performed.
+- Local verification: Ruff passes; pytest passes (155 tests); the Mypy baseline passes with 696 diagnostics across 146 files; Alembic reports one head (`e20a7f4b6c91`); Compose YAML parses with the expected services and health checks. Docker CLI is unavailable, so no image build or container startup was performed. CI is pending.
