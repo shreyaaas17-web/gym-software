@@ -31,8 +31,13 @@ def main() -> None:
 
     logging.basicConfig(level=logging.INFO)
     while True:
-        result = run_once(args.limit)
-        logger.info("Offer reservation reconciliation: %s", result)
+        try:
+            result = run_once(args.limit)
+            logger.info("Offer reservation reconciliation: %s", result)
+        except Exception:
+            if args.once:
+                raise
+            logger.exception("Offer reservation pass failed; retrying")
         if args.once:
             break
         time.sleep(args.interval)

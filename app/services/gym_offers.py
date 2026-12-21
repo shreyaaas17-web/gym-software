@@ -251,9 +251,15 @@ def reconcile_due_redemptions(
     )
     counts = {"checked": 0, "released": 0, "retained": 0, "busy": 0}
     for (redemption_id,) in rows:
-        result = reconcile_expired_redemption(
-            db, redemption_id, razorpay_service=razorpay_service
-        )
+        try:
+            result = reconcile_expired_redemption(
+                db, redemption_id, razorpay_service=razorpay_service
+            )
+        except Exception:
+            # One bad reservation must not stop the others; its lock lease allows a retry.
+            db.rollback()
+            logger.exception("Offer reservation %s reconciliation failed", redemption_id)
+            result = "error"
         counts["checked"] += 1
         if result == "released":
             counts["released"] += 1

@@ -38,12 +38,15 @@ def finalize_offer_payment(db: Session, payment: Payment) -> None:
         .first()
     )
     if redemption and redemption.payment_id == payment.payment_id:
-        if redemption.status == "reserved":
-            redemption.status = "redeemed"
-            redemption.reconcile_lock_id = None
-            redemption.reconcile_locked_at = None
-            redemption.next_reconcile_at = None
         if redemption.status == "redeemed":
+            return
+        # A capture after release still consumes the claim, but is flagged for review.
+        was_released = redemption.status == "released"
+        redemption.status = "redeemed"
+        redemption.reconcile_lock_id = None
+        redemption.reconcile_locked_at = None
+        redemption.next_reconcile_at = None
+        if not was_released:
             return
 
     metadata["late_offer_capture_review"] = True

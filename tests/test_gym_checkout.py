@@ -302,6 +302,23 @@ class GymCheckoutTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(self.db.query(GymOfferRedemption).count(), 1)
 
+    def test_offer_code_works_after_abandoned_full_price_checkout(self):
+        self.complete_onboarding()
+        self.create_offer()
+        full_price = self.join()
+        self.assertEqual(full_price.status_code, 200, full_price.text)
+        with patch(
+            f"{SERVICE}.create_order",
+            return_value={"id": "order_gym_2", "amount": 135000, "currency": "INR"},
+        ):
+            discounted = self.client.post(
+                "/api/v1/gymflow/join",
+                json={"plan_id": "p1", "offer_code": "SAVE10"},
+            )
+        self.assertEqual(discounted.status_code, 200, discounted.text)
+        self.assertEqual(discounted.json()["amount"], 135000)
+        self.assertNotEqual(discounted.json()["reference"], full_price.json()["reference"])
+
     def test_fixed_offer_cannot_reduce_price_below_one_rupee(self):
         self.complete_onboarding()
         self.create_offer(code="BIGSAVE", discount_type="fixed", value=200000)

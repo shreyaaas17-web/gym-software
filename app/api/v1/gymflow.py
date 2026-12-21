@@ -390,23 +390,6 @@ def join_gym(body: JoinIn, db: Session = Depends(get_db), user: User = Depends(g
     )
     if payment:
         return _gym_checkout_out(payment)
-    if offer:
-        another_pending = next(
-            (
-                item
-                for item in pending
-                if is_gym_payment(item)
-                and _payment_metadata(item).get("plan_id") == plan_id
-                and not _payment_metadata(item).get("offer_id")
-            ),
-            None,
-        )
-        if another_pending:
-            raise HTTPException(
-                status_code=409,
-                detail="Another membership checkout is already pending for this plan.",
-            )
-
     payment = Payment(
         payment_id=str(uuid4()),
         user_id=user.user_id,
