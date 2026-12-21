@@ -170,7 +170,7 @@
   }
 
   /* ================= ADMIN ================= */
-  const tabs = { approvals: (el) => window.gfAdminApprovals(el), memberships: (el) => window.gfAdminMemberships(el), verifications: adminVerifications, gyms: adminGyms, users: adminUsers };
+  const tabs = { approvals: (el) => window.gfAdminApprovals(el), memberships: (el) => window.gfAdminMemberships(el), reports: (el) => window.gfAdminCampaignReports(el), verifications: adminVerifications, gyms: adminGyms, users: adminUsers };
   async function admin() {
     app.innerHTML = `<section class="section"><h2>Admin dashboard</h2><p class="sub">Approve new gyms, watch memberships, manage users.</p><div id="aStats"></div>
       <div class="toggle" id="aTabs">${Object.keys(tabs).map((t, i) => `<button data-t="${t}" class="${i ? "" : "on"}">${t}</button>`).join("")}</div><div id="aBody"></div></section>`;

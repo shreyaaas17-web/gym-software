@@ -349,6 +349,7 @@
         getAuth(`/gymflow/owner/gyms/${gymId}/members`),
         getAuth(`/gymflow/owner/gyms/${gymId}/referral-program`),
       ]);
+      const report = await getAuth(`/gymflow/owner/gyms/${gymId}/campaign-report`);
       body.innerHTML = `
         <div class="dx-stats">
           <div class="dx-stat"><span>Active members</span><b>${esc(mem.active)}</b></div>
@@ -386,6 +387,14 @@
               <button class="btn small" type="submit">Save referral rules</button>
               <p class="fitness-muted">Only one benefit can be applied per checkout. Referrer credit is earned after the invitee’s first captured membership payment.</p>
             </form></div>
+          <div class="card"><h3>Campaign performance</h3>
+            <p>Referrals: <b>${esc(report.referrals.qualified_referrals)}</b> qualified of ${esc(report.referrals.attributions)} attributed</p>
+            <p>Referral discounts: <b>${money(report.referrals.invitee_discount_paise / 100)}</b> · refunds: <b>${money(report.referrals.refunds_paise / 100)}</b></p>
+            ${report.campaigns.length ? `<div class="gf-table">${report.campaigns.map((c) => `<div>
+              <span><b>${esc(c.campaign_name)}</b><br><small>${esc(c.offers)} offers · ${esc(c.redeemed_offers)} redeemed</small></span>
+              <span>${esc(c.captured_payments)} captured<br><small>Net ${money(c.net_collected_paise / 100)}</small></span>
+              </div>`).join("")}</div>` : `<p>No campaign results yet.</p>`}
+          </div>
         </div>`;
       body.querySelectorAll("[data-rmplan]").forEach((b) => (b.onclick = () => confirm("Remove this plan?") && run(() => del(`/gymflow/owner/plans/${b.dataset.rmplan}`), () => loadPM(gymId))));
       $("#gfAddPlan").onsubmit = (e) => {
@@ -464,6 +473,24 @@
         <span>${money(m.amount_paid)}<br><small>${when(m.created_at)}</small></span>${chip(m.status, m.status === "active")}</div>`).join("")}</div></div>`
         : `<div class="empty">No memberships yet.</div>`;
     } catch (e) { el.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  };
+
+  window.gfAdminCampaignReports = async (el) => {
+    try {
+      const report = await getAuth("/gymflow/admin/campaign-reports");
+      el.innerHTML = `<div class="dx-stats">
+        <div class="dx-stat"><span>Referrals attributed</span><b>${esc(report.referrals.attributions)}</b></div>
+        <div class="dx-stat"><span>Qualified referrals</span><b>${esc(report.referrals.qualified_referrals)}</b></div>
+        <div class="dx-stat"><span>Credit balance (paise)</span><b>${esc(report.referrals.credit_balance_paise)}</b></div>
+        <div class="dx-stat"><span>Referral refunds</span><b>${money(report.referrals.refunds_paise / 100)}</b></div></div>
+        ${report.campaigns.length ? `<div class="card"><div class="gf-table wide">${report.campaigns.map((c) => `<div>
+          <span><b>${esc(c.gym_name || "Gym")}</b><br><small>${esc(c.campaign_name)}</small></span>
+          <span>${esc(c.offers)} offers · ${esc(c.redeemed_offers)} redeemed</span>
+          <span>${esc(c.captured_payments)} captured<br><small>Net ${money(c.net_collected_paise / 100)}</small></span>
+          </div>`).join("")}</div></div>` : `<div class="empty">No campaign results yet.</div>`}`;
+    } catch (error) {
+      el.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+    }
   };
 
   /* ---------------- routes ---------------- */

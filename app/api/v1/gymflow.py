@@ -51,6 +51,7 @@ from app.services.gym_referrals import (
     finalize_referral_payment,
     reconcile_expired_credit_reservation,
 )
+from app.services.gym_campaign_reports import build_campaign_report
 from app.services.member_onboarding import member_onboarding_status
 from app.services.razorpay_service import RazorpayService
 
@@ -969,6 +970,25 @@ def owner_update_referral_program(
     db.commit()
     db.refresh(program)
     return _referral_program_out(program, gym_id)
+
+
+@router.get("/owner/gyms/{gym_id}/campaign-report")
+def owner_campaign_report(
+    gym_id: str,
+    db: Session = Depends(get_db),
+    owner: User = Depends(owner_required),
+):
+    _owned_gym(db, gym_id, owner)
+    return build_campaign_report(db, [gym_id])
+
+
+@router.get("/admin/campaign-reports")
+def admin_campaign_reports(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(admin_required),
+):
+    gym_ids = [gym_id for (gym_id,) in db.query(Gym.gym_id).all()]
+    return build_campaign_report(db, gym_ids)
 
 
 def _campaign_out(campaign: GymCampaign) -> dict:

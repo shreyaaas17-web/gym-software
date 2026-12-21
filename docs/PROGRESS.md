@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[########----------------]  4 of 12 phases done (33%)
+[##########--------------]  5 of 12 phases done (42%)
 ```
 
-- **Done (4):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications
-- **Next:** Phase 4 Offers, referral attribution, and campaign reporting
-- **Pending (8):** Phases 4 to 11, done one by one in order
+- **Done (5):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting
+- **Next:** Phase 5 Events, registrations, ticket inventory, and check-in
+- **Pending (7):** Phases 5 to 11, done one by one in order
 
 ### Phase 3 checklist
 
@@ -26,7 +26,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 1 | Gym and member profiles, onboarding, verification, and approval workflows | [x] |
 | 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [x] |
 | 3 | Notifications, delivery outbox, preferences, and retry handling | [x] |
-| 4 | Offers, referral attribution, and campaign reporting | [~] |
+| 4 | Offers, referral attribution, and campaign reporting | [x] |
 | 5 | Events, registrations, ticket inventory, and check-in | [ ] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [ ] |
 | 7 | Fitness plans, workout history, and member-facing experiences | [ ] |
@@ -121,7 +121,7 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 
 ## Phase 4 progress
 
-- Part 1 (owner-funded offers) is implemented. Part 2 (referrals, credit, and refunds) is implemented on `feature/phase4-offers`; Part 3 (aggregate campaign reporting) is in progress.
+- Parts 1-3 (owner-funded offers, referrals/credit/refunds, and aggregate campaign reporting) are implemented on `feature/phase4-offers`. Part 2 CI run #34 passed; Part 3's push CI is pending.
 - V1 offers are gym-owner-funded and limited to the owner's gyms. Platform-funded discounts remain deferred until payouts are defined. Discounts are percentage or fixed amounts calculated in integer paise, and at least 100 paise must remain payable.
 - Checkout reservations expire locally after 30 minutes, matching the Razorpay Checkout timeout. Do not send `expire_by`; Razorpay orders are not provider-expiring.
 - Before releasing an expired reservation, check the Razorpay order and its payments. Fulfil any captured payment; keep the reservation if a payment is authorized or the provider check fails; otherwise release it.
@@ -130,6 +130,8 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 - Part 2 money rules: referrals are gym-scoped and owner-funded; self-referrals are rejected; invitee referral discounts apply only before the member's first captured membership payment at that gym; and only one benefit can be applied per checkout. A referrer earns the configured credit after that first captured payment. Credit is reserved for 30 minutes and reconciled with Razorpay before release. If a valid payment is captured after credit was released and reused, the saved quote is honored and the resulting credit balance may go negative, as approved.
 - Part 2 refunds are accepted only from Razorpay webhooks with a valid signature and are deduplicated by provider refund ID. Partial refunds are recorded cumulatively. Unspent earned referral credit is reversed proportionally; any already-spent amount is not made negative and is recorded for owner review. Credit spent on a refunded membership is restored proportionally to the verified refund, capped at the original spent amount.
 - Part 2 adds an additive migration for referral identities, per-gym rules and attribution, a paise-based credit ledger/reservations, and Razorpay refund records. Member code/credit endpoints and owner rule controls are available in the gym flow. Local verification: migration preserves existing payment and membership rows; Ruff, the full pytest suite, the Mypy baseline, and the single-head check pass.
+- Part 3 adds owner-scoped and platform-admin aggregate campaign/referral reports. Reports expose aggregate counts and paise totals only; gym owners do not receive invitee or referrer names, email addresses, user IDs, or referral codes.
+- Part 3 report tests verify owner scope, admin aggregation, refund/net totals, and absence of invitee/referrer identifiers from owner output. Local verification: full pytest suite passes (101 tests), Ruff passes, the Mypy baseline remains at 697 diagnostics, `python -m alembic heads` reports one head (`5a7d2c9e8f41`), and both changed JavaScript files pass `node --check`.
 - Part 1 implementation: gym owners can create and deactivate campaigns/offers through owner-scoped API routes; members can enter a code at Join. Discounts use integer paise, are capped so at least ₹1 remains payable, and are stored with the payment quote and one-per-member redemption.
 - Offer orders are created server-side. Local reservations expire after 30 minutes; Razorpay `expire_by` is not sent. `python -m app.workers.offer_reservations` reconciles expired reservations continuously; `--once` runs one pass. Before release it checks the provider order and payment list, fulfills captures, retains authorized/provider-error cases for retry, and releases only when no capture or authorization exists. The same reconciliation runs opportunistically on the next checkout for that member/plan.
 - A verified late capture still activates the membership and one invoice at the stored quoted amount; a reconciliation event is created for owner/admin review. The Razorpay Checkout timeout is 30 minutes.
