@@ -77,7 +77,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Worker usage, production: run `python -m app.workers.notification_outbox` as a separate supervised process/container with the API's application environment and database configuration. PostgreSQL row locking allows multiple worker instances.
 - Verified Step 2: `python -m ruff check .` passes; `python -m pytest -q` passes (54 tests); `python -m alembic heads` reports one head (`e7b6c4a9d2f1`).
 - Verified Step 3: `python -m ruff check .` passes; `python -m pytest -q` passes (63 tests).
-- Verified Step 4: `python -m alembic heads` reports one head; `python -m ruff check .` passes; `python -m pytest -q` passes (73 tests). CI remains pending; Phase 3 is not complete.
+- Verified Step 4: `python -m alembic heads` reports one head; `python -m ruff check .` passes; `python -m pytest -q` passes (73 tests). CI run 26 succeeded overall: lint and both migration/test jobs passed; the non-blocking Mypy job failed on the recorded type debt. Phase 3 remains in progress.
 
 ## Phase 2 close-out (2026-12-21)
 
