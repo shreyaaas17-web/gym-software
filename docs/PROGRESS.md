@@ -1,5 +1,23 @@
 # IMPULSO production roadmap
 
+## Where we are (2026-12-21)
+
+```
+[######------------------]  3 of 12 phases done (25%)
+```
+
+- **Done (3):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments
+- **Next:** Phase 3 Notifications (not started)
+- **Pending (9):** Phases 3 to 11, done one by one in order
+
+### Phase 3 checklist
+
+- [ ] Fix push notifications (`send_multicast` was removed in firebase-admin 7)
+- [ ] Delivery outbox
+- [ ] Retry handling
+- [ ] User notification preferences
+- [ ] Tests pass and CI is green
+
 Status: [x] complete, [~] in progress, [ ] not started
 
 | Phase | Scope | Status |
