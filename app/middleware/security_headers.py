@@ -22,7 +22,8 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(self), geolocation=(self), microphone=()",
-    "Cross-Origin-Opener-Policy": "same-origin",
+    # Razorpay opens bank pages in a popup, so the page must keep a handle to it.
+    "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
     "Content-Security-Policy": CSP_POLICY,
 }
 HSTS_VALUE = "max-age=31536000; includeSubDomains"
