@@ -43,7 +43,7 @@ from app.crud.announcements import (
 )
 
 from app.services.checkin_service import perform_checkin
-from app.services.paystack_service import PaystackService
+from app.services.paystack_service import PaystackService, ensure_paystack_payouts_enabled
 from app.services.audit_log_service import write_audit_log
 from app.models.verifications import VerificationApplication
 from app.core.time import utc_now
@@ -798,6 +798,7 @@ def upsert_receive_payments(
     db: Session = Depends(get_db),
     _user=Depends(require_gym_owner),
 ):
+    ensure_paystack_payouts_enabled()
     gym = get_gym_by_id(db, gym_id)
     if not gym:
         raise HTTPException(status_code=404, detail="Gym not found")
@@ -879,6 +880,7 @@ def delete_receive_payments(
     db: Session = Depends(get_db),
     _user=Depends(require_gym_owner),
 ):
+    ensure_paystack_payouts_enabled()
     gym = get_gym_by_id(db, gym_id)
     if not gym:
         raise HTTPException(status_code=404, detail="Gym not found")

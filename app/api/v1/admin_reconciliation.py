@@ -15,7 +15,7 @@ from app.schemas.reconciliation import (
     ReconciliationEventVerifyResponse,
 )
 from app.services.audit_log_service import write_audit_log
-from app.services.paystack_service import PaystackService
+from app.services.paystack_service import PaystackService, ensure_paystack_payouts_enabled
 from app.core.time import utc_now
 
 
@@ -177,6 +177,7 @@ def verify_reconciliation_with_provider(
 
     # Verification is read-only: fetch provider state and store it into payload.verifications[].
     if provider_event.startswith("transfer.") or provider_event.startswith("payout."):
+        ensure_paystack_payouts_enabled()
         verification = paystack_service.verify_transfer(reference)
     elif provider_event.startswith("refund."):
         # Paystack refund fetch uses the original transaction reference.

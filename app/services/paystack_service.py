@@ -10,6 +10,14 @@ from typing import Any, Optional
 PAYSTACK_BASE_URL = "https://api.paystack.co"
 
 
+def ensure_paystack_payouts_enabled() -> None:
+    if not settings.PAYSTACK_PAYOUTS_ENABLED:
+        raise HTTPException(
+            status_code=503,
+            detail="Paystack payouts are disabled. Owner payouts via Razorpay Route or RazorpayX are pending.",
+        )
+
+
 class PaystackService:
     def __init__(self):
         self.secret_key = settings.PAYSTACK_SECRET_KEY
@@ -153,6 +161,7 @@ class PaystackService:
         - name
         - account_number + bank_code for most types (mobile_money uses telco as bank_code)
         """
+        ensure_paystack_payouts_enabled()
         self._require_allowed_credentials()
         payload: dict[str, Any] = {
             "type": recipient_type,
@@ -191,6 +200,7 @@ class PaystackService:
         Delete (deactivate) a Paystack transfer recipient.
         Paystack semantics: sets the recipient inactive.
         """
+        ensure_paystack_payouts_enabled()
         self._require_allowed_credentials()
         response = requests.delete(
             f"{PAYSTACK_BASE_URL}/transferrecipient/{id_or_code}",
@@ -230,6 +240,7 @@ class PaystackService:
 
         Note: This is different from transaction verification (payments).
         """
+        ensure_paystack_payouts_enabled()
         self._require_allowed_credentials()
         response = requests.get(
             f"{PAYSTACK_BASE_URL}/transfer/verify/{reference}",
@@ -257,6 +268,7 @@ class PaystackService:
     # CREATE TRANSFER (FOR GYM PAYOUTS)
     # -------------------------------------------------
     def create_transfer(self, amount: Decimal, recipient_code: str, reference: str):
+        ensure_paystack_payouts_enabled()
         self._require_allowed_credentials()
         payload = {
             "source": "balance",

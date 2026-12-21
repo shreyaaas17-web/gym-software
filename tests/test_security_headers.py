@@ -12,4 +12,6 @@ def test_security_headers_present_on_api_response():
     csp = response.headers["Content-Security-Policy"]
     assert "frame-ancestors 'none'" in csp
     assert "object-src 'none'" in csp
+    assert "https://checkout.razorpay.com" in csp
+    assert "https://api.razorpay.com" in csp
     assert "Content-Security-Policy-Report-Only" not in response.headers

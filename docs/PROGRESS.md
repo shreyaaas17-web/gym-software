@@ -38,9 +38,12 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Existing: subscription tiers, active/pending subscription state, payment ledger, and signed-webhook/admin reconciliation flows.
 - Added: checkout and server-side verification require completed member onboarding. A member must complete onboarding before buying a membership.
 - Added: immutable invoice records are issued with successful server-verified payments or signed payment webhooks; members can view only their own invoices.
-- Payment safety: `PAYSTACK_TEST_MODE_ONLY=true` by default. Provider calls are blocked unless both configured keys use Paystack test prefixes; automated payment tests use dummy keys and mocked provider responses. No live payment keys or provider calls were used.
+- Member subscription checkout now uses Razorpay test credentials in INR. Orders are created server-side; the server verifies the checkout signature and fetches the payment to validate captured status, amount, and currency before activating a subscription or issuing an invoice. Razorpay webhooks use their separate signing secret and repeated events do not create duplicate payments or invoices.
+- Paystack payout code and records are retained, but `PAYSTACK_PAYOUTS_ENABLED=false` by default. Payout initiation/approval/processing, owner destination changes, transfer webhooks, and transfer-provider verification refuse clearly while disabled; historical payout reads and legacy Paystack payment records remain available. Safe local disable/cancel actions remain available. No payout is marked paid by the Razorpay member-payment flow.
+- Pending: owner payouts via Razorpay Route or RazorpayX.
+- Payment tests use dummy credentials and mocked provider responses. No live payment keys or provider calls were used.
 - Not done: member self-service subscription cancellation/renewal and automated recurring charges remain future work.
-- Verified: `python -m alembic heads` reports one head (`4c74b9a2c6e1`); `python -m ruff check .` passes; `python -m pytest -q` passes (33 tests).
+- Verified: `python -m alembic heads` reports one head (`4c74b9a2c6e1`); `python -m ruff check .` passes; `python -m pytest -q` passes (41 tests).
 
 ## Planned schema evolution
 

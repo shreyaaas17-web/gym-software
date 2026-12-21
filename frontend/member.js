@@ -3,6 +3,43 @@ const needLogin = () => { if (store.access) return false; location.hash = "#/log
 const when = (d) => (d ? new Date(d).toLocaleDateString() : "—");
 const getAuth = (p) => api(p, { auth: true });
 const post = (p, body) => api(p, { method: "POST", auth: true, body });
+function loadRazorpayCheckout() {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Razorpay Checkout could not be loaded."));
+    document.head.appendChild(script);
+  });
+}
+async function startRazorpayCheckout(checkout) {
+  await loadRazorpayCheckout();
+  const instance = new window.Razorpay({
+    key: checkout.key_id,
+    amount: checkout.amount,
+    currency: checkout.currency,
+    name: "IMPULSO",
+    description: "Membership subscription",
+    order_id: checkout.order_id,
+    handler: async (response) => {
+      try {
+        const result = await post(`/payments/verify/${encodeURIComponent(checkout.reference)}`, response);
+        if (result.status === "succeeded") {
+          toast("Payment confirmed by the server 💪");
+          location.hash = "#/dashboard";
+          dashboard();
+        } else {
+          toast("Payment is not confirmed yet. Check again shortly.", true);
+        }
+      } catch (error) {
+        toast(error.message, true);
+      }
+    },
+    modal: { ondismiss: () => toast("Checkout closed. You can resume payment from your dashboard.") },
+  });
+  instance.open();
+}
 const onboardingLabels = {
   phone: "Your phone number",
   emergency_contact_name: "Emergency contact name",
@@ -23,7 +60,8 @@ document.addEventListener("click", async (e) => {
       return;
     }
     const r = await post(`/payments/initialize?tier_id=${encodeURIComponent(a.dataset.tier)}`);
-    if (r.authorization_url) { window.open(r.authorization_url, "_blank", "noopener"); toast("Finish paying in the new tab, then tap Verify payment here."); }
+    if (r.provider === "razorpay") await startRazorpayCheckout(r);
+    else if (r.authorization_url) { window.open(r.authorization_url, "_blank", "noopener"); toast("Finish paying in the new tab, then tap Verify payment here."); }
     else toast(r.status === "already_active" ? "You already have this plan." : r.note || "Payment started.");
     location.hash = "#/dashboard";
   } catch (er) { toast(er.message, true); }
@@ -93,8 +131,9 @@ routes["/dashboard"] = async function () {
         ${sub.status === "active" ? `<div>Ends <b>${when(sub.current_period_end)}</b></div><div>Days left <b>${esc(sub.days_left)}</b></div>` : ""}
       </div>
       ${sub.status === "pending" ? `<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        ${sub.provider === "razorpay" && sub.tier_id ? `<button class="btn small" id="resumePay" data-tier="${esc(sub.tier_id)}">Complete payment</button>` : ""}
         ${sub.pending_payment_url ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(sub.pending_payment_url)}">Complete payment</a>` : ""}
-        ${pending ? `<button class="btn ghost small" id="verifyPay" data-ref="${esc(pending.payment_id)}">Verify payment</button>` : ""}</div>` : ""}`;
+        ${pending && pending.provider === "paystack" ? `<button class="btn ghost small" id="verifyPay" data-ref="${esc(pending.payment_id)}">Verify payment</button>` : ""}</div>` : ""}`;
 
   box.innerHTML = `
     <div class="dx-stats">
@@ -103,6 +142,7 @@ routes["/dashboard"] = async function () {
       <div class="dx-stat"><span>Current streak</span><b>${esc(sum?.streak_days ?? 0)} days</b></div>
       <div class="dx-stat"><span>Favourite gyms</span><b>${esc(sum?.favorites ?? 0)}</b></div>
     </div>
+    <div class="card"><h3 class="dx-title">Membership</h3>${subHtml}</div>
     ${profileCard}
     ${invoiceCard}
     ${aiCard}
@@ -130,6 +170,20 @@ routes["/dashboard"] = async function () {
       dashboard();
     }
     catch (er) { toast(er.message, true); vb.disabled = false; }
+  };
+  const resume = $("#resumePay");
+  if (resume) resume.onclick = async () => {
+    resume.disabled = true;
+    try {
+      const checkout = await post(`/payments/initialize?tier_id=${encodeURIComponent(resume.dataset.tier)}`);
+      if (checkout.provider === "razorpay") await startRazorpayCheckout(checkout);
+      else if (checkout.status === "already_active") toast("You already have this plan.");
+      else toast(checkout.note || "Payment could not be resumed.", true);
+    } catch (error) {
+      toast(error.message, true);
+    } finally {
+      resume.disabled = false;
+    }
   };
 };
 

@@ -8,12 +8,13 @@ from app.core.config import settings
 CSP_POLICY = (
     "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
     "form-action 'self'; script-src 'self' https://unpkg.com https://ajax.googleapis.com "
-    "https://cdn.jsdelivr.net; "
+    "https://cdn.jsdelivr.net https://checkout.razorpay.com; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com "
     "https://use.fontawesome.com https://cdn.jsdelivr.net https://unpkg.com; "
     "font-src 'self' data: https://fonts.gstatic.com https://use.fontawesome.com "
     "https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; "
-    "connect-src 'self' https: wss:; frame-src 'self' https:"
+    "connect-src 'self' https: wss: https://api.razorpay.com; "
+    "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com"
 )
 
 SECURITY_HEADERS = {

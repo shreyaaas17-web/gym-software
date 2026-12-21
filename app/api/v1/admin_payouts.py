@@ -23,7 +23,7 @@ from app.schemas.payouts import (
     PayoutProcessRequest,
     PayoutRetryRequest,
 )
-from app.services.paystack_service import PaystackService
+from app.services.paystack_service import PaystackService, ensure_paystack_payouts_enabled
 from app.services.audit_log_service import sanitize_metadata, write_audit_log
 from app.core.time import utc_now
 
@@ -150,6 +150,7 @@ def enable_receive_payments(
     db: Session = Depends(get_db),
     admin: User = Depends(admin_required),
 ):
+    ensure_paystack_payouts_enabled()
     gym = (
         db.query(Gym)
         .filter(Gym.gym_id == gym_id)
@@ -198,6 +199,7 @@ def verify_receive_payments(
     db: Session = Depends(get_db),
     _admin: User = Depends(admin_required),
 ):
+    ensure_paystack_payouts_enabled()
     gym = db.query(Gym).filter(Gym.gym_id == gym_id).first()
     if not gym:
         raise HTTPException(status_code=404, detail="Gym not found")
@@ -306,6 +308,7 @@ def create_payout(
     db: Session = Depends(get_db),
     admin: User = Depends(admin_required),
 ):
+    ensure_paystack_payouts_enabled()
     gym = db.query(Gym).filter(Gym.gym_id == payload.gym_id).first()
     if not gym:
         raise HTTPException(status_code=404, detail="Gym not found")
@@ -415,6 +418,7 @@ def approve_payout(
     db: Session = Depends(get_db),
     admin: User = Depends(admin_required),
 ):
+    ensure_paystack_payouts_enabled()
     payout = db.query(Payout).filter(Payout.payout_id == payout_id).first()
     if not payout:
         raise HTTPException(status_code=404, detail="Payout not found")
@@ -468,6 +472,7 @@ def process_payout(
     db: Session = Depends(get_db),
     admin: User = Depends(admin_required),
 ):
+    ensure_paystack_payouts_enabled()
     # Phase 1: lock + mark processing (commit before external call)
     payout = (
         db.query(Payout)
@@ -818,6 +823,7 @@ def retry_payout(
     db: Session = Depends(get_db),
     admin: User = Depends(admin_required),
 ):
+    ensure_paystack_payouts_enabled()
     payout = db.query(Payout).filter(Payout.payout_id == payout_id).first()
     if not payout:
         raise HTTPException(status_code=404, detail="Payout not found")
@@ -908,7 +914,7 @@ def get_payout_events(
 @router.post("/webhook")
 async def paystack_transfers_webhook(
     request: Request,
-    x_paystack_signature: str = Header(...),
+    x_paystack_signature: str = Header(""),
     db: Session = Depends(get_db),
 ):
     """
@@ -921,6 +927,7 @@ async def paystack_transfers_webhook(
 
     We locate the payout by `data.reference` (we set reference=payout_id when creating the transfer).
     """
+    ensure_paystack_payouts_enabled()
     raw_body = await request.body()
 
     if not paystack_service.verify_webhook_signature(raw_body, x_paystack_signature):
@@ -936,6 +943,7 @@ def handle_paystack_transfer_webhook(*, event: dict, db: Session, request: Reque
 
     Expects `event` to already be parsed JSON, and signature verification to be handled by the caller.
     """
+    ensure_paystack_payouts_enabled()
     event_name = event.get("event")
     data = event.get("data") or {}
 
@@ -1105,6 +1113,7 @@ def refresh_payout_status(
     Provider sync safety net: verifies transfer state by reference and updates payout status accordingly.
     Uses the payout_id as the transfer reference (same value used in create_transfer).
     """
+    ensure_paystack_payouts_enabled()
     payout = (
         db.query(Payout)
         .filter(Payout.payout_id == payout_id)

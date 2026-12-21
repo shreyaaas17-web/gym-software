@@ -38,6 +38,7 @@ def _subscription_payload(db: Session, user: User) -> dict:
     pay_out = [
         {
             "payment_id": p.payment_id,
+            "provider": p.provider,
             "amount": float(p.amount),
             "status": p.status,
             "created_at": p.created_at,
@@ -61,6 +62,7 @@ def _subscription_payload(db: Session, user: User) -> dict:
         "status": sub.status,
         "plan_name": sub.plan_name,
         "tier_id": sub.tier_id,
+        "provider": sub.provider,
         "price_monthly": float(tier.price_monthly) if tier else None,
         "features": (tier.features if tier else []) or [],
         "current_period_start": sub.current_period_start,

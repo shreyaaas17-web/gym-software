@@ -25,9 +25,15 @@ class Settings(BaseSettings):
     FACE_API_SECRET: str 
     FACE_API_KEY: str 
 
-    PAYSTACK_SECRET_KEY: str
-    PAYSTACK_PUBLIC_KEY: str
+    PAYSTACK_SECRET_KEY: str = ""
+    PAYSTACK_PUBLIC_KEY: str = ""
     PAYSTACK_TEST_MODE_ONLY: bool = True
+    PAYSTACK_PAYOUTS_ENABLED: bool = False
+
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: str = ""
+    RAZORPAY_WEBHOOK_SECRET: str = ""
+    RAZORPAY_TEST_MODE_ONLY: bool = True
 
     ALLOWED_CALLBACK_DOMAINS: list[str] = Field(default_factory=list)
     CORS_ORIGINS: list[str] = Field(default_factory=list)

@@ -11,17 +11,19 @@ from uuid import uuid4
 
 from app.core.database import get_db
 from app.models.users import User
-from app.services.paystack_service import PaystackService
 from app.models import Subscription, SubscriptionTier, Payment, Invoice, PaymentReconciliationEvent
 from app.models.member_profiles import MemberProfile
 from app.core.dependencies import get_current_user
 from app.core.security import validate_callback
 from app.services.audit_log_service import write_audit_log
+from app.services.paystack_service import PaystackService
+from app.services.razorpay_service import RazorpayService
 from app.core.time import utc_now
 from app.schemas.invoices import InvoiceOut
 from app.services.member_onboarding import member_onboarding_status
 
 router = APIRouter(tags=["Payments"])
+razorpay_service = RazorpayService()
 paystack_service = PaystackService()
 logger = logging.getLogger(__name__)
 
@@ -85,6 +87,53 @@ def _require_onboarded_member(db: Session, user: User) -> None:
         )
 
 
+def _razorpay_checkout_payload(order: dict, payment: Payment) -> dict:
+    return {
+        "provider": "razorpay",
+        "key_id": razorpay_service.key_id,
+        "order_id": order["id"],
+        "amount": int(order["amount"]),
+        "currency": "INR",
+        "reference": payment.payment_id,
+    }
+
+
+def _initialize_razorpay_order(
+    payment: Payment, subscription: Subscription, user: User, db: Session
+) -> dict:
+    stored_payment = (
+        db.query(Payment)
+        .filter(Payment.payment_id == payment.payment_id)
+        .with_for_update(nowait=False)
+        .first()
+    )
+    if not stored_payment:
+        raise HTTPException(status_code=404, detail="Payment not found.")
+    metadata = dict(stored_payment.payment_metadata or {})
+    order_id = metadata.get("razorpay_order_id")
+    if order_id:
+        order = {
+            "id": order_id,
+            "amount": int(Decimal(payment.amount) * 100),
+            "currency": "INR",
+        }
+    else:
+        order = razorpay_service.create_order(
+            amount=Decimal(payment.amount),
+            receipt=payment.payment_id,
+            notes={
+                "user_id": str(user.user_id),
+                "subscription_id": str(subscription.subscription_id),
+            },
+        )
+        metadata["razorpay_order_id"] = order["id"]
+        stored_payment.payment_metadata = metadata
+        db.add(stored_payment)
+        db.commit()
+        payment.payment_metadata = metadata
+    return _razorpay_checkout_payload(order, payment)
+
+
 # -------------------------------------------------
 # INITIALIZE SUBSCRIPTION PAYMENT (idempotent-ish)
 # -------------------------------------------------
@@ -142,74 +191,37 @@ def initialize_subscription_payment(
                     break
 
             if pending_payment:
-                # Always (re)initialize with provider using same reference.
-                try:
-                    pm = pending_payment.payment_metadata or {}
-                    metadata = {
-                        "user_id": current_user.user_id,
-                        "subscription_id": existing.subscription_id,
-                        "expected_amount": pm.get("expected_amount") or int(Decimal(pending_payment.amount) * 100),
-                        "currency": pm.get("currency", "GHS"),
-                    }
-                    paystack_data = paystack_service.initialize_transaction(
-                        email=current_user.email,
-                        amount=Decimal(pending_payment.amount),
-                        reference=pending_payment.payment_id,
-                        callback_url=callback_url,
-                        metadata=metadata,
-                        channels=["card", "mobile_money"],
-                    )
-                    # persist init payload
-                    pm = pending_payment.payment_metadata or {}
-                    pm["init"] = {
-                        "returned_at": utc_now().isoformat(),
-                        "authorization_url": paystack_data.get("authorization_url"),
-                        "raw": paystack_data,
-                    }
-                    pending_payment.payment_metadata = pm
-                    db.add(pending_payment)
-                    write_audit_log(
-                        db,
-                        category="money",
-                        action="payment.initialized",
-                        entity_type="payment",
-                        entity_id=pending_payment.payment_id,
-                        actor=current_user,
-                        request=request,
-                        success=True,
-                        amount=Decimal(pending_payment.amount),
-                        currency=pm.get("currency", "GHS"),
-                        provider=pending_payment.provider,
-                        provider_reference=pending_payment.payment_id,
-                        payer_user_id=current_user.user_id,
-                        metadata={
-                            "source": "initialize",
-                            "status": "pending_reinit",
-                            "subscription_id": existing.subscription_id,
-                            "tier_id": str(existing.tier_id) if existing.tier_id else None,
-                            "payee": "platform",
-                        },
-                    )
-                    db.commit()
-                    return {
-                        "status": "pending",
-                        "reference": pending_payment.payment_id,
-                        "authorization_url": paystack_data.get("authorization_url"),
-                    }
-                except HTTPException as he:
-                    logger.info("Re-init failed; ask user to call verify for reference %s", pending_payment.payment_id)
-                    return {
-                        "status": "pending",
-                        "reference": pending_payment.payment_id,
-                        "note": "provider init failed; please call verify endpoint"
-                    }
+                if pending_payment.provider == "razorpay":
+                    try:
+                        checkout = _initialize_razorpay_order(
+                            pending_payment, existing, current_user, db
+                        )
+                        return {"status": "pending", **checkout}
+                    except HTTPException as error:
+                        logger.info(
+                            "Razorpay order initialization failed for payment %s: %s",
+                            pending_payment.payment_id,
+                            error.detail,
+                        )
+                        raise HTTPException(
+                            status_code=502,
+                            detail="Payment provider initialization failed; "
+                            f"reference={pending_payment.payment_id}",
+                        ) from error
+
+                legacy_init = (pending_payment.payment_metadata or {}).get("init") or {}
+                return {
+                    "status": "pending",
+                    "reference": pending_payment.payment_id,
+                    "authorization_url": legacy_init.get("authorization_url"),
+                    "note": "Legacy Paystack payment retained for reconciliation.",
+                }
             # No pending payment (unexpected)
             raise HTTPException(status_code=500, detail="Pending subscription found but no pending payment")
 
     # No existing active/pending: create new pending subscription + payment
     try:
         member_id = current_user.user_id
-        member_email = current_user.email
         selected_tier_id = tier.tier_id
         tier_amount = Decimal(tier.price_monthly)
         tier_name = tier.tier_name
@@ -218,6 +230,7 @@ def initialize_subscription_payment(
             tier_id=selected_tier_id,
             plan_name=tier_name,
             status="pending",
+            provider="razorpay",
         )
         db.add(subscription)
         db.flush()
@@ -231,10 +244,10 @@ def initialize_subscription_payment(
             net_amount=Decimal("0.00"),
             status="pending",
             payment_type="subscription",
-            provider="paystack",
+            provider="razorpay",
             payment_metadata={
                 "expected_amount": expected,
-                "currency": "GHS",
+                "currency": "INR",
                 "created_at": utc_now().isoformat(),
                 "init": None
             },
@@ -246,37 +259,9 @@ def initialize_subscription_payment(
         # commit local rows to guarantee reconciliation record exists
         db.commit()
 
-        metadata = {
-            "user_id": member_id,
-            "subscription_id": subscription_id,
-            "expected_amount": expected,
-            "currency": "GHS",
-        }
-
         # Try provider initialize. If it fails, keep local pending rows but record init error.
         try:
-            paystack_data = paystack_service.initialize_transaction(
-                email=member_email,
-                amount=tier_amount,
-                reference=reference,
-                callback_url=callback_url,
-                metadata=metadata,
-                channels=["card", "mobile_money"],
-            )
-            # persist init response back to payment
-            try:
-                with db.begin():
-                    p = db.query(Payment).filter(Payment.payment_id == reference).with_for_update().first()
-                    pm = p.payment_metadata or {}
-                    pm["init"] = {
-                        "returned_at": utc_now().isoformat(),
-                        "authorization_url": paystack_data.get("authorization_url"),
-                        "raw": paystack_data,
-                    }
-                    p.payment_metadata = pm
-                    db.add(p)
-            except Exception:
-                logger.exception("Failed to persist init metadata for payment %s", reference)
+            checkout = _initialize_razorpay_order(payment, subscription, current_user, db)
 
             # Audit: record initialization for investigation (not a success charge yet)
             write_audit_log(
@@ -289,8 +274,8 @@ def initialize_subscription_payment(
                 request=request,
                 success=True,
                 amount=tier_amount,
-                currency="GHS",
-                provider="paystack",
+                currency="INR",
+                provider="razorpay",
                 provider_reference=reference,
                 payer_user_id=member_id,
                 metadata={
@@ -303,10 +288,7 @@ def initialize_subscription_payment(
             )
             db.commit()
 
-            return {
-                "authorization_url": paystack_data["authorization_url"],
-                "reference": reference,
-            }
+            return checkout
 
         except HTTPException as he:
             # provider initialization failure - keep pending rows but record the failure so support can reconcile
@@ -341,6 +323,11 @@ def initialize_subscription_payment(
         # pending
         pending_payment = next((p for p in (existing.payments or []) if p.status == "pending"), None)
         if pending_payment:
+            if pending_payment.provider == "razorpay":
+                checkout = _initialize_razorpay_order(
+                    pending_payment, existing, current_user, db
+                )
+                return {"status": "pending", **checkout}
             pm = pending_payment.payment_metadata or {}
             init_info = pm.get("init") or {}
             return {
@@ -369,7 +356,7 @@ def initialize_subscription_payment(
 # VERIFY PAYMENT (MANUAL / POLLING)
 # -------------------------------------------------
 @router.post("/verify/{reference}")
-def verify_payment(
+async def verify_payment(
     reference: str,
     request: Request,
     db: Session = Depends(get_db),
@@ -406,8 +393,41 @@ def verify_payment(
         if payment.payment_type == "subscription":
             _require_onboarded_member(db, current_user)
 
-        # Ask provider for authoritative status
-        verification = paystack_service.verify_transaction(reference)
+        if payment.provider == "razorpay":
+            try:
+                checkout_response = await request.json()
+            except Exception as error:
+                raise HTTPException(status_code=400, detail="Invalid Razorpay payment response.") from error
+            if not isinstance(checkout_response, dict):
+                raise HTTPException(status_code=400, detail="Invalid Razorpay payment response.")
+            order_id = str(checkout_response.get("razorpay_order_id") or "")
+            provider_payment_id = str(checkout_response.get("razorpay_payment_id") or "")
+            signature = str(checkout_response.get("razorpay_signature") or "")
+            expected_order_id = str((payment.payment_metadata or {}).get("razorpay_order_id") or "")
+            if not order_id or not provider_payment_id or not signature:
+                raise HTTPException(status_code=400, detail="Razorpay payment signature is required.")
+            if order_id != expected_order_id:
+                raise HTTPException(status_code=400, detail="Razorpay order does not match this payment.")
+            if not razorpay_service.verify_payment_signature(
+                order_id=order_id,
+                payment_id=provider_payment_id,
+                signature=signature,
+            ):
+                raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature.")
+            verification = razorpay_service.fetch_payment(provider_payment_id)
+            if str(verification.get("order_id") or "") != expected_order_id:
+                raise HTTPException(status_code=400, detail="Razorpay payment is for a different order.")
+            duplicate_payment = db.query(Payment).filter(
+                Payment.provider == "razorpay",
+                Payment.provider_payment_id == provider_payment_id,
+                Payment.payment_id != payment.payment_id,
+            ).first()
+            if duplicate_payment:
+                raise HTTPException(status_code=409, detail="Razorpay payment is already recorded.")
+        elif payment.provider == "paystack":
+            verification = paystack_service.verify_transaction(reference)
+        else:
+            raise HTTPException(status_code=409, detail="Unsupported payment provider.")
         provider_status = str(verification.get("status") or "").lower()
 
         # provider returns amount in smallest unit
@@ -417,6 +437,10 @@ def verify_payment(
 
         pm = payment.payment_metadata or {}
         expected_local_amount = int(Decimal(payment.amount) * 100)
+        expected_currency = str(
+            pm.get("currency")
+            or ("INR" if payment.provider == "razorpay" else "GHS")
+        ).upper()
 
         # Advisory: compare provided expected_amount to local expected; record warnings, don't fail on mismatch
         raw_expected_amount = pm.get("expected_amount", metadata.get("expected_amount"))
@@ -471,7 +495,7 @@ def verify_payment(
                     success=False,
                     error_message=f"provider_status={provider_status}",
                     amount=Decimal(payment.amount),
-                    currency=(provider_currency or pm.get("currency") or "GHS"),
+                    currency=(provider_currency or expected_currency),
                     provider=payment.provider,
                     provider_reference=payment.provider_payment_id or reference,
                     payer_user_id=current_user.user_id,
@@ -494,7 +518,7 @@ def verify_payment(
             return {"status": payment.status}
 
         # Verify currency & amount (local amount is authoritative)
-        if provider_currency != "GHS" or provider_amount != expected_local_amount:
+        if provider_currency != expected_currency or provider_amount != expected_local_amount:
             payment.status = "failed"
             payment.failed_at = utc_now()
             payment.failure_code = "amount_currency_mismatch"
@@ -517,7 +541,7 @@ def verify_payment(
                 success=False,
                 error_message="amount_currency_mismatch",
                 amount=Decimal(payment.amount),
-                currency=(provider_currency or "GHS"),
+                currency=(provider_currency or expected_currency),
                 provider=payment.provider,
                 provider_reference=payment.provider_payment_id or reference,
                 payer_user_id=current_user.user_id,
@@ -538,7 +562,10 @@ def verify_payment(
             raise HTTPException(status_code=400, detail="Payment amount or currency does not match expected value")
 
         # Guard metadata subscription/user match
-        if str(metadata.get("user_id")) != str(payment.user_id) or str(metadata.get("subscription_id")) != str(payment.subscription_id):
+        if payment.provider == "paystack" and (
+            str(metadata.get("user_id")) != str(payment.user_id)
+            or str(metadata.get("subscription_id")) != str(payment.subscription_id)
+        ):
             payment.status = "failed"
             payment.failed_at = utc_now()
             payment.failure_code = "metadata_mismatch"
@@ -586,7 +613,7 @@ def verify_payment(
         subscription.current_period_start = now
         subscription.current_period_end = now + timedelta(days=int(days))
         subscription.status = "active"
-        subscription.provider = "paystack"
+        subscription.provider = payment.provider
 
         # Sync entitlement
         user = subscription.user
@@ -657,9 +684,177 @@ def verify_payment(
 # -------------------------------------------------
 # WEBHOOK
 # -------------------------------------------------
+def handle_razorpay_payment_webhook(
+    *, event: dict, db: Session, request: Request | None = None
+) -> dict:
+    event_name = str(event.get("event") or "")
+    if event_name not in {"payment.captured", "order.paid"}:
+        return {"status": "ignored", "reason": "unsupported event"}
+
+    data = (
+        (((event.get("payload") or {}).get("payment") or {}).get("entity"))
+        or {}
+    )
+    order_id = str(data.get("order_id") or "")
+    provider_payment_id = str(data.get("id") or "")
+    if not order_id or not provider_payment_id:
+        return {"status": "ignored", "reason": "missing order or payment id"}
+
+    try:
+        with db.begin():
+            payment = (
+                db.query(Payment)
+                .filter(
+                    Payment.provider == "razorpay",
+                    Payment.payment_metadata["razorpay_order_id"].as_string() == order_id,
+                )
+                .with_for_update(nowait=False)
+                .first()
+            )
+            if not payment:
+                existing = (
+                    db.query(PaymentReconciliationEvent)
+                    .filter(
+                        PaymentReconciliationEvent.provider == "razorpay",
+                        PaymentReconciliationEvent.provider_event == event_name,
+                        PaymentReconciliationEvent.reference == order_id,
+                    )
+                    .with_for_update(nowait=False)
+                    .first()
+                )
+                now_iso = utc_now().isoformat()
+                if existing:
+                    payload = existing.payload or {}
+                    payload["seen_count"] = int(payload.get("seen_count", 1)) + 1
+                    payload["last_seen_at"] = now_iso
+                    payload["last_event"] = event
+                    existing.payload = payload
+                else:
+                    db.add(
+                        PaymentReconciliationEvent(
+                            provider="razorpay",
+                            provider_event=event_name,
+                            provider_event_id=(request.headers.get("x-razorpay-event-id") if request else None),
+                            reference=order_id,
+                            status="open",
+                            payload={
+                                "seen_count": 1,
+                                "first_seen_at": now_iso,
+                                "last_seen_at": now_iso,
+                                "last_event": event,
+                            },
+                            notes="Razorpay webhook received for an unknown order.",
+                        )
+                    )
+                return {"status": "ok", "note": "reconciliation_recorded"}
+
+            if payment.status == "succeeded":
+                _issue_invoice(
+                    db, payment,
+                    currency=str((payment.payment_metadata or {}).get("currency") or "INR"),
+                )
+                return {"status": "ok", "note": "already processed"}
+
+            amount = int(data.get("amount") or 0)
+            currency = str(data.get("currency") or "").upper()
+            expected_amount = int(Decimal(payment.amount) * 100)
+            if (
+                amount != expected_amount
+                or currency != "INR"
+                or str(data.get("status") or "").lower() != "captured"
+            ):
+                payment.status = "failed"
+                payment.failed_at = utc_now()
+                payment.failure_code = "amount_currency_mismatch"
+                metadata = payment.payment_metadata or {}
+                metadata.setdefault("webhook_issues", []).append(
+                    {
+                        "reason": "amount_currency_or_status_mismatch",
+                        "provider_amount": amount,
+                        "expected_amount": expected_amount,
+                        "provider_currency": currency,
+                        "provider_status": data.get("status"),
+                        "at": utc_now().isoformat(),
+                    }
+                )
+                payment.payment_metadata = metadata
+                db.add(payment)
+                return {"status": "ok", "note": "mismatch"}
+
+            duplicate = (
+                db.query(Payment.payment_id)
+                .filter(
+                    Payment.provider == "razorpay",
+                    Payment.provider_payment_id == provider_payment_id,
+                    Payment.payment_id != payment.payment_id,
+                )
+                .first()
+            )
+            if duplicate:
+                logger.error("Razorpay payment %s is already linked to another payment", provider_payment_id)
+                return {"status": "ok", "note": "duplicate_payment"}
+
+            subscription = payment.subscription
+            if not subscription:
+                payment.status = "failed"
+                payment.failed_at = utc_now()
+                payment.failure_code = "missing_subscription"
+                db.add(payment)
+                return {"status": "ok", "note": "missing subscription"}
+
+            payment.status = "succeeded"
+            payment.provider_payment_id = provider_payment_id
+            payment.fee = Decimal(data.get("fee") or 0) / 100
+            payment.net_amount = Decimal(payment.amount) - payment.fee
+            payment.succeeded_at = utc_now()
+            payment.raw_provider_payload = data
+            metadata = payment.payment_metadata or {}
+            metadata["raw_webhook"] = data
+            metadata["razorpay_webhook_event_id"] = (
+                request.headers.get("x-razorpay-event-id") if request else None
+            )
+            payment.payment_metadata = metadata
+
+            now = utc_now()
+            days = getattr(subscription.tier, "duration_days", 30) or 30
+            subscription.current_period_start = now
+            subscription.current_period_end = now + timedelta(days=int(days))
+            subscription.status = "active"
+            subscription.provider = "razorpay"
+            user = subscription.user
+            user.current_subscription_tier_id = subscription.tier_id
+            _issue_invoice(db, payment, subscription, "INR")
+            db.add_all([payment, subscription, user])
+            write_audit_log(
+                db,
+                category="money",
+                action="payment.succeeded",
+                entity_type="payment",
+                entity_id=payment.payment_id,
+                actor=None,
+                request=request,
+                success=True,
+                amount=Decimal(payment.amount),
+                currency="INR",
+                provider="razorpay",
+                provider_reference=provider_payment_id,
+                payer_user_id=payment.user_id,
+                metadata={"source": "webhook", "event": event_name, "subscription_id": payment.subscription_id},
+            )
+        return {"status": "ok"}
+    except IntegrityError as error:
+        db.rollback()
+        logger.exception("Razorpay webhook integrity error for order %s", order_id)
+        raise HTTPException(status_code=500, detail="Integrity error processing webhook") from error
+    except Exception as error:
+        db.rollback()
+        logger.exception("Razorpay webhook failed for order %s", order_id)
+        raise HTTPException(status_code=500, detail="Internal error processing webhook") from error
+
+
 def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Request | None = None) -> dict:
     """
-    Shared handler for Paystack payment webhooks (used by the payments router webhook and the unified Paystack webhook).
+    Legacy handler for Paystack payment webhooks received by the unified webhook.
 
     Expects `event` to already be parsed JSON, and signature verification to be handled by the caller.
     """
@@ -1024,18 +1219,16 @@ def get_my_invoice(
 
 
 @router.post("/webhook")
-async def paystack_webhook(
+async def razorpay_webhook(
     request: Request,
-    x_paystack_signature: str = Header(...),
+    x_razorpay_signature: str = Header(...),
     db: Session = Depends(get_db),
 ):
     raw_body = await request.body()
 
-    if not paystack_service.verify_webhook_signature(
-        raw_body, x_paystack_signature
-    ):
+    if not razorpay_service.verify_webhook_signature(raw_body, x_razorpay_signature):
         raise HTTPException(status_code=400, detail="Invalid signature")
 
     event = await request.json()
-    return handle_paystack_payment_webhook(event=event, db=db, request=request)
+    return handle_razorpay_payment_webhook(event=event, db=db, request=request)
 
