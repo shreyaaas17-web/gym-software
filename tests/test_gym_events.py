@@ -162,6 +162,25 @@ class GymEventTests(unittest.TestCase):
         )
         self.assertEqual(self.db.query(GymEventRegistration).count(), 1)
 
+    def test_refunded_ticket_cannot_check_in(self):
+        event = self.create_event(capacity=1, price="75.00")
+        self.current_user = self.member
+        with patch(
+            f"{EVENTS_SERVICE}.create_order",
+            return_value={"id": "event_order_3", "amount": 7500, "currency": "INR"},
+        ):
+            registration = self.client.post(
+                f"/api/v1/events/{event['event_id']}/registrations"
+            ).json()
+        self.db.get(GymEventRegistration, registration["registration_id"]).status = "confirmed"
+        self.db.query(Payment).one().status = "refunded"
+        self.db.commit()
+        self.current_user = self.owner
+        result = self.client.post(
+            f"/api/v1/events/owner/registrations/{registration['registration_id']}/check-in"
+        )
+        self.assertEqual(result.status_code, 409, result.text)
+
     def test_ticket_checkin_cannot_be_repeated(self):
         event = self.create_event(capacity=1)
         self.current_user = self.member

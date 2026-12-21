@@ -421,6 +421,8 @@ def check_in_event_ticket(
     gym = db.get(Gym, event.gym_id) if event else None
     if not gym or _role(user) != "gym_owner" or gym.owner_id != user.user_id:
         raise HTTPException(status_code=403, detail="Not authorized to check in this ticket")
+    if registration.payment and registration.payment.status == "refunded":
+        raise HTTPException(status_code=409, detail="This ticket has been refunded")
     updated = db.execute(
         update(GymEventRegistration)
         .where(
