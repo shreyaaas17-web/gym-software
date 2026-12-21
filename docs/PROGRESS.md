@@ -6,7 +6,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 |---|---|---|
 | 0 | Foundation: configuration, UTC timestamps, migrations, production boundaries, dependency hygiene, CI | [~] |
 | 1 | Gym and member profiles, onboarding, verification, and approval workflows | [x] |
-| 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [ ] |
+| 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [~] |
 | 3 | Notifications, delivery outbox, preferences, and retry handling | [ ] |
 | 4 | Offers, referral attribution, and campaign reporting | [ ] |
 | 5 | Events, registrations, ticket inventory, and check-in | [ ] |
@@ -23,15 +23,24 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Schema changes are applied with Alembic; application startup does not create tables or seed demo data.
 - Timestamp values are normalized to aware UTC in application code and ORM results.
 - Demo rows are tagged and excluded from production ORM reads. The seed script refuses production and requires `SEED_USER_PASSWORD`.
-- The simulated membership checkout has been disabled; no membership or payment is created until a real provider integration is implemented.
+- Direct gym-membership checkout remains disabled. Platform subscription payments are test-only by default and do not trust browser callbacks as payment confirmation.
 - Runtime and developer dependencies are separated. CI is configured for fresh migrations and upgrades from the previous head with legacy gym-flow tables present; its PostgreSQL jobs have not yet run in this environment.
 
 ## Phase 1 progress
 
 - Done: member profile API and onboarding screen. New table `member_profiles` (migration `b7d3e5a1c9f2`), `GET/PUT /api/v1/member/profile`, and onboarding status for phone, emergency contact, and accepted terms.
 - Done: gym registration, owner verification applications, and admin approve/reject (`gymflow.py`, `admin_verifications.py`) were already present. Added owner-scoped gym profile completeness checks and dashboard guidance; owners can edit profiles regardless of approval status.
-- Deferred to Phase 2: requiring onboarding before a membership can be bought.
+- Phase 2 now requires members to complete onboarding before initializing or verifying a membership purchase.
 - Verified: `python -m alembic heads` reports one head (`9596c288872f`); `python -m ruff check .` passes; `python -m pytest -q` passes (26 tests).
+
+## Phase 2 progress
+
+- Existing: subscription tiers, active/pending subscription state, payment ledger, and signed-webhook/admin reconciliation flows.
+- Added: checkout and server-side verification require completed member onboarding. A member must complete onboarding before buying a membership.
+- Added: immutable invoice records are issued with successful server-verified payments or signed payment webhooks; members can view only their own invoices.
+- Payment safety: `PAYSTACK_TEST_MODE_ONLY=true` by default. Provider calls are blocked unless both configured keys use Paystack test prefixes; automated payment tests use dummy keys and mocked provider responses. No live payment keys or provider calls were used.
+- Not done: member self-service subscription cancellation/renewal and automated recurring charges remain future work.
+- Verified: `python -m alembic heads` reports one head (`4c74b9a2c6e1`); `python -m ruff check .` passes; `python -m pytest -q` passes (33 tests).
 
 ## Planned schema evolution
 

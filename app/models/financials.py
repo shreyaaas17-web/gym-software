@@ -4,6 +4,7 @@ from sqlalchemy import (
     String,
     ForeignKey,
     Enum,
+    CheckConstraint,
     TIMESTAMP,
     Integer,
     Boolean,
@@ -129,6 +130,33 @@ class Payment(Base, DemoDataMixin):
     subscription = relationship("Subscription", back_populates="payments")
     gym = relationship("Gym")
     payout = relationship("Payout", uselist=False, back_populates="payment")
+
+
+class Invoice(Base, DemoDataMixin):
+    """Immutable member invoice issued after a subscription payment succeeds."""
+
+    __tablename__ = "invoices"
+
+    invoice_id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    invoice_number = Column(String(40), nullable=False, unique=True)
+    user_id = Column(String, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
+    payment_id = Column(
+        String,
+        ForeignKey("payments.payment_id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    billed_to_name = Column(String(255), nullable=False)
+    billed_to_email = Column(String(254), nullable=False)
+    description = Column(String(255), nullable=False)
+    amount = Column(DECIMAL(12, 2), nullable=False)
+    currency = Column(String(3), nullable=False, server_default="GHS")
+    issued_at = Column(TIMESTAMP, nullable=False, server_default=func.now())
+    created_at = Column(TIMESTAMP, nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("amount >= 0", name="ck_invoices_amount_nonnegative"),
+    )
 
 
 class PaymentReconciliationEvent(Base):

@@ -16,6 +16,12 @@ document.addEventListener("click", async (e) => {
   if (!a || !store.access || a.dataset.type !== "user") return;
   e.preventDefault();
   try {
+    const profile = await getAuth("/member/profile");
+    if (!profile.onboarding.complete) {
+      toast("Complete member onboarding before buying a membership.", true);
+      location.hash = "#/onboarding";
+      return;
+    }
     const r = await post(`/payments/initialize?tier_id=${encodeURIComponent(a.dataset.tier)}`);
     if (r.authorization_url) { window.open(r.authorization_url, "_blank", "noopener"); toast("Finish paying in the new tab, then tap Verify payment here."); }
     else toast(r.status === "already_active" ? "You already have this plan." : r.note || "Payment started.");
@@ -34,7 +40,7 @@ routes["/dashboard"] = async function () {
   if (me.role !== "gym_user") return;
   box.innerHTML = skeletons(1);
   const safe = (p) => getAuth(p).catch(() => null);
-  const [sum, sub, chk, upd, aiChats, aiPlans, aiProfile, onboardingResult] = await Promise.all([
+  const [sum, sub, chk, upd, aiChats, aiPlans, aiProfile, onboardingResult, invoicesResult] = await Promise.all([
     safe("/member/summary"),
     safe("/member/subscription"),
     safe("/member/checkins?limit=8"),
@@ -43,6 +49,7 @@ routes["/dashboard"] = async function () {
     safe("/fitness/plans?limit=50"),
     safe("/fitness/profile"),
     getAuth("/member/profile").then((data) => ({ data })).catch((error) => ({ error: error.message })),
+    getAuth("/payments/invoices?limit=5").then((data) => ({ data })).catch((error) => ({ error: error.message })),
   ]);
   const chatsFor = (id) => (aiChats || []).filter((c) => (c.assistant || "general") === id).length;
   const plansOf = (type) => (aiPlans || []).filter((p) => p.plan_type === type).length;
@@ -67,6 +74,14 @@ routes["/dashboard"] = async function () {
           <p>Finish these steps before your profile is complete:</p>
           <ul>${onboardingResult.data.onboarding.missing.map((field) => `<li>${esc(onboardingLabels[field] || field)}</li>`).join("")}</ul>
           <a class="btn small" href="#/onboarding">Continue onboarding</a></div>`;
+  const invoiceCard = invoicesResult.error
+    ? `<div class="card"><h3 class="dx-title">Invoices</h3><p role="status">Invoice history is unavailable: ${esc(invoicesResult.error)}</p></div>`
+    : `<div class="card"><h3 class="dx-title">Invoices</h3>
+        ${invoicesResult.data.length
+          ? `<div class="kv">${invoicesResult.data.map((invoice) => `<div>${esc(invoice.invoice_number)} <b>${esc(invoice.currency)} ${Number(invoice.amount).toFixed(2)} · ${when(invoice.issued_at)}</b></div>`).join("")}</div>
+             <a class="btn ghost small" href="#/invoices">View all invoices</a>`
+          : `<p>No invoices yet. A receipt is created after a payment is verified.</p>`}
+      </div>`;
   if (!box.isConnected) return;
 
   const pending = (sub?.payments || []).find((p) => p.status === "pending");
@@ -89,6 +104,7 @@ routes["/dashboard"] = async function () {
       <div class="dx-stat"><span>Favourite gyms</span><b>${esc(sum?.favorites ?? 0)}</b></div>
     </div>
     ${profileCard}
+    ${invoiceCard}
     ${aiCard}
     <div class="card"><h3 class="dx-title">My gyms</h3><div id="gfMember"></div></div>
     <div class="card"><h3 class="dx-title">Recent check-ins</h3>
@@ -104,7 +120,15 @@ routes["/dashboard"] = async function () {
   const vb = $("#verifyPay");
   if (vb) vb.onclick = async () => {
     vb.disabled = true;
-    try { await post("/payments/verify/" + encodeURIComponent(vb.dataset.ref)); toast("Payment confirmed 💪"); dashboard(); }
+    try {
+      const result = await post("/payments/verify/" + encodeURIComponent(vb.dataset.ref));
+      if (result.status === "succeeded") {
+        toast("Payment confirmed by the server 💪");
+      } else {
+        toast("Payment is not confirmed yet. Check again shortly.", true);
+      }
+      dashboard();
+    }
     catch (er) { toast(er.message, true); vb.disabled = false; }
   };
 };
@@ -170,6 +194,26 @@ async function memberOnboarding() {
   }
 }
 
+async function invoiceHistory() {
+  if (needLogin()) return;
+  app.innerHTML = `<section class="section"><h2>Invoices</h2><p class="sub">Receipts for payments verified by IMPULSO.</p><div id="invoiceList">${skeletons(2)}</div></section>`;
+  const list = $("#invoiceList");
+  try {
+    const invoices = await getAuth("/payments/invoices?limit=100");
+    list.innerHTML = invoices.length
+      ? invoices.map((invoice) => `<article class="card" style="margin-bottom:14px">
+          <div class="meta"><span class="chip hot">${esc(invoice.invoice_number)}</span><span class="chip">${when(invoice.issued_at)}</span></div>
+          <h3>${esc(invoice.description)}</h3>
+          <div class="kv"><div>Billed to <b>${esc(invoice.billed_to_name)} · ${esc(invoice.billed_to_email)}</b></div>
+            <div>Amount <b>${esc(invoice.currency)} ${Number(invoice.amount).toFixed(2)}</b></div>
+            <div>Payment reference <b>${esc(invoice.payment_id)}</b></div></div>
+        </article>`).join("")
+      : `<div class="empty">No invoices yet. A receipt is created after a payment is verified.</div>`;
+  } catch (error) {
+    list.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+  }
+}
+
 /* ---------- Inbox (notifications) ---------- */
 async function inbox() {
   if (needLogin()) return;
@@ -196,4 +240,5 @@ async function inbox() {
 
 routes["/inbox"] = inbox;
 routes["/onboarding"] = memberOnboarding;
+routes["/invoices"] = invoiceHistory;
 router();

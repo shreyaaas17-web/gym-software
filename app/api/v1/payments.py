@@ -1,21 +1,25 @@
 ﻿# app/api/v1/payments.py
 from typing import Optional
-from fastapi import APIRouter, Depends, Request, Header, HTTPException
+from fastapi import APIRouter, Depends, Request, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timedelta
 from decimal import Decimal
 import logging
 import traceback
+from uuid import uuid4
 
 from app.core.database import get_db
 from app.models.users import User
 from app.services.paystack_service import PaystackService
-from app.models import Subscription, SubscriptionTier, Payment, PaymentReconciliationEvent
+from app.models import Subscription, SubscriptionTier, Payment, Invoice, PaymentReconciliationEvent
+from app.models.member_profiles import MemberProfile
 from app.core.dependencies import get_current_user
 from app.core.security import validate_callback
 from app.services.audit_log_service import write_audit_log
 from app.core.time import utc_now
+from app.schemas.invoices import InvoiceOut
+from app.services.member_onboarding import member_onboarding_status
 
 router = APIRouter(tags=["Payments"])
 paystack_service = PaystackService()
@@ -37,6 +41,50 @@ def _get_user_active_or_pending(db: Session, user_id: str):
     )
 
 
+def _issue_invoice(
+    db: Session,
+    payment: Payment,
+    subscription: Subscription | None = None,
+    currency: str = "GHS",
+) -> Invoice | None:
+    if payment.payment_type != "subscription" or not payment.subscription_id:
+        return None
+
+    existing = db.query(Invoice).filter(Invoice.payment_id == payment.payment_id).first()
+    if existing:
+        return existing
+
+    subscription = subscription or payment.subscription
+    user = payment.user
+    if not subscription or not user:
+        raise HTTPException(status_code=409, detail="Cannot issue invoice for incomplete payment records")
+
+    issued_at = payment.succeeded_at or utc_now()
+    invoice = Invoice(
+        invoice_number=f"IMP-{issued_at:%Y%m%d}-{uuid4().hex[:12].upper()}",
+        user_id=payment.user_id,
+        payment_id=payment.payment_id,
+        billed_to_name=user.full_name,
+        billed_to_email=user.email,
+        description=f"Subscription plan: {subscription.plan_name}"[:255],
+        amount=Decimal(payment.amount),
+        currency=currency.upper(),
+        issued_at=issued_at,
+        is_demo=bool(getattr(payment, "is_demo", False)),
+    )
+    db.add(invoice)
+    return invoice
+
+
+def _require_onboarded_member(db: Session, user: User) -> None:
+    profile = db.get(MemberProfile, user.user_id)
+    if not member_onboarding_status(profile)["complete"]:
+        raise HTTPException(
+            status_code=409,
+            detail="Complete member onboarding before buying a membership.",
+        )
+
+
 # -------------------------------------------------
 # INITIALIZE SUBSCRIPTION PAYMENT (idempotent-ish)
 # -------------------------------------------------
@@ -50,6 +98,8 @@ def initialize_subscription_payment(
 ):
     if current_user.role != "gym_user":
         raise HTTPException(status_code=403, detail="Only gym users can have subscriptions")
+
+    _require_onboarded_member(db, current_user)
 
     tier = db.query(SubscriptionTier).filter(
         SubscriptionTier.tier_id == tier_id,
@@ -158,20 +208,26 @@ def initialize_subscription_payment(
 
     # No existing active/pending: create new pending subscription + payment
     try:
+        member_id = current_user.user_id
+        member_email = current_user.email
+        selected_tier_id = tier.tier_id
+        tier_amount = Decimal(tier.price_monthly)
+        tier_name = tier.tier_name
         subscription = Subscription(
-            user_id=current_user.user_id,
-            tier_id=tier.tier_id,
-            plan_name=tier.tier_name,
+            user_id=member_id,
+            tier_id=selected_tier_id,
+            plan_name=tier_name,
             status="pending",
         )
         db.add(subscription)
         db.flush()
-        expected = int(Decimal(tier.price_monthly) * 100)
+        subscription_id = subscription.subscription_id
+        expected = int(tier_amount * 100)
 
         payment = Payment(
-            user_id=current_user.user_id,
-            subscription_id=subscription.subscription_id,
-            amount=tier.price_monthly,
+            user_id=member_id,
+            subscription_id=subscription_id,
+            amount=tier_amount,
             net_amount=Decimal("0.00"),
             status="pending",
             payment_type="subscription",
@@ -185,15 +241,14 @@ def initialize_subscription_payment(
         )
         db.add(payment)
         db.flush()
+        reference = payment.payment_id
 
         # commit local rows to guarantee reconciliation record exists
         db.commit()
 
-        reference = payment.payment_id
-
         metadata = {
-            "user_id": current_user.user_id,
-            "subscription_id": subscription.subscription_id,
+            "user_id": member_id,
+            "subscription_id": subscription_id,
             "expected_amount": expected,
             "currency": "GHS",
         }
@@ -201,8 +256,8 @@ def initialize_subscription_payment(
         # Try provider initialize. If it fails, keep local pending rows but record init error.
         try:
             paystack_data = paystack_service.initialize_transaction(
-                email=current_user.email,
-                amount=Decimal(tier.price_monthly),
+                email=member_email,
+                amount=tier_amount,
                 reference=reference,
                 callback_url=callback_url,
                 metadata=metadata,
@@ -233,16 +288,16 @@ def initialize_subscription_payment(
                 actor=current_user,
                 request=request,
                 success=True,
-                amount=Decimal(tier.price_monthly),
+                amount=tier_amount,
                 currency="GHS",
                 provider="paystack",
                 provider_reference=reference,
-                payer_user_id=current_user.user_id,
+                payer_user_id=member_id,
                 metadata={
                     "source": "initialize",
                     "status": "initialized",
                     "tier_id": tier_id,
-                    "subscription_id": subscription.subscription_id,
+                    "subscription_id": subscription_id,
                     "payee": "platform",
                 },
             )
@@ -339,7 +394,17 @@ def verify_payment(
 
         # Idempotent fast path
         if payment.status == "succeeded":
-            return {"status": "succeeded"}
+            invoice = _issue_invoice(
+                db,
+                payment,
+                currency=str((payment.payment_metadata or {}).get("currency") or "GHS"),
+            )
+            if invoice:
+                db.commit()
+            return {"status": "succeeded", "invoice_id": invoice.invoice_id if invoice else None}
+
+        if payment.payment_type == "subscription":
+            _require_onboarded_member(db, current_user)
 
         # Ask provider for authoritative status
         verification = paystack_service.verify_transaction(reference)
@@ -534,6 +599,7 @@ def verify_payment(
             "verified_at": utc_now().isoformat()
         }
         payment.payment_metadata = pm
+        invoice = _issue_invoice(db, payment, subscription, provider_currency)
 
         db.add(payment)
         db.add(subscription)
@@ -566,7 +632,10 @@ def verify_payment(
             db.rollback()
             raise HTTPException(status_code=400, detail="Subscription activation conflict")
 
-        return {"status": payment.status}
+        return {
+            "status": payment.status,
+            "invoice_id": invoice.invoice_id if invoice else None,
+        }
 
     except HTTPException:
         # re-raise known HTTP exceptions
@@ -725,6 +794,11 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
 
                 # Idempotent: already processed
                 if payment.status == "succeeded":
+                    _issue_invoice(
+                        db,
+                        payment,
+                        currency=str((payment.payment_metadata or {}).get("currency") or "GHS"),
+                    )
                     return {"status": "ok", "note": "already processed"}
 
                 # Validate provider payload vs local expected values (amount/currency/metadata)
@@ -864,6 +938,7 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
                 pm = payment.payment_metadata or {}
                 pm["raw_webhook"] = data
                 payment.payment_metadata = pm
+                _issue_invoice(db, payment, subscription, provider_currency)
 
                 db.add(payment)
                 db.add(subscription)
@@ -903,6 +978,49 @@ def handle_paystack_payment_webhook(*, event: dict, db: Session, request: Reques
             raise HTTPException(status_code=500, detail="Internal error processing webhook")
 
     return {"status": "ok"}
+
+
+def _require_member(current_user: User) -> None:
+    if current_user.role != "gym_user":
+        raise HTTPException(status_code=403, detail="Member invoices are available to members only")
+
+
+@router.get("/invoices", response_model=list[InvoiceOut])
+def list_my_invoices(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _require_member(current_user)
+    return (
+        db.query(Invoice)
+        .filter(Invoice.user_id == current_user.user_id)
+        .order_by(Invoice.issued_at.desc())
+        .limit(limit)
+        .offset(offset)
+        .all()
+    )
+
+
+@router.get("/invoices/{invoice_id}", response_model=InvoiceOut)
+def get_my_invoice(
+    invoice_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _require_member(current_user)
+    invoice = (
+        db.query(Invoice)
+        .filter(
+            Invoice.invoice_id == invoice_id,
+            Invoice.user_id == current_user.user_id,
+        )
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return invoice
 
 
 @router.post("/webhook")

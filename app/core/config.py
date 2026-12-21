@@ -27,6 +27,7 @@ class Settings(BaseSettings):
 
     PAYSTACK_SECRET_KEY: str
     PAYSTACK_PUBLIC_KEY: str
+    PAYSTACK_TEST_MODE_ONLY: bool = True
 
     ALLOWED_CALLBACK_DOMAINS: list[str] = Field(default_factory=list)
     CORS_ORIGINS: list[str] = Field(default_factory=list)

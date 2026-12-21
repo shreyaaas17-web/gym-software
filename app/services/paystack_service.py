@@ -14,11 +14,28 @@ class PaystackService:
     def __init__(self):
         self.secret_key = settings.PAYSTACK_SECRET_KEY
         self.public_key = settings.PAYSTACK_PUBLIC_KEY
+        self.test_mode_only = settings.PAYSTACK_TEST_MODE_ONLY
 
         self.headers = {
             "Authorization": f"Bearer {self.secret_key}",
             "Content-Type": "application/json",
         }
+
+    def _test_credentials_allowed(self) -> bool:
+        return (
+            not self.test_mode_only
+            or (
+                self.secret_key.startswith("sk_test_")
+                and self.public_key.startswith("pk_test_")
+            )
+        )
+
+    def _require_allowed_credentials(self) -> None:
+        if not self._test_credentials_allowed():
+            raise HTTPException(
+                status_code=503,
+                detail="Paystack is test-only here; configure Paystack test keys to use payments.",
+            )
 
     def _raise_for_paystack_error(self, response: requests.Response, fallback_message: str) -> None:
         try:
@@ -47,6 +64,7 @@ class PaystackService:
         metadata: dict | None = None,
         channels: list[str] | None = None,
     ):
+        self._require_allowed_credentials()
         payload = {
             "email": email,
             "amount": int(amount * 100),  # Convert GHS to pesewas
@@ -90,6 +108,7 @@ class PaystackService:
     # VERIFY TRANSACTION
     # -------------------------------------------------
     def verify_transaction(self, reference: str):
+        self._require_allowed_credentials()
         response = requests.get(
             f"{PAYSTACK_BASE_URL}/transaction/verify/{reference}",
             headers=self.headers,
@@ -134,6 +153,7 @@ class PaystackService:
         - name
         - account_number + bank_code for most types (mobile_money uses telco as bank_code)
         """
+        self._require_allowed_credentials()
         payload: dict[str, Any] = {
             "type": recipient_type,
             "name": name,
@@ -171,6 +191,7 @@ class PaystackService:
         Delete (deactivate) a Paystack transfer recipient.
         Paystack semantics: sets the recipient inactive.
         """
+        self._require_allowed_credentials()
         response = requests.delete(
             f"{PAYSTACK_BASE_URL}/transferrecipient/{id_or_code}",
             headers=self.headers,
@@ -190,6 +211,8 @@ class PaystackService:
     # VERIFY WEBHOOK SIGNATURE
     # -------------------------------------------------
     def verify_webhook_signature(self, raw_body: bytes, signature: str) -> bool:
+        if not self._test_credentials_allowed():
+            return False
         computed_hash = hmac.new(
             key=self.secret_key.encode("utf-8"),
             msg=raw_body,
@@ -207,6 +230,7 @@ class PaystackService:
 
         Note: This is different from transaction verification (payments).
         """
+        self._require_allowed_credentials()
         response = requests.get(
             f"{PAYSTACK_BASE_URL}/transfer/verify/{reference}",
             headers=self.headers,
@@ -233,6 +257,7 @@ class PaystackService:
     # CREATE TRANSFER (FOR GYM PAYOUTS)
     # -------------------------------------------------
     def create_transfer(self, amount: Decimal, recipient_code: str, reference: str):
+        self._require_allowed_credentials()
         payload = {
             "source": "balance",
             "amount": int(amount * 100),  # pesewas
@@ -269,6 +294,7 @@ class PaystackService:
         Fetch refund details by the original transaction reference.
         Paystack endpoint: GET /refund/{reference}
         """
+        self._require_allowed_credentials()
         response = requests.get(
             f"{PAYSTACK_BASE_URL}/refund/{reference}",
             headers=self.headers,

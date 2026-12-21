@@ -16,11 +16,11 @@ from app.core.dependencies import get_current_user
 from app.core.time import utc_now
 from app.models.member_profiles import MemberProfile
 from app.models.users import User
+from app.services.member_onboarding import member_onboarding_status
 
 router = APIRouter(tags=["Member Profile"])
 
 PHONE_RE = re.compile(r"[+0-9][0-9 ()\-]{6,24}")
-REQUIRED_FIELDS = ("phone", "emergency_contact_name", "emergency_contact_phone")
 
 
 class MemberProfileIn(BaseModel):
@@ -59,13 +59,6 @@ def _require_member(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-def _onboarding(profile: Optional[MemberProfile]) -> dict:
-    missing = [f for f in REQUIRED_FIELDS if not (profile and getattr(profile, f))]
-    if not (profile and profile.terms_accepted_at):
-        missing.append("terms")
-    return {"complete": not missing, "missing": missing}
-
-
 def _payload(profile: Optional[MemberProfile]) -> dict:
     return {
         "profile": None
@@ -79,7 +72,7 @@ def _payload(profile: Optional[MemberProfile]) -> dict:
             "onboarding_completed_at": profile.onboarding_completed_at,
             "updated_at": profile.updated_at,
         },
-        "onboarding": _onboarding(profile),
+        "onboarding": member_onboarding_status(profile),
     }
 
 
@@ -106,7 +99,7 @@ def save_member_profile(
 
     if accept_terms and not profile.terms_accepted_at:
         profile.terms_accepted_at = utc_now()
-    if _onboarding(profile)["complete"]:
+    if member_onboarding_status(profile)["complete"]:
         profile.onboarding_completed_at = profile.onboarding_completed_at or utc_now()
     else:
         profile.onboarding_completed_at = None
