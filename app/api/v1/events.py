@@ -16,7 +16,11 @@ from app.models.events import GymEvent, GymEventRegistration
 from app.models.financials import Payment
 from app.models.gyms import Gym
 from app.models.users import User
-from app.services.gym_events import EVENT_TICKET_KIND, confirm_event_registration
+from app.services.gym_events import (
+    EVENT_TICKET_KIND,
+    RESERVATION_DURATION,
+    confirm_event_registration,
+)
 from app.services.razorpay_service import RazorpayService
 
 router = APIRouter(tags=["Events"])
@@ -68,8 +72,13 @@ def _registration_payload(registration: GymEventRegistration) -> dict[str, Any]:
     }
     if registration.payment_id:
         payment = registration.payment
-        if payment and payment.status == "pending":
-            result["checkout"] = _checkout_payload(payment)
+        if payment:
+            metadata = cast(dict[str, Any] | None, payment.payment_metadata) or {}
+            if payment.status == "pending":
+                result["checkout"] = _checkout_payload(payment)
+            if payment.status == "succeeded" and metadata.get("manual_refund_required"):
+                result["payment_status"] = payment.status
+                result["manual_refund_required"] = True
     return result
 
 
@@ -212,6 +221,9 @@ def register_for_event(
         event_id=event_id,
         user_id=cast(str, user.user_id),
         status="confirmed" if event.ticket_price == 0 else "reserved",
+        reserved_until=(
+            utc_now() + RESERVATION_DURATION if event.ticket_price > 0 else None
+        ),
         is_demo=bool(event.is_demo),
     )
     if event.ticket_price == 0:
@@ -313,9 +325,13 @@ def verify_event_registration(
     if registration.status == "confirmed":
         return _registration_payload(registration)
     payment = db.query(Payment).filter(Payment.payment_id == registration.payment_id).with_for_update().first()
-    if not payment or payment.status != "pending":
+    if not payment:
         raise HTTPException(status_code=409, detail="Event payment is not pending")
     metadata = cast(dict[str, Any] | None, payment.payment_metadata) or {}
+    if payment.status == "succeeded" and metadata.get("manual_refund_required"):
+        return _registration_payload(registration)
+    if payment.status != "pending":
+        raise HTTPException(status_code=409, detail="Event payment is not pending")
     order_id = str(metadata.get("razorpay_order_id") or "")
     if (
         body.razorpay_order_id != order_id

@@ -67,7 +67,7 @@ class GymEventRegistration(Base, DemoDataMixin):
     __tablename__ = "gym_event_registrations"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('reserved', 'confirmed')",
+            "status IN ('reserved', 'confirmed', 'expired')",
             name="ck_gym_event_registrations_status",
         ),
         UniqueConstraint("event_id", "user_id", name="uq_gym_event_registration_member"),
@@ -94,6 +94,10 @@ class GymEventRegistration(Base, DemoDataMixin):
     checked_in_by: Mapped[str | None] = mapped_column(
         String, ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True
     )
+    reserved_until: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
+    next_reconcile_at: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
+    reconcile_lock_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reconcile_locked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP, nullable=False, server_default=func.now()
     )

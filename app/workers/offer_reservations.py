@@ -1,4 +1,4 @@
-"""Reconcile expired gym offer checkouts outside API requests."""
+"""Reconcile expired offer, referral-credit, and event-ticket checkouts."""
 import argparse
 import logging
 import time
@@ -6,6 +6,7 @@ import time
 from app.core.database import SessionLocal
 from app.services.gym_offers import reconcile_due_redemptions
 from app.services.gym_referrals import reconcile_due_credit_reservations
+from app.services.gym_events import reconcile_due_event_registrations
 from app.services.razorpay_service import RazorpayService
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,9 @@ def run_once(limit: int = 100) -> dict[str, int]:
         credits = reconcile_due_credit_reservations(
             db, razorpay_service=service, limit=limit
         )
+        events = reconcile_due_event_registrations(
+            db, razorpay_service=service, limit=limit
+        )
         return {
             "offer_checked": offers["checked"],
             "offer_released": offers["released"],
@@ -28,6 +32,9 @@ def run_once(limit: int = 100) -> dict[str, int]:
             "credit_checked": credits["checked"],
             "credit_released": credits["released"],
             "credit_retained": credits["retained"],
+            "event_checked": events["checked"],
+            "event_released": events["released"],
+            "event_retained": events["retained"],
         }
     finally:
         db.close()
@@ -46,7 +53,7 @@ def main() -> None:
     while True:
         try:
             result = run_once(args.limit)
-            logger.info("Offer reservation reconciliation: %s", result)
+            logger.info("Payment reservation reconciliation: %s", result)
         except Exception:
             if args.once:
                 raise

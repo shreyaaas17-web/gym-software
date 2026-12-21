@@ -1,5 +1,5 @@
 ﻿# app/api/v1/payments.py
-from typing import Optional, cast
+from typing import Any, Optional, cast
 from fastapi import APIRouter, Depends, Request, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -770,6 +770,14 @@ def handle_razorpay_payment_webhook(
                     db, payment,
                     currency=str((payment.payment_metadata or {}).get("currency") or "INR"),
                 )
+                already_processed_metadata = (
+                    cast(dict[str, Any] | None, payment.payment_metadata) or {}
+                )
+                if (
+                    is_event_ticket_payment(payment)
+                    and already_processed_metadata.get("manual_refund_required")
+                ):
+                    return {"status": "ok", "note": "manual_refund_required"}
                 return {"status": "ok", "note": "already processed"}
 
             amount = int(data.get("amount") or 0)
@@ -835,7 +843,9 @@ def handle_razorpay_payment_webhook(
                 )
                 setattr(payment, "succeeded_at", utc_now())
                 setattr(payment, "raw_provider_payload", data)
-                confirm_event_registration(db, payment)
+                registration = confirm_event_registration(db, payment)
+                if registration.status != "confirmed":
+                    return {"status": "ok", "note": "manual_refund_required"}
                 return {"status": "ok"}
 
             subscription = payment.subscription

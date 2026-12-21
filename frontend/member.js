@@ -30,6 +30,9 @@ async function startRazorpayCheckout(checkout, verifyPath = "/payments/verify/")
           toast("Payment confirmed by the server 💪");
           location.hash = "#/dashboard";
           dashboard();
+        } else if (result.manual_refund_required) {
+          toast("Payment was captured, but no ticket is available. Refund review is required.", true);
+          location.hash = "#/events";
         } else {
           toast("Payment is not confirmed yet. Check again shortly.", true);
         }

@@ -29,6 +29,8 @@
           const registration = registrationByEvent.get(event.event_id);
           const action = registration?.status === "confirmed"
             ? `<span class="chip hot">Registered</span>`
+            : registration?.manual_refund_required
+              ? `<span class="chip">Payment captured; refund requires manual review.</span>`
             : registration?.checkout
               ? `<button class="btn small" data-resume="${esc(registration.registration_id)}">Continue payment</button>`
               : `<button class="btn small" data-register="${esc(event.event_id)}">Register</button>`;
