@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -10,6 +10,7 @@ from app.models.audit_logs import AuditLog
 from app.models.users import User
 from app.schemas.audit_logs import AuditLogOut, AuditLogPurgeResponse
 from app.core.time import utc_now
+from app.services.audit_log_service import write_audit_log
 
 
 router = APIRouter(tags=["Admin | Audit Logs"])
@@ -18,6 +19,12 @@ router = APIRouter(tags=["Admin | Audit Logs"])
 def admin_required(current_user: User = Depends(get_current_user)) -> User:
     if current_user.role not in {"admin", "superadmin"}:
         raise HTTPException(status_code=403, detail="Admin access required")
+    return current_user
+
+
+def superadmin_required(current_user: User = Depends(get_current_user)) -> User:
+    if current_user.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Superadmin access required")
     return current_user
 
 
@@ -81,15 +88,25 @@ def get_audit_log(
 
 @router.delete("/purge", response_model=AuditLogPurgeResponse)
 def purge_audit_logs(
+    request: Request,
     keep_days: int = Query(30, ge=1, le=3650, description="Keep only the most recent N days"),
     db: Session = Depends(get_db),
-    _admin: User = Depends(admin_required),
+    admin: User = Depends(superadmin_required),
 ):
     cutoff = utc_now() - timedelta(days=int(keep_days))
     deleted = (
         db.query(AuditLog)
         .filter(AuditLog.created_at < cutoff)
         .delete(synchronize_session=False)
+    )
+    write_audit_log(
+        db,
+        category="crud",
+        action="audit_logs.purged",
+        entity_type="audit_log",
+        actor=admin,
+        request=request,
+        metadata={"deleted_count": int(deleted or 0), "keep_days": int(keep_days)},
     )
     db.commit()
     return AuditLogPurgeResponse(deleted=int(deleted or 0))

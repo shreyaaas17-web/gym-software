@@ -18,6 +18,7 @@ from app.api.v1.notifications import router as notifications_router
 from app.api.v1.admin_payouts import router as admin_payouts_router
 from app.api.v1.admin_payout_requests import router as admin_payout_requests_router
 from app.api.v1.admin_audit_logs import router as admin_audit_logs_router
+from app.api.v1.admin_support import router as admin_support_router
 from app.api.v1.admin_verifications import router as admin_verifications_router
 from app.api.v1.admin_invites import router as admin_invites_router
 from app.api.v1.admin_users import router as admin_users_router
@@ -31,6 +32,7 @@ from app.api.v1.admin_subscriptions import router as admin_subscriptions_router
 from app.api.v1.paystack_webhook import router as paystack_webhook_router
 from app.api.v1.gymflow import router as gymflow_router
 from app.api.v1.events import router as events_router
+from app.api.v1.support import router as support_router
 from app.core.database import engine
 from app.api.ws.chat import websocket_endpoint
 from app.middleware.request_context import RequestContextMiddleware
@@ -273,6 +275,7 @@ app.include_router(messaging_router, prefix=base + "/messages")
 app.include_router(admin_payouts_router, prefix=base + "/admin/payouts")
 app.include_router(admin_payout_requests_router, prefix=base + "/admin/payout-requests")
 app.include_router(admin_audit_logs_router, prefix=base + "/admin/audit-logs")
+app.include_router(admin_support_router, prefix=base + "/admin/support/requests")
 app.include_router(admin_verifications_router, prefix=base + "/admin/verifications")
 app.include_router(admin_invites_router, prefix=base + "/admin/admin-invites")
 app.include_router(admin_users_router, prefix=base + "/admin/users")
@@ -286,6 +289,7 @@ app.include_router(admin_subscriptions_router, prefix=base + "/admin/subscriptio
 app.include_router(paystack_webhook_router, prefix=base + "/paystack")
 app.include_router(gymflow_router, prefix=base + "/gymflow")
 app.include_router(events_router, prefix=base + "/events")
+app.include_router(support_router, prefix=base + "/support")
 
 app.add_api_websocket_route("/ws/chat", websocket_endpoint, name="websocket_messages")
 

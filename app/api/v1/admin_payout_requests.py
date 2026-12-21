@@ -1,7 +1,7 @@
 """Admin review of gym payout requests; this router never initiates transfers."""
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -10,6 +10,7 @@ from app.core.time import utc_now
 from app.models.financials import GymPayoutRequest
 from app.models.users import User
 from app.schemas.payouts import GymPayoutRequestDecision, GymPayoutRequestOut
+from app.services.audit_log_service import write_audit_log
 
 
 router = APIRouter(tags=["Admin | Payout Requests"])
@@ -44,6 +45,7 @@ def list_payout_requests(
 def decide_payout_request(
     request_id: str,
     body: GymPayoutRequestDecision,
+    request: Request,
     db: Session = Depends(get_db),
     admin: User = Depends(admin_required),
 ):
@@ -72,9 +74,24 @@ def decide_payout_request(
         db.rollback()
         raise HTTPException(status_code=409, detail="Payout request has already been reviewed")
 
-    db.commit()
     payout_request = db.get(GymPayoutRequest, request_id)
-    if not payout_request:
+    if payout_request is None:
+        db.rollback()
         raise HTTPException(status_code=404, detail="Payout request not found")
+    write_audit_log(
+        db,
+        category="crud",
+        action=f"gym_payout_request.{body.decision}_record_only",
+        entity_type="gym_payout_request",
+        entity_id=request_id,
+        actor=admin,
+        request=request,
+        metadata={
+            "gym_id": payout_request.gym_id,
+            "amount": str(payout_request.amount),
+            "currency": payout_request.currency,
+        },
+    )
+    db.commit()
     db.refresh(payout_request)
     return payout_request

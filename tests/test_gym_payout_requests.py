@@ -2,6 +2,9 @@ import unittest
 from decimal import Decimal
 from unittest.mock import patch
 
+from sqlalchemy import text
+
+from app.models.audit_logs import AuditLog
 from app.models.financials import GymPayoutRequest
 from app.models.gyms import Gym
 from tests import test_payment_phase2 as payments
@@ -14,6 +17,13 @@ class GymPayoutRequestTests(unittest.TestCase):
     def setUp(self):
         payments.PaymentPhase2Tests.setUp(self)
         GymPayoutRequest.__table__.create(self.engine, checkfirst=True)
+        metadata_column = AuditLog.__table__.c["metadata"]
+        original_default = metadata_column.server_default
+        try:
+            metadata_column.server_default = text("'{}'")
+            AuditLog.__table__.create(self.engine, checkfirst=True)
+        finally:
+            metadata_column.server_default = original_default
         self.owner = self.make_user("request-gym-owner", "gym_owner")
         self.admin = self.make_user("request-admin", "admin")
         self.db.add(
@@ -72,6 +82,11 @@ class GymPayoutRequestTests(unittest.TestCase):
         self.assertEqual(approved.json()["decision_by"], self.admin.user_id)
         self.assertEqual(approved.json()["decision_note"], "Reviewed for settlement")
         self.assertIsNotNone(approved.json()["decision_at"])
+        audit_entry = self.db.query(AuditLog).filter(
+            AuditLog.entity_id == request["request_id"]
+        ).one()
+        self.assertEqual(audit_entry.action, "gym_payout_request.approved_record_only")
+        self.assertEqual(audit_entry.actor_user_id, self.admin.user_id)
         provider_post.assert_not_called()
 
         duplicate_decision = self.client.post(

@@ -59,6 +59,7 @@ from .referrals import (
 from .events import GymEvent, GymEventRegistration
 from .workout_history import WorkoutHistory
 from .member_profiles import MemberProfile
+from .support import SupportRequest
 
 # Verification system
 from .verifications import VerificationApplication, VerificationDocument
@@ -109,6 +110,7 @@ __all__ = [
     "GymEvent", "GymEventRegistration",
     "WorkoutHistory",
     "MemberProfile",
+    "SupportRequest",
     
     # Verification
     "VerificationApplication", "VerificationDocument",

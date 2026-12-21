@@ -170,7 +170,7 @@
   }
 
   /* ================= ADMIN ================= */
-  const tabs = { approvals: (el) => window.gfAdminApprovals(el), memberships: (el) => window.gfAdminMemberships(el), reports: (el) => window.gfAdminCampaignReports(el), payouts: adminPayoutRequests, verifications: adminVerifications, gyms: adminGyms, users: adminUsers };
+  const tabs = { approvals: (el) => window.gfAdminApprovals(el), memberships: (el) => window.gfAdminMemberships(el), reports: (el) => window.gfAdminCampaignReports(el), payouts: adminPayoutRequests, verifications: adminVerifications, gyms: adminGyms, users: adminUsers, support: adminSupportRequests, audit: adminAuditLogs };
   async function admin() {
     app.innerHTML = `<section class="section"><h2>Admin dashboard</h2><p class="sub">Approve new gyms, watch memberships, manage users.</p><div id="aStats"></div>
       <div class="toggle" id="aTabs">${Object.keys(tabs).map((t, i) => `<button data-t="${t}" class="${i ? "" : "on"}">${t}</button>`).join("")}</div><div id="aBody"></div></section>`;
@@ -275,6 +275,70 @@
       `<select id="prs"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="">All statuses</option></select>`,
       load,
     );
+  }
+
+  function adminSupportRequests(el) {
+    const load = async () => {
+      const list = $("#aList");
+      list.innerHTML = skeletons(2);
+      try {
+        const status = $("#srs").value;
+        const query = status ? `?status=${encodeURIComponent(status)}` : "";
+        const rows = await getAuth(`/admin/support/requests${query}`);
+        list.innerHTML = rows.length ? rows.map((item) => `
+          <article class="card" style="margin-bottom:14px">
+            <div class="meta"><span class="chip">${esc(item.category)}</span><span class="chip ${item.status === "open" ? "hot" : ""}">${esc(item.status.replace("_", " "))}</span></div>
+            <h3>${esc(item.subject)}</h3><p>Requester: ${esc(item.user_id)} · submitted ${when(item.created_at)}</p>
+            <p style="white-space:pre-wrap">${esc(item.message)}</p>
+            ${item.admin_response ? `<p><b>Current reply</b><br>${esc(item.admin_response)}</p>` : ""}
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${item.status === "open" ? `<button class="btn ghost small" data-support-status="in_progress" data-id="${esc(item.request_id)}">Start review</button>` : ""}
+              ${!["resolved", "closed"].includes(item.status) ? `<button class="btn small" data-support-status="resolved" data-id="${esc(item.request_id)}">Resolve</button>` : ""}
+              ${item.status !== "closed" ? `<button class="btn ghost small" data-support-status="closed" data-id="${esc(item.request_id)}">Close</button>` : ""}
+              ${["resolved", "closed"].includes(item.status) ? `<button class="btn ghost small" data-support-status="in_progress" data-id="${esc(item.request_id)}">Reopen</button>` : ""}
+            </div>
+          </article>`).join("") : `<div class="empty">No support requests found.</div>`;
+        list.querySelectorAll("[data-support-status]").forEach((button) => {
+          button.onclick = () => {
+            const response = prompt("Optional reply to the requester:");
+            if (response === null) return;
+            const body = { status: button.dataset.supportStatus };
+            if (response.trim()) body.admin_response = response.trim();
+            run(() => api(`/admin/support/requests/${button.dataset.id}`, {
+              method: "PATCH",
+              auth: true,
+              body,
+            }), load);
+          };
+        });
+      } catch (error) {
+        list.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+      }
+    };
+    filters(el, `<select id="srs"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option><option value="">All statuses</option></select>`, load);
+  }
+
+  function adminAuditLogs(el) {
+    const load = async () => {
+      const list = $("#aList");
+      list.innerHTML = skeletons(2);
+      try {
+        const params = new URLSearchParams({ limit: "100" });
+        if ($("#alc").value) params.set("category", $("#alc").value);
+        if ($("#ala").value.trim()) params.set("action", $("#ala").value.trim());
+        const rows = await getAuth(`/admin/audit-logs/?${params.toString()}`);
+        list.innerHTML = rows.length ? `<div class="card" style="overflow-x:auto"><table class="table">
+          <thead><tr><th>Time</th><th>Category</th><th>Action</th><th>Entity</th><th>Actor</th><th>Request ID</th></tr></thead>
+          <tbody>${rows.map((entry) => `<tr>
+            <td>${esc(when(entry.created_at))}</td><td>${esc(entry.category)}</td><td>${esc(entry.action)}</td>
+            <td>${esc(entry.entity_type)} ${entry.entity_id ? `· ${esc(entry.entity_id)}` : ""}</td>
+            <td>${esc(entry.actor_role || "system")} ${entry.actor_user_id ? `· ${esc(entry.actor_user_id)}` : ""}</td>
+            <td>${esc(entry.request_id || "")}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">No audit entries match these filters.</div>`;
+      } catch (error) {
+        list.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+      }
+    };
+    filters(el, `<select id="alc"><option value="">All categories</option><option value="crud">CRUD</option><option value="money">Money</option><option value="security">Security</option></select><input id="ala" placeholder="Exact action">`, load);
   }
 
   /* ---------- Send each role to its own dashboard ---------- */
