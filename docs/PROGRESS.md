@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[####################----]  10 of 12 phases done (83%)
+[######################--]  11 of 12 phases done (92%)
 ```
 
-- **Done (10):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history, Phase 8 Staff access and payout request review, Phase 9 Admin controls, auditability, and support workflows
-- **Next:** Phase 10 Security, privacy, accessibility, and performance hardening
-- **Pending (2):** Phases 10 to 11, done one by one in order
+- **Done (11):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history, Phase 8 Staff access and payout request review, Phase 9 Admin controls, auditability, and support workflows, Phase 10 Security, privacy, accessibility, and performance hardening
+- **Next:** Phase 11 Deployment, monitoring, backups, and release readiness
+- **Pending (1):** Phase 11
 
 ### Phase 3 checklist
 
@@ -32,7 +32,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 7 | Fitness plans, workout history, and member-facing experiences | [x] |
 | 8 | Gym-owner operations, staff access, and payout controls | [x] |
 | 9 | Admin controls, auditability, and support workflows | [x] |
-| 10 | Security, privacy, accessibility, and performance hardening | [~] |
+| 10 | Security, privacy, accessibility, and performance hardening | [x] |
 | 11 | Deployment, monitoring, backups, and release readiness | [ ] |
 
 ## Phase 0 notes
@@ -175,5 +175,5 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 
 ## Phase 10 progress
 
-- In progress: rate-limit key exhaustion now blocks new keys rather than clearing active counters; added a regression test. The app now has a keyboard-visible skip link to its main content.
-- Local verification: Ruff passes; pytest passes (152 tests); the Mypy baseline passes with 696 diagnostics across 145 files; Alembic reports one head (`e20a7f4b6c91`). CI is pending.
+- Rate-limit key exhaustion now blocks new keys rather than clearing active counters; a regression test covers the bounded behavior. The app has a keyboard-visible skip link to main content.
+- Verification: Ruff passes; pytest passes (152 tests); the Mypy baseline passes with 696 diagnostics across 145 files; Alembic reports one head (`e20a7f4b6c91`). CI run #48 passed lint, migration/tests, legacy upgrade, and typecheck.
