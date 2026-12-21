@@ -8,6 +8,7 @@ from app.api.v1.users import router as user_router
 from app.api.v1.payments import router as payment_router
 from app.api.v1.dieticians import router as dietician_router
 from app.api.v1.member import router as member_router
+from app.api.v1.member_profile import router as member_profile_router
 from app.api.v1.owner import router as owner_router
 from app.api.v1.planner import router as planner_router
 from app.api.v1.fitness import router as fitness_router
@@ -258,6 +259,7 @@ app.include_router(dietician_router, prefix=base + "/dieticians")
 app.include_router(auth_router, prefix=base + "/auth")
 app.include_router(gym_router, prefix=base + "/gyms")
 app.include_router(member_router, prefix=base + "/member")
+app.include_router(member_profile_router, prefix=base + "/member/profile")
 app.include_router(owner_router, prefix=base + "/owner")
 app.include_router(planner_router, prefix=base + "/planner")
 app.include_router(fitness_router, prefix=base + "/fitness")
