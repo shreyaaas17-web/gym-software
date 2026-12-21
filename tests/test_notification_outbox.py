@@ -3,9 +3,12 @@ from unittest.mock import patch
 
 from sqlalchemy import create_engine
 from sqlalchemy import event
+from sqlalchemy.exc import UnboundExecutionError
+from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+import pytest
 
 from app.core.database import Base
 from app.core.time import utc_now
@@ -220,6 +223,14 @@ class TestNotificationOutbox:
         assert len(recovered) == 1
         assert recovered[0].delivery_id == claimed[0].delivery_id
         assert recovered[0].worker_id == "worker-two"
+
+    def test_claim_requires_a_bound_database_session(self):
+        unbound_session = Session()
+        try:
+            with pytest.raises(UnboundExecutionError):
+                claim_pending_deliveries(unbound_session)
+        finally:
+            unbound_session.close()
 
     def test_transient_failure_sets_exponential_backoff_then_fails_at_limit(self):
         self.enqueue()

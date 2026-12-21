@@ -54,8 +54,9 @@ def claim_pending_deliveries(
     stale_before = now - LOCK_LEASE
     worker_id = worker_id or str(uuid4())
     eligible = _claim_filter(now, stale_before)
+    dialect_name = db.get_bind().dialect.name
 
-    if db.bind.dialect.name == "sqlite":
+    if dialect_name == "sqlite":
         candidate_ids = (
             select(NotificationOutbox.delivery_id)
             .where(eligible)
@@ -86,7 +87,7 @@ def claim_pending_deliveries(
         db.query(NotificationOutbox)
         .filter(eligible)
         .order_by(NotificationOutbox.created_at, NotificationOutbox.delivery_id)
-        .with_for_update(skip_locked=db.bind.dialect.name == "postgresql")
+        .with_for_update(skip_locked=dialect_name == "postgresql")
         .limit(limit)
         .all()
     )

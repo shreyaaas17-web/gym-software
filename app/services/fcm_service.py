@@ -50,7 +50,14 @@ class FCMService:
             logger.error(f"Failed to initialize Firebase: {e}")
             self.enabled = False
 
-    def _send_fcm(self, tokens: List[str], title: str, body: str, data: dict = None, image_url: str = None) -> dict:
+    def _send_fcm(
+        self,
+        tokens: List[str],
+        title: str,
+        body: str,
+        data: dict | None = None,
+        image_url: str | None = None,
+    ) -> dict:
         """Internal method to send FCM push"""
         if not self.enabled or not tokens:
             return {
@@ -159,8 +166,8 @@ class FCMService:
         body: str,
         notification_type: str = "info",
         scope: str = "individual",
-        data: dict = None,
-        image_url: str = None,
+        data: dict | None = None,
+        image_url: str | None = None,
         send_push: bool = True,
         sent_by_user_id: str | None = None,
         sent_by_role: str | None = None,
@@ -249,8 +256,8 @@ class FCMService:
         title: str,
         body: str,
         notification_type: str = "info",
-        data: dict = None,
-        image_url: str = None,
+        data: dict | None = None,
+        image_url: str | None = None,
         send_push: bool = True,
         sent_by_user_id: str | None = None,
         sent_by_role: str | None = None,

@@ -43,6 +43,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Demo rows are tagged and excluded from production ORM reads. The seed script refuses production and requires `SEED_USER_PASSWORD`.
 - Gym-membership and platform subscription checkout use Razorpay test credentials by default; payment activation depends on server-side provider verification rather than browser claims.
 - Runtime and developer dependencies are separated. CI is configured for fresh migrations and upgrades from the previous head with legacy gym-flow tables present; its PostgreSQL jobs have not yet run in this environment.
+- Separate follow-up task: establish a Mypy baseline and reduce existing type debt before making the CI typecheck job blocking. After adding missing package initializers, `mypy app` reports 725 errors in 67 of 130 source files: `assignment` 294, `arg-type` 288, `var-annotated` 86, `union-attr` 12, `call-overload` 11, `call-arg` 7, `index` 7, `operator` 4, `import-untyped` 4, `return-value` 3, `dict-item` 3, `misc` 2, `attr-defined` 1, `list-item` 1, `typeddict-item` 1, and `method-assign` 1. Most remaining model errors arise from legacy SQLAlchemy `Column` declarations.
 
 ## Phase 1 progress
 
@@ -76,7 +77,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Worker usage, production: run `python -m app.workers.notification_outbox` as a separate supervised process/container with the API's application environment and database configuration. PostgreSQL row locking allows multiple worker instances.
 - Verified Step 2: `python -m ruff check .` passes; `python -m pytest -q` passes (54 tests); `python -m alembic heads` reports one head (`e7b6c4a9d2f1`).
 - Verified Step 3: `python -m ruff check .` passes; `python -m pytest -q` passes (63 tests).
-- Verified Step 4: `python -m alembic heads` reports one head; `python -m ruff check .` and `python -m pytest -q` pass. CI remains pending; Phase 3 is not complete.
+- Verified Step 4: `python -m alembic heads` reports one head; `python -m ruff check .` passes; `python -m pytest -q` passes (73 tests). CI remains pending; Phase 3 is not complete.
 
 ## Phase 2 close-out (2026-12-21)
 
