@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[################--------]  8 of 12 phases done (67%)
+[##################------]  9 of 12 phases done (75%)
 ```
 
-- **Done (8):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history
-- **Next:** Phase 8 Gym-owner operations, staff access, and payout controls
-- **Pending (4):** Phases 8 to 11, done one by one in order
+- **Done (9):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history, Phase 8 Staff access and payout request review
+- **Next:** Phase 9 Admin controls, auditability, and support workflows
+- **Pending (3):** Phases 9 to 11, done one by one in order
 
 ### Phase 3 checklist
 
@@ -30,7 +30,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 5 | Events, registrations, ticket inventory, and check-in | [x] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [x] |
 | 7 | Fitness plans, workout history, and member-facing experiences | [x] |
-| 8 | Gym-owner operations, staff access, and payout controls | [~] |
+| 8 | Gym-owner operations, staff access, and payout controls | [x] |
 | 9 | Admin controls, auditability, and support workflows | [ ] |
 | 10 | Security, privacy, accessibility, and performance hardening | [ ] |
 | 11 | Deployment, monitoring, backups, and release readiness | [ ] |
@@ -164,4 +164,4 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 
 - Gym owners can assign and remove staff. Active staff can check in confirmed event tickets only for gyms to which they are assigned; they cannot view member rosters or owner reports. Members see their ticket ID for staff check-in.
 - Owners can submit payout requests in the gym's configured currency. Platform admins can approve or reject each request once; request, reviewer, timestamp, and note are retained. This flow has no provider recipient data or transfer operation, and approval does not move money.
-- Added additive migration `d94e6f2a1c30`; migration tests preserve existing staff and payout records. Owner and admin screens support staff assignments, payout requests, and review. Phase 8 remains in progress until CI is green.
+- Added additive migration `d94e6f2a1c30`; migration tests preserve existing staff and payout records. Owner and admin screens support staff assignments, payout requests, and review. Local verification: Ruff passes; pytest passes (147 tests); Mypy baseline passes at 696 diagnostics; Alembic has one head; all three changed JavaScript files pass `node --check`. CI run #44 passed all jobs.
