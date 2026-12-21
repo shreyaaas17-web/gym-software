@@ -39,4 +39,22 @@ must preserve existing data through additive, reviewed migrations.
 
 Complete and validate one phase before starting the next. Record implementation
 decisions and verification commands before advancing.
-- CI passes on main (merge commit fd6eabb). Open items: lint/type-check in CI, security headers and CSP, rate limiting, template leftovers.
+- CI passes on main (merge commit fd6eabb).
+
+## Phase 0 close-out
+
+Open items from the previous review, now addressed in code:
+
+- Security headers and CSP: one middleware (`app/middleware/security_headers.py`) sets every response header. The CSP is enforced; it was already enforced by `RequestContextMiddleware`, which also sent a duplicate report-only policy that is now gone. HSTS is added in production.
+- Rate limiting: `app/middleware/rate_limit.py`, per client IP and in memory per worker. POSTs under `/api/v1/auth/` get 20/min and everything else 300/min. Static files, health checks, webhooks and CORS preflights are exempt. Tune with `RATE_LIMIT_*` and `TRUST_PROXY_HEADERS` (see `.env.example`). Move the counters to Redis before running several workers.
+- Lint and type-check: `ruff check .` stays a blocking job. A `typecheck` job runs `mypy app` as non-blocking until the baseline is clean. Broader ruff rules (unused imports, style) remain debt for Phase 10.
+- Template leftovers: `frontend/index.html` has no placeholder content or inline scripts; only "(template)" comments remain. The other frontend files were not audited.
+
+These changes were written without running the test suite. Phase 0 stays [~] until both commands pass:
+
+```powershell
+ruff check .
+python -m pytest -q
+```
+
+Then push and confirm both PostgreSQL CI jobs are green, and mark Phase 0 [x].

@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["dev", "staging", "prod"] = "dev"
     SQLALCHEMY_ECHO: bool = False
 
+    # In-process request throttling (per client IP, per worker). Set TRUST_PROXY_HEADERS
+    # only when exactly one trusted reverse proxy sets X-Forwarded-For.
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_DEFAULT_PER_MINUTE: int = Field(default=300, ge=1)
+    RATE_LIMIT_AUTH_PER_MINUTE: int = Field(default=20, ge=1)
+    TRUST_PROXY_HEADERS: bool = False
+
     SUBSCRIPTION_PENDING_THRESHOLD_HOURS: int = 24
 
     FIREBASE_CREDENTIALS: Optional[str] = None

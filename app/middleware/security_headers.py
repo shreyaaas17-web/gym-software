@@ -3,28 +3,27 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import settings
 
+# Single source of truth for response security headers (RequestContextMiddleware
+# only handles request ids). The CSP is enforced and matches the CDNs index.html loads.
+CSP_POLICY = (
+    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
+    "form-action 'self'; script-src 'self' https://unpkg.com https://ajax.googleapis.com "
+    "https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com "
+    "https://use.fontawesome.com https://cdn.jsdelivr.net https://unpkg.com; "
+    "font-src 'self' data: https://fonts.gstatic.com https://use.fontawesome.com "
+    "https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; "
+    "connect-src 'self' https: wss:; frame-src 'self' https:"
+)
+
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(self), geolocation=(self), microphone=()",
     "Cross-Origin-Opener-Policy": "same-origin",
+    "Content-Security-Policy": CSP_POLICY,
 }
-
-# Report-only first: violations appear in the browser console without breaking pages.
-# Switch to "Content-Security-Policy" once the console is clean.
-CSP_HEADER = "Content-Security-Policy-Report-Only"
-CSP_POLICY = (
-    "default-src 'self'; "
-    "script-src 'self' https://cdnjs.cloudflare.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src 'self' https://fonts.gstatic.com data:; "
-    "img-src 'self' data: blob: https:; "
-    "connect-src 'self' ws: wss:; "
-    "frame-ancestors 'none'; "
-    "base-uri 'self'; "
-    "form-action 'self'"
-)
 HSTS_VALUE = "max-age=31536000; includeSubDomains"
 
 
@@ -43,7 +42,6 @@ class SecurityHeadersMiddleware:
                 headers = MutableHeaders(scope=message)
                 for name, value in SECURITY_HEADERS.items():
                     headers.setdefault(name, value)
-                headers.setdefault(CSP_HEADER, CSP_POLICY)
                 if self.is_production:
                     headers.setdefault("Strict-Transport-Security", HSTS_VALUE)
             await send(message)

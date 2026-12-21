@@ -23,6 +23,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
     """
     Adds a stable per-request request_id for correlation and audit logging.
     If the caller provides X-Request-Id, we reuse it (up to a reasonable length).
+    Security headers (CSP etc.) live in SecurityHeadersMiddleware.
     """
 
     async def dispatch(self, request: Request, call_next):
@@ -36,19 +37,4 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
         response = await call_next(request)
         response.headers["x-request-id"] = request_id
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = "camera=(self), geolocation=(self), microphone=()"
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
-            "form-action 'self'; script-src 'self' https://unpkg.com https://ajax.googleapis.com "
-            "https://cdn.jsdelivr.net; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com "
-            "https://use.fontawesome.com https://cdn.jsdelivr.net https://unpkg.com; "
-            "font-src 'self' data: https://fonts.gstatic.com https://use.fontawesome.com "
-            "https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; "
-            "connect-src 'self' https: wss:; frame-src 'self' https:"
-        )
         return response
-
