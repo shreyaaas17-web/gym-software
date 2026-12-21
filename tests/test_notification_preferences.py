@@ -127,9 +127,35 @@ def test_preferences_migration_preserves_existing_database_rows(tmp_path):
     database_path = tmp_path / "existing-users.db"
     with sqlite3.connect(database_path) as connection:
         connection.execute("CREATE TABLE users (user_id VARCHAR PRIMARY KEY)")
+        connection.execute("CREATE TABLE gyms (gym_id VARCHAR PRIMARY KEY)")
+        connection.execute(
+            "CREATE TABLE payments (payment_id VARCHAR PRIMARY KEY, user_id VARCHAR, "
+            "gym_id VARCHAR, amount NUMERIC, status VARCHAR)"
+        )
+        connection.execute(
+            "CREATE TABLE gym_memberships (membership_id VARCHAR PRIMARY KEY, user_id VARCHAR, "
+            "gym_id VARCHAR, payment_id VARCHAR, status VARCHAR)"
+        )
         connection.execute(
             "INSERT INTO users (user_id) VALUES (?)",
             ("existing-user-before-preferences",),
+        )
+        connection.execute("INSERT INTO gyms (gym_id) VALUES (?)", ("existing-gym",))
+        connection.execute(
+            "INSERT INTO payments (payment_id, user_id, gym_id, amount, status) "
+            "VALUES (?, ?, ?, ?, ?)",
+            ("existing-payment", "existing-user-before-preferences", "existing-gym", 1500, "succeeded"),
+        )
+        connection.execute(
+            "INSERT INTO gym_memberships (membership_id, user_id, gym_id, payment_id, status) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (
+                "existing-membership",
+                "existing-user-before-preferences",
+                "existing-gym",
+                "existing-payment",
+                "active",
+            ),
         )
         connection.execute(
             "CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL PRIMARY KEY)"
@@ -157,8 +183,19 @@ def test_preferences_migration_preserves_existing_database_rows(tmp_path):
             "SELECT user_id FROM users"
         ).fetchone() == ("existing-user-before-preferences",)
         assert connection.execute(
+            "SELECT payment_id, amount, status FROM payments"
+        ).fetchone() == ("existing-payment", 1500, "succeeded")
+        assert connection.execute(
+            "SELECT membership_id, payment_id, status FROM gym_memberships"
+        ).fetchone() == ("existing-membership", "existing-payment", "active")
+        assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("c2a8f4d1e690",)
+        ).fetchone() == ("41c7e9a2d613",)
         assert connection.execute(
             "SELECT COUNT(*) FROM notification_preferences"
         ).fetchone() == (0,)
+        for table_name in ("gym_campaigns", "gym_offers", "gym_offer_redemptions"):
+            assert connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+                (table_name,),
+            ).fetchone() == (table_name,)

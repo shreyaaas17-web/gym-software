@@ -22,6 +22,7 @@ async function startRazorpayCheckout(checkout, verifyPath = "/payments/verify/")
     name: "IMPULSO",
     description: "Membership subscription",
     order_id: checkout.order_id,
+    timeout: 1800,
     handler: async (response) => {
       try {
         const result = await post(verifyPath + encodeURIComponent(checkout.reference), response);

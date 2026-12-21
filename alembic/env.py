@@ -31,6 +31,7 @@ import app.models.relationships
 import app.models.verifications
 import app.models.leads
 import app.models.memberships
+import app.models.offers
 
 # Get Alembic config
 config = context.config

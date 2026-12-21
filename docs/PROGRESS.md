@@ -26,7 +26,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 1 | Gym and member profiles, onboarding, verification, and approval workflows | [x] |
 | 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [x] |
 | 3 | Notifications, delivery outbox, preferences, and retry handling | [x] |
-| 4 | Offers, referral attribution, and campaign reporting | [ ] |
+| 4 | Offers, referral attribution, and campaign reporting | [~] |
 | 5 | Events, registrations, ticket inventory, and check-in | [ ] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [ ] |
 | 7 | Fitness plans, workout history, and member-facing experiences | [ ] |
@@ -42,7 +42,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Timestamp values are normalized to aware UTC in application code and ORM results.
 - Demo rows are tagged and excluded from production ORM reads. The seed script refuses production and requires `SEED_USER_PASSWORD`.
 - Gym-membership and platform subscription checkout use Razorpay test credentials by default; payment activation depends on server-side provider verification rather than browser claims.
-- Runtime and developer dependencies are separated. CI is configured for fresh migrations and upgrades from the previous head with legacy gym-flow tables present; its PostgreSQL jobs have not yet run in this environment.
+- Runtime and developer dependencies are separated. On main commit `70eb1ab`, CI run #31 passed lint, the fresh-schema migration/test job, the legacy gym-flow upgrade job, and the blocking Mypy baseline check.
 - Separate follow-up task: reduce the existing Mypy debt under `mypy-baseline.json`. The blocking CI check pins Mypy 1.14.1, compares normalized diagnostic counts (including duplicate counts), ignores source line numbers, and fails on incomplete/crashed runs. At baseline creation, `mypy app` reported 725 errors in 67 of 130 source files: `assignment` 294, `arg-type` 288, `var-annotated` 86, `union-attr` 12, `call-overload` 11, `call-arg` 7, `index` 7, `operator` 4, `import-untyped` 4, `return-value` 3, `dict-item` 3, `misc` 2, `attr-defined` 1, `list-item` 1, `typeddict-item` 1, and `method-assign` 1. Most remaining model errors arise from legacy SQLAlchemy `Column` declarations.
 
 ## Phase 1 progress
@@ -109,11 +109,27 @@ Open items from the previous review, now addressed in code:
 - Lint and type-check: `ruff check .` is blocking. The `typecheck` job is blocking on new Mypy diagnostics using a pinned-version multiset baseline; existing debt remains tracked separately. Broader ruff rules (unused imports, style) remain debt for Phase 10.
 - Template leftovers: `frontend/index.html` has no placeholder content or inline scripts; only "(template)" comments remain. The other frontend files were not audited.
 
-These changes were written without running the test suite. Phase 0 stays [~] until both commands pass:
+Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, migrations/tests, legacy gym-flow upgrade, and the blocking Mypy baseline check.
 
-```powershell
-ruff check .
-python -m pytest -q
-```
+## Deferred items
 
-Then push and confirm both PostgreSQL CI jobs are green, and mark Phase 0 [x].
+- Phase 2: member subscription cancellation/renewal is planned for Phase 6; automated recurring charges remain post-launch work.
+- Phase 2: owner payouts via Razorpay Route or RazorpayX remain pending for Phase 8.
+- Phase 0/10: the Mypy baseline now records 697 existing diagnostics across 133 checked source files (reduced from 725); continue reducing this debt without weakening the blocking new-error check.
+- Phase 0/10: audit the remaining frontend files and consider broader Ruff rules.
+- Phase 0/11: rate-limit counters are in memory per worker; move them to Redis before running multiple API workers.
+
+## Phase 4 progress
+
+- Part 1 (offers) is approved for implementation; stop for approval before Part 2 (referrals/credits/refunds) and again before Part 3 (campaign reports).
+- V1 offers are gym-owner-funded and limited to the owner's gyms. Platform-funded discounts remain deferred until payouts are defined. Discounts are percentage or fixed amounts calculated in integer paise, and at least 100 paise must remain payable.
+- Checkout reservations expire locally after 30 minutes, matching the Razorpay Checkout timeout. Do not send `expire_by`; Razorpay orders are not provider-expiring.
+- Before releasing an expired reservation, check the Razorpay order and its payments. Fulfil any captured payment; keep the reservation if a payment is authorized or the provider check fails; otherwise release it.
+- Reconciliation runs in a scheduled worker and opportunistically during the next checkout for the same benefit. A verified late capture still fulfils the membership at the quoted price, even if the offer has since been reused, and is logged for review.
+- Part 1 tests must cover abandoned checkout, late capture, duplicate webhooks, and concurrent checkout attempts.
+- Part 2 will add member referrals, owner-set referral discount/credit rules, credit reservations and ledger, and signature-verified idempotent Razorpay refund recording (including partial refunds). Part 3 will add owner-scoped and platform-admin aggregate reports with no invitee personal data exposed to gym owners.
+- Part 1 implementation: gym owners can create and deactivate campaigns/offers through owner-scoped API routes; members can enter a code at Join. Discounts use integer paise, are capped so at least ₹1 remains payable, and are stored with the payment quote and one-per-member redemption.
+- Offer orders are created server-side. Local reservations expire after 30 minutes; Razorpay `expire_by` is not sent. `python -m app.workers.offer_reservations` reconciles expired reservations continuously; `--once` runs one pass. Before release it checks the provider order and payment list, fulfills captures, retains authorized/provider-error cases for retry, and releases only when no capture or authorization exists. The same reconciliation runs opportunistically on the next checkout for that member/plan.
+- A verified late capture still activates the membership and one invoice at the stored quoted amount; a reconciliation event is created for owner/admin review. The Razorpay Checkout timeout is 30 minutes.
+- Part 1 tests cover server-priced discounts, the ₹1 minimum, overlapping checkout attempts, abandoned reservations, capture/authorization/provider-error reconciliation, late capture after release and after offer reuse, and duplicate offer webhooks. The additive migration test preserves existing payment and membership rows. Local checks: Alembic has one head (`41c7e9a2d613`); Ruff passes; pytest passes (88 tests); the updated Mypy baseline records 697 diagnostics across 133 checked files.
+- Part 1 is implemented; Phase 4 remains in progress. Stop here for approval before referrals/credits/refunds (Part 2), and again before campaign reporting (Part 3).

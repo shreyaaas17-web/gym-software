@@ -52,6 +52,8 @@
         <div><span>Duration</span><b>${esc(p.duration_days)} days</b></div>
       </div>
       <p class="fitness-muted">Total ${money(p.total_price)}. Test mode: no real money is taken.</p>
+      <label for="gfOfferCode">Offer code (optional)</label>
+      <input id="gfOfferCode" type="text" maxlength="32" autocomplete="off" placeholder="Enter offer code">
       <button class="btn" type="button" id="gfPay">Pay with Razorpay</button>`);
     $("#gfPay").onclick = async () => {
       const button = $("#gfPay");
@@ -64,7 +66,11 @@
           location.hash = "#/onboarding";
           return;
         }
-        const checkout = await post("/gymflow/join", { plan_id: planId });
+        const offerCode = $("#gfOfferCode").value.trim();
+        const checkout = await post("/gymflow/join", {
+          plan_id: planId,
+          ...(offerCode ? { offer_code: offerCode } : {}),
+        });
         closeModal();
         await startRazorpayCheckout(checkout, "/gymflow/join/verify/");
       } catch (error) {

@@ -1,6 +1,6 @@
 {
   "mypy_version": "1.14.1",
-  "checked_source_files": 130,
+  "checked_source_files": 133,
   "diagnostics": [
     {
       "path": "app/api/v1/admin_dieticians.py",
@@ -767,36 +767,6 @@
     {
       "path": "app/api/v1/gymflow.py",
       "code": "arg-type",
-      "message": "Argument \"order_id\" to \"verify_payment_signature\" of \"RazorpayService\" has incompatible type \"ColumnElement[Any]\"; expected \"str\"",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "arg-type",
-      "message": "Argument \"receipt\" to \"create_order\" of \"RazorpayService\" has incompatible type \"Column[str]\"; expected \"str\"",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"Decimal\" has incompatible type \"Column[Any] | Any\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"Decimal\" has incompatible type \"Column[Any]\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
-      "count": 3
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"_months\" has incompatible type \"Column[int] | Any\"; expected \"int\"",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "arg-type",
       "message": "Argument 1 to \"_months\" has incompatible type \"Column[int]\"; expected \"int\"",
       "count": 1
     },
@@ -809,79 +779,25 @@
     {
       "path": "app/api/v1/gymflow.py",
       "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"ColumnElement[Any]\", variable has type \"Column[Any]\")",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"Decimal\", variable has type \"Column[Any]\")",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"bool\", variable has type \"Column[bool]\")",
       "count": 1
     },
     {
       "path": "app/api/v1/gymflow.py",
       "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"dict[str, Any]\", variable has type \"Column[Any]\")",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
-      "count": 4
+      "count": 3
     },
     {
       "path": "app/api/v1/gymflow.py",
       "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
-      "count": 2
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "dict-item",
-      "message": "Dict entry 1 has incompatible type \"str\": \"Column[str] | Any\"; expected \"str\": \"str\"",
       "count": 1
     },
     {
       "path": "app/api/v1/gymflow.py",
       "code": "operator",
       "message": "Unsupported operand types for * (\"float\" and \"int\")",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"GymPlan | None\" has no attribute \"duration_days\"",
-      "count": 2
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"GymPlan | None\" has no attribute \"name\"",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"GymPlan | None\" has no attribute \"plan_id\"",
-      "count": 3
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"GymPlan | None\" has no attribute \"price_monthly\"",
       "count": 1
     },
     {
@@ -1992,42 +1908,6 @@
       "path": "app/services/fcm_service.py",
       "code": "return-value",
       "message": "Incompatible return value type (got \"list[Column[str]]\", expected \"list[str]\")",
-      "count": 1
-    },
-    {
-      "path": "app/services/gym_checkout.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"Decimal\" has incompatible type \"Column[Any]\"; expected \"Decimal | float | str | tuple[int, Sequence[int], int]\"",
-      "count": 2
-    },
-    {
-      "path": "app/services/gym_checkout.py",
-      "code": "call-overload",
-      "message": "No overload variant of \"get\" of \"dict\" matches argument type \"str\"",
-      "count": 1
-    },
-    {
-      "path": "app/services/gym_checkout.py",
-      "code": "return-value",
-      "message": "Incompatible return value type (got \"ColumnElement[bool] | Any\", expected \"bool\")",
-      "count": 1
-    },
-    {
-      "path": "app/services/gym_checkout.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"User | None\" has no attribute \"email\"",
-      "count": 1
-    },
-    {
-      "path": "app/services/gym_checkout.py",
-      "code": "union-attr",
-      "message": "Item \"None\" of \"User | None\" has no attribute \"full_name\"",
-      "count": 1
-    },
-    {
-      "path": "app/services/gym_checkout.py",
-      "code": "var-annotated",
-      "message": "Need type annotation for \"meta\"",
       "count": 1
     },
     {

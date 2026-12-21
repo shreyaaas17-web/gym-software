@@ -21,7 +21,11 @@ from app.services.razorpay_service import RazorpayService
 from app.core.time import utc_now
 from app.schemas.invoices import InvoiceOut
 from app.services.member_onboarding import member_onboarding_status
-from app.services.gym_checkout import activate_gym_membership, is_gym_payment
+from app.services.gym_checkout import (
+    activate_gym_membership,
+    finalize_offer_payment,
+    is_gym_payment,
+)
 
 router = APIRouter(tags=["Payments"])
 razorpay_service = RazorpayService()
@@ -805,6 +809,7 @@ def handle_razorpay_payment_webhook(
                 payment.net_amount = Decimal(payment.amount) - payment.fee
                 payment.succeeded_at = utc_now()
                 payment.raw_provider_payload = data
+                finalize_offer_payment(db, payment)
                 activate_gym_membership(db, payment)
                 return {"status": "ok"}
 
