@@ -26,7 +26,7 @@ async function startRazorpayCheckout(checkout, verifyPath = "/payments/verify/")
     handler: async (response) => {
       try {
         const result = await post(verifyPath + encodeURIComponent(checkout.reference), response);
-        if (result.status === "succeeded") {
+        if (result.status === "succeeded" || result.status === "confirmed") {
           toast("Payment confirmed by the server 💪");
           location.hash = "#/dashboard";
           dashboard();

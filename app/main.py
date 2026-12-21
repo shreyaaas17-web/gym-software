@@ -29,6 +29,7 @@ from app.api.v1.admin_payments import router as admin_payments_router
 from app.api.v1.admin_subscriptions import router as admin_subscriptions_router
 from app.api.v1.paystack_webhook import router as paystack_webhook_router
 from app.api.v1.gymflow import router as gymflow_router
+from app.api.v1.events import router as events_router
 from app.core.database import engine
 from app.api.ws.chat import websocket_endpoint
 from app.middleware.request_context import RequestContextMiddleware
@@ -282,6 +283,7 @@ app.include_router(admin_payments_router, prefix=base + "/admin/payments")
 app.include_router(admin_subscriptions_router, prefix=base + "/admin/subscriptions")
 app.include_router(paystack_webhook_router, prefix=base + "/paystack")
 app.include_router(gymflow_router, prefix=base + "/gymflow")
+app.include_router(events_router, prefix=base + "/events")
 
 app.add_api_websocket_route("/ws/chat", websocket_endpoint, name="websocket_messages")
 

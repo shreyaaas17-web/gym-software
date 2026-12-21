@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[##########--------------]  5 of 12 phases done (42%)
+[############------------]  6 of 12 phases done (50%)
 ```
 
-- **Done (5):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting
-- **Next:** Phase 5 Events, registrations, ticket inventory, and check-in
-- **Pending (7):** Phases 5 to 11, done one by one in order
+- **Done (6):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events
+- **Next:** Phase 6 Membership lifecycle, attendance, and operational reporting
+- **Pending (6):** Phases 6 to 11, done one by one in order
 
 ### Phase 3 checklist
 
@@ -27,7 +27,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [x] |
 | 3 | Notifications, delivery outbox, preferences, and retry handling | [x] |
 | 4 | Offers, referral attribution, and campaign reporting | [x] |
-| 5 | Events, registrations, ticket inventory, and check-in | [ ] |
+| 5 | Events, registrations, ticket inventory, and check-in | [x] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [ ] |
 | 7 | Fitness plans, workout history, and member-facing experiences | [ ] |
 | 8 | Gym-owner operations, staff access, and payout controls | [ ] |
@@ -137,3 +137,11 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 - Offer orders are created server-side. Local reservations expire after 30 minutes; Razorpay `expire_by` is not sent. `python -m app.workers.offer_reservations` reconciles expired reservations continuously; `--once` runs one pass. Before release it checks the provider order and payment list, fulfills captures, retains authorized/provider-error cases for retry, and releases only when no capture or authorization exists. The same reconciliation runs opportunistically on the next checkout for that member/plan.
 - A verified late capture still activates the membership and one invoice at the stored quoted amount; a reconciliation event is created for owner/admin review. The Razorpay Checkout timeout is 30 minutes.
 - Part 1 tests cover server-priced discounts, the ₹1 minimum, overlapping checkout attempts, abandoned reservations, capture/authorization/provider-error reconciliation, late capture after release and after offer reuse, and duplicate offer webhooks. The additive migration test preserves existing payment and membership rows. Local checks: Alembic has one head (`41c7e9a2d613`); Ruff passes; pytest passes (88 tests); the updated Mypy baseline records 697 diagnostics across 133 checked files.
+
+## Phase 5 progress
+
+- Gym owners can publish free or INR-priced events with a fixed ticket capacity. Members can register once; one atomic conditional inventory update claims each ticket, including paid checkouts, so concurrent registrations cannot oversell.
+- Paid event tickets use server-created Razorpay test-mode orders, signed checkout verification, and amount/currency checks. The existing Razorpay payment webhook confirms tickets idempotently. An unpaid checkout continues to hold its ticket until verified; this favors no overselling over releasing a seat while a provider payment may still capture.
+- Owners can view registrations and check in confirmed tickets once; the conditional update rejects repeat check-ins.
+- Added additive migration `6f5a21c8d903` and tests for free and paid registration, capacity limits, signature and amount/currency checks, repeated webhook delivery, single-use check-in, and existing-payment preservation.
+- Local verification: Ruff passes; pytest passes (106 tests); Mypy baseline passes at 697 diagnostics across 139 source files; Alembic has one head (`6f5a21c8d903`); event/member JavaScript syntax checks pass.

@@ -33,6 +33,7 @@ import app.models.leads
 import app.models.memberships
 import app.models.offers
 import app.models.referrals
+import app.models.events
 
 # Get Alembic config
 config = context.config

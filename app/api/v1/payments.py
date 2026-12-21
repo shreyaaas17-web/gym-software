@@ -1,5 +1,5 @@
 ﻿# app/api/v1/payments.py
-from typing import Optional
+from typing import Optional, cast
 from fastapi import APIRouter, Depends, Request, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -26,6 +26,7 @@ from app.services.gym_checkout import (
     finalize_offer_payment,
     is_gym_payment,
 )
+from app.services.gym_events import confirm_event_registration, is_event_ticket_payment
 from app.services.gym_referrals import record_razorpay_refund_event, finalize_referral_payment
 
 router = APIRouter(tags=["Payments"])
@@ -820,6 +821,21 @@ def handle_razorpay_payment_webhook(
                 finalize_referral_payment(db, payment)
                 finalize_offer_payment(db, payment)
                 activate_gym_membership(db, payment)
+                return {"status": "ok"}
+
+            if is_event_ticket_payment(payment):
+                fee = Decimal(data.get("fee") or 0) / 100
+                setattr(payment, "status", "succeeded")
+                setattr(payment, "provider_payment_id", provider_payment_id)
+                setattr(payment, "fee", fee)
+                setattr(
+                    payment,
+                    "net_amount",
+                    Decimal(cast(Decimal, payment.amount)) - fee,
+                )
+                setattr(payment, "succeeded_at", utc_now())
+                setattr(payment, "raw_provider_payload", data)
+                confirm_event_registration(db, payment)
                 return {"status": "ok"}
 
             subscription = payment.subscription
