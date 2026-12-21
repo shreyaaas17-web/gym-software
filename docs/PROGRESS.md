@@ -43,7 +43,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Demo rows are tagged and excluded from production ORM reads. The seed script refuses production and requires `SEED_USER_PASSWORD`.
 - Gym-membership and platform subscription checkout use Razorpay test credentials by default; payment activation depends on server-side provider verification rather than browser claims.
 - Runtime and developer dependencies are separated. CI is configured for fresh migrations and upgrades from the previous head with legacy gym-flow tables present; its PostgreSQL jobs have not yet run in this environment.
-- Separate follow-up task: establish a Mypy baseline and reduce existing type debt before making the CI typecheck job blocking. After adding missing package initializers, `mypy app` reports 725 errors in 67 of 130 source files: `assignment` 294, `arg-type` 288, `var-annotated` 86, `union-attr` 12, `call-overload` 11, `call-arg` 7, `index` 7, `operator` 4, `import-untyped` 4, `return-value` 3, `dict-item` 3, `misc` 2, `attr-defined` 1, `list-item` 1, `typeddict-item` 1, and `method-assign` 1. Most remaining model errors arise from legacy SQLAlchemy `Column` declarations.
+- Separate follow-up task: reduce the existing Mypy debt under `mypy-baseline.json`. The blocking CI check pins Mypy 1.14.1, compares normalized diagnostic counts (including duplicate counts), ignores source line numbers, and fails on incomplete/crashed runs. At baseline creation, `mypy app` reported 725 errors in 67 of 130 source files: `assignment` 294, `arg-type` 288, `var-annotated` 86, `union-attr` 12, `call-overload` 11, `call-arg` 7, `index` 7, `operator` 4, `import-untyped` 4, `return-value` 3, `dict-item` 3, `misc` 2, `attr-defined` 1, `list-item` 1, `typeddict-item` 1, and `method-assign` 1. Most remaining model errors arise from legacy SQLAlchemy `Column` declarations.
 
 ## Phase 1 progress
 
@@ -77,7 +77,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Worker usage, production: run `python -m app.workers.notification_outbox` as a separate supervised process/container with the API's application environment and database configuration. PostgreSQL row locking allows multiple worker instances.
 - Verified Step 2: `python -m ruff check .` passes; `python -m pytest -q` passes (54 tests); `python -m alembic heads` reports one head (`e7b6c4a9d2f1`).
 - Verified Step 3: `python -m ruff check .` passes; `python -m pytest -q` passes (63 tests).
-- Verified Step 4: `python -m alembic heads` reports one head; `python -m ruff check .` passes; `python -m pytest -q` passes (73 tests). CI run 26 succeeded overall: lint and both migration/test jobs passed; the non-blocking Mypy job failed on the recorded type debt. Phase 3 remains in progress.
+- Verified Step 4: `python -m alembic heads` reports one head; `python -m ruff check .` passes; `python -m pytest -q` passes (73 tests). CI run 27 succeeded overall: lint and both migration/test jobs passed; the Mypy job failed non-blockingly on the recorded type debt. Phase 3 remains in progress.
 
 ## Phase 2 close-out (2026-12-21)
 
@@ -106,7 +106,7 @@ Open items from the previous review, now addressed in code:
 
 - Security headers and CSP: one middleware (`app/middleware/security_headers.py`) sets every response header. The CSP is enforced; it was already enforced by `RequestContextMiddleware`, which also sent a duplicate report-only policy that is now gone. HSTS is added in production.
 - Rate limiting: `app/middleware/rate_limit.py`, per client IP and in memory per worker. POSTs under `/api/v1/auth/` get 20/min and everything else 300/min. Static files, health checks, webhooks and CORS preflights are exempt. Tune with `RATE_LIMIT_*` and `TRUST_PROXY_HEADERS` (see `.env.example`). Move the counters to Redis before running several workers.
-- Lint and type-check: `ruff check .` stays a blocking job. A `typecheck` job runs `mypy app` as non-blocking until the baseline is clean. Broader ruff rules (unused imports, style) remain debt for Phase 10.
+- Lint and type-check: `ruff check .` is blocking. The `typecheck` job is blocking on new Mypy diagnostics using a pinned-version multiset baseline; existing debt remains tracked separately. Broader ruff rules (unused imports, style) remain debt for Phase 10.
 - Template leftovers: `frontend/index.html` has no placeholder content or inline scripts; only "(template)" comments remain. The other frontend files were not audited.
 
 These changes were written without running the test suite. Phase 0 stays [~] until both commands pass:
