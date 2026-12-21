@@ -13,3 +13,8 @@ class DeviceRegistrationRequest(BaseModel):
 class DeviceRegistrationResponse(BaseModel):
     status: str
     message: str
+
+
+class NotificationPreferences(BaseModel):
+    push_enabled: bool
+    email_enabled: bool

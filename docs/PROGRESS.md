@@ -7,15 +7,15 @@
 ```
 
 - **Done (3):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments
-- **Next:** Phase 3 Notifications (not started)
+- **Next:** Phase 3 Notifications (in progress)
 - **Pending (9):** Phases 3 to 11, done one by one in order
 
 ### Phase 3 checklist
 
-- [ ] Fix push notifications (`send_multicast` was removed in firebase-admin 7)
-- [ ] Delivery outbox
-- [ ] Retry handling
-- [ ] User notification preferences
+- [x] Fix push notifications (`send_multicast` was removed in firebase-admin 7)
+- [x] Delivery outbox
+- [x] Retry handling
+- [x] User notification preferences
 - [ ] Tests pass and CI is green
 
 Status: [x] complete, [~] in progress, [ ] not started
@@ -25,7 +25,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 0 | Foundation: configuration, UTC timestamps, migrations, production boundaries, dependency hygiene, CI | [x] |
 | 1 | Gym and member profiles, onboarding, verification, and approval workflows | [x] |
 | 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [x] |
-| 3 | Notifications, delivery outbox, preferences, and retry handling | [ ] |
+| 3 | Notifications, delivery outbox, preferences, and retry handling | [~] |
 | 4 | Offers, referral attribution, and campaign reporting | [ ] |
 | 5 | Events, registrations, ticket inventory, and check-in | [ ] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [ ] |
@@ -64,6 +64,19 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Verified: `python -m alembic heads` reports one head (`4c74b9a2c6e1`); `python -m ruff check .` passes; `python -m pytest -q` passes (48 tests).
 
 - Gym "Join" uses Razorpay test checkout with server-side plan pricing, completed onboarding, payment and webhook verification, duplicate-payment protection, and one membership and invoice per payment.
+
+## Phase 3 progress
+
+- Done: FCM now uses `send_each_for_multicast`, JSON-encodes dictionary/list/boolean data values, omits null data, sends batches of at most 500 tokens, and returns per-token outcomes while preserving partial successes across batch errors.
+- Done: notification creation and per-device push outbox rows commit together. API requests enqueue only; `app.workers.notification_outbox` claims deliveries and sends them outside the request. PostgreSQL uses `FOR UPDATE SKIP LOCKED`; SQLite claims with a conditional atomic update. Expired processing leases are reclaimed after a worker crash.
+- Done: worker claims one delivery at a time, verifies and renews its ownership immediately before sending, and commits each delivery outcome before claiming another. Failed sends use exponential backoff (30 seconds doubling to a one-hour cap), with five maximum attempts; invalid or missing/inactive tokens fail immediately and invalid FCM tokens are deactivated. Push-disabled outcomes release the row without consuming attempts. `delivered_at` is set only after a successful send.
+- Done: user notification preferences are stored in an additive `notification_preferences` table and exposed at authenticated `GET/PUT /api/v1/notifications/preferences`; both push and email default to enabled. Broadcasts load preferences in one query. Push-disabled users still receive the in-app notification but no new push is queued, and the worker cancels already-queued pushes after a preference change.
+- Verification/account emails remain direct and ignore notification preferences. No optional email notification flows exist yet; none were added, and `email_enabled` is stored for future optional email notifications.
+- Worker usage, locally: from the project root, run `python -m alembic upgrade head`, then `python -m app.workers.notification_outbox` for continuous polling. Use `python -m app.workers.notification_outbox --once` to process one batch and exit.
+- Worker usage, production: run `python -m app.workers.notification_outbox` as a separate supervised process/container with the API's application environment and database configuration. PostgreSQL row locking allows multiple worker instances.
+- Verified Step 2: `python -m ruff check .` passes; `python -m pytest -q` passes (54 tests); `python -m alembic heads` reports one head (`e7b6c4a9d2f1`).
+- Verified Step 3: `python -m ruff check .` passes; `python -m pytest -q` passes (63 tests).
+- Verified Step 4: `python -m alembic heads` reports one head; `python -m ruff check .` and `python -m pytest -q` pass. CI remains pending; Phase 3 is not complete.
 
 ## Phase 2 close-out (2026-12-21)
 

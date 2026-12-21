@@ -27,7 +27,13 @@ from .audit_logs import AuditLog
 from .files import File
 
 # Notifications & Communication
-from .notifications import Notification, NotificationRecipient, DeviceToken
+from .notifications import (
+    Notification,
+    NotificationRecipient,
+    DeviceToken,
+    NotificationOutbox,
+    NotificationPreference,
+)
 from .announcements import Announcement, AnnouncementRead
 from .messages import Message
 
@@ -70,7 +76,8 @@ __all__ = [
     "File",
     
     # Communication
-    "Notification", "NotificationRecipient", "DeviceToken",
+    "Notification", "NotificationRecipient", "DeviceToken", "NotificationOutbox",
+    "NotificationPreference",
     "Announcement", "AnnouncementRead",
     "Message",
     

@@ -1,8 +1,15 @@
+import json
 import firebase_admin
 from firebase_admin import credentials, messaging
 from sqlalchemy import func
 from app.core.config import settings
-from app.models.notifications import DeviceToken, Notification, NotificationRecipient
+from app.models.notifications import (
+    DeviceToken,
+    Notification,
+    NotificationOutbox,
+    NotificationPreference,
+    NotificationRecipient,
+)
 from sqlalchemy.orm import Session
 from typing import List, Optional
 import logging
@@ -46,12 +53,38 @@ class FCMService:
     def _send_fcm(self, tokens: List[str], title: str, body: str, data: dict = None, image_url: str = None) -> dict:
         """Internal method to send FCM push"""
         if not self.enabled or not tokens:
-            return {"success": 0, "failed": len(tokens) if tokens else 0}
+            return {
+                "success": 0,
+                "failed": len(tokens) if tokens else 0,
+                "results": [
+                    {"token": token, "success": False, "error": "push_disabled"}
+                    for token in tokens or []
+                ],
+            }
 
+        results = []
         try:
             valid_tokens = [t for t in tokens if t]
             if not valid_tokens:
-                return {"success": 0, "failed": len(tokens)}
+                return {
+                    "success": 0,
+                    "failed": len(tokens),
+                    "results": [
+                        {"token": token, "success": False, "error": "invalid_token"}
+                        for token in tokens
+                    ],
+                }
+
+            string_data = {}
+            for key, value in (data or {}).items():
+                if value is None:
+                    continue
+                if isinstance(value, (dict, list, bool)):
+                    string_data[str(key)] = json.dumps(value)
+                elif isinstance(value, str):
+                    string_data[str(key)] = value
+                else:
+                    string_data[str(key)] = str(value)
 
             notification = messaging.Notification(
                 title=title[:100],
@@ -60,30 +93,63 @@ class FCMService:
             if image_url:
                 notification.image = image_url
 
-            message = messaging.MulticastMessage(
-                notification=notification,
-                data=data or {},
-                tokens=valid_tokens,
-                android=messaging.AndroidConfig(
-                    priority="high",
-                    notification=messaging.AndroidNotification(sound="default")
-                ),
-                apns=messaging.APNSConfig(
-                    payload=messaging.APNSPayload(
-                        aps=messaging.Aps(sound="default")
+            for start in range(0, len(valid_tokens), 500):
+                batch_tokens = valid_tokens[start:start + 500]
+                message = messaging.MulticastMessage(
+                    notification=notification,
+                    data=string_data,
+                    tokens=batch_tokens,
+                    android=messaging.AndroidConfig(
+                        priority="high",
+                        notification=messaging.AndroidNotification(sound="default")
+                    ),
+                    apns=messaging.APNSConfig(
+                        payload=messaging.APNSPayload(
+                            aps=messaging.Aps(sound="default")
+                        )
+                    ),
+                )
+                try:
+                    response = messaging.send_each_for_multicast(message)
+                    for token, send_response in zip(batch_tokens, response.responses):
+                        exception = send_response.exception
+                        invalid_token = isinstance(
+                            exception,
+                            (messaging.UnregisteredError, messaging.SenderIdMismatchError),
+                        )
+                        error = str(exception) if exception else None
+                        results.append({
+                            "token": token,
+                            "success": bool(send_response.success),
+                            "error": error,
+                            "invalid_token": invalid_token,
+                        })
+                except Exception as e:
+                    logger.error("Failed to send FCM batch: %s", e)
+                    results.extend(
+                        {
+                            "token": token,
+                            "success": False,
+                            "error": str(e),
+                            "invalid_token": False,
+                        }
+                        for token in batch_tokens
                     )
-                ),
-            )
 
-            response = messaging.send_multicast(message)
+            success_count = sum(result["success"] for result in results)
             return {
-                "success": response.success_count,
-                "failed": response.failure_count
+                "success": success_count,
+                "failed": len(results) - success_count,
+                "results": results,
             }
 
         except Exception as e:
-            logger.error(f"Failed to send multicast: {e}")
-            return {"success": 0, "failed": len(tokens)}
+            logger.error("Failed to prepare FCM multicast: %s", e)
+            return {
+                "success": sum(result["success"] for result in results),
+                "failed": len(tokens) - sum(result["success"] for result in results),
+                "results": results,
+            }
 
     def send(
         self,
@@ -135,9 +201,20 @@ class FCMService:
         db.add(notification)
         db.flush()
         
-        # Create recipient records and collect push tokens
-        all_tokens = []
-        
+        preferences = (
+            db.query(NotificationPreference)
+            .filter(NotificationPreference.user_id.in_(user_ids))
+            .all()
+            if send_push
+            else []
+        )
+        push_disabled_user_ids = {
+            preference.user_id
+            for preference in preferences
+            if not preference.push_enabled
+        }
+
+        # Create recipients and enqueue each active device in the same transaction.
         for user_id in user_ids:
             recipient = NotificationRecipient(
                 notification_id=notification.notification_id,
@@ -145,32 +222,24 @@ class FCMService:
                 data=data or {}
             )
             db.add(recipient)
+            db.flush()
             
-            # Collect device tokens for push
-            if send_push:
-                tokens = db.query(DeviceToken.fcm_token).filter(
+            if send_push and user_id not in push_disabled_user_ids:
+                tokens = db.query(DeviceToken).filter(
                     DeviceToken.user_id == user_id,
                     DeviceToken.is_active == True
                 ).all()
-                all_tokens.extend([t[0] for t in tokens])
+                db.add_all(
+                    NotificationOutbox(
+                        recipient_id=recipient.recipient_id,
+                        channel="push",
+                        device_token_id=token.token_id,
+                    )
+                    for token in tokens
+                )
         
         db.commit()
         notification_ids.append(notification.notification_id)
-        
-        # Send push if enabled
-        if send_push and all_tokens:
-            self._send_fcm(
-                tokens=all_tokens,
-                title=title,
-                body=body,
-                data={
-                    "type": "notification",
-                    "notification_id": notification.notification_id,
-                    **(data or {})
-                },
-                image_url=image_url
-            )
-        
         return notification_ids
 
     def send_to_user(

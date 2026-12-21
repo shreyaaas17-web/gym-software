@@ -9,6 +9,9 @@ from sqlalchemy import (
     func,
     ForeignKey,
     JSON,
+    Integer,
+    Index,
+    Text,
 )
 from uuid import uuid4
 from sqlalchemy.orm import relationship
@@ -92,3 +95,51 @@ class DeviceToken(Base):
     # Relationships
     user = relationship("User", back_populates="device_tokens")
     session = relationship("Session", back_populates="device_tokens")
+
+
+class NotificationOutbox(Base):
+    __tablename__ = "notification_outbox"
+
+    delivery_id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    recipient_id = Column(
+        String,
+        ForeignKey("notification_recipients.recipient_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    channel = Column(String(16), nullable=False, server_default="push")
+    device_token_id = Column(
+        String,
+        ForeignKey("device_tokens.token_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    status = Column(String(16), nullable=False, server_default="pending")
+    attempt_count = Column(Integer, nullable=False, server_default="0")
+    available_at = Column(TIMESTAMP, nullable=False, server_default=func.now())
+    locked_at = Column(TIMESTAMP, nullable=True)
+    worker_id = Column(String(64), nullable=True)
+    last_error = Column(Text, nullable=True)
+    delivered_at = Column(TIMESTAMP, nullable=True)
+    created_at = Column(TIMESTAMP, nullable=False, server_default=func.now())
+    updated_at = Column(
+        TIMESTAMP,
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    __table_args__ = (
+        Index("ix_notification_outbox_claim", "status", "available_at", "created_at"),
+        Index("ix_notification_outbox_recipient", "recipient_id"),
+    )
+
+
+class NotificationPreference(Base):
+    __tablename__ = "notification_preferences"
+
+    user_id = Column(
+        String,
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    push_enabled = Column(Boolean, nullable=False, server_default="true")
+    email_enabled = Column(Boolean, nullable=False, server_default="true")
