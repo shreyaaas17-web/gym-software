@@ -16,6 +16,7 @@ from app.api.v1.subscription import router as subscription_router
 from app.api.v1.messaging import router as messaging_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.admin_payouts import router as admin_payouts_router
+from app.api.v1.admin_payout_requests import router as admin_payout_requests_router
 from app.api.v1.admin_audit_logs import router as admin_audit_logs_router
 from app.api.v1.admin_verifications import router as admin_verifications_router
 from app.api.v1.admin_invites import router as admin_invites_router
@@ -270,6 +271,7 @@ app.include_router(subscription_router, prefix=base + "/subscription-plans")
 app.include_router(notifications_router, prefix=base + "/notifications")
 app.include_router(messaging_router, prefix=base + "/messages")
 app.include_router(admin_payouts_router, prefix=base + "/admin/payouts")
+app.include_router(admin_payout_requests_router, prefix=base + "/admin/payout-requests")
 app.include_router(admin_audit_logs_router, prefix=base + "/admin/audit-logs")
 app.include_router(admin_verifications_router, prefix=base + "/admin/verifications")
 app.include_router(admin_invites_router, prefix=base + "/admin/admin-invites")

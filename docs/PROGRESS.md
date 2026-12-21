@@ -30,7 +30,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 5 | Events, registrations, ticket inventory, and check-in | [x] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [x] |
 | 7 | Fitness plans, workout history, and member-facing experiences | [x] |
-| 8 | Gym-owner operations, staff access, and payout controls | [ ] |
+| 8 | Gym-owner operations, staff access, and payout controls | [~] |
 | 9 | Admin controls, auditability, and support workflows | [ ] |
 | 10 | Security, privacy, accessibility, and performance hardening | [ ] |
 | 11 | Deployment, monitoring, backups, and release readiness | [ ] |
@@ -114,7 +114,7 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 ## Deferred items
 
 - Phase 2: member subscription cancellation/renewal is planned for Phase 6; automated recurring charges remain post-launch work.
-- Phase 2: owner payouts via Razorpay Route or RazorpayX remain pending for Phase 8.
+- Phase 2: real owner payouts via Razorpay Route or RazorpayX remain deferred; Phase 8 records and reviews payout requests only, with no transfer.
 - Phase 0/10: the Mypy baseline now records 697 existing diagnostics across 133 checked source files (reduced from 725); continue reducing this debt without weakening the blocking new-error check.
 - Phase 0/10: audit the remaining frontend files and consider broader Ruff rules.
 - Phase 0/11: rate-limit counters are in memory per worker; move them to Redis before running multiple API workers.
@@ -159,3 +159,9 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 - Added authenticated, member-scoped `GET/POST /api/v1/fitness/workout-history` endpoints with bounded input validation.
 - Added additive migration `8c4d2f6a1b90` for workout history; migration test confirms existing member data remains intact.
 - Local verification: Ruff passes; pytest passes (131 tests); Mypy baseline passes at 696 diagnostics across 140 source files; Alembic has one head (`8c4d2f6a1b90`); fitness JavaScript syntax and `git diff --check` pass.
+
+## Phase 8 progress
+
+- Gym owners can assign and remove staff. Active staff can check in confirmed event tickets only for gyms to which they are assigned; they cannot view member rosters or owner reports. Members see their ticket ID for staff check-in.
+- Owners can submit payout requests in the gym's configured currency. Platform admins can approve or reject each request once; request, reviewer, timestamp, and note are retained. This flow has no provider recipient data or transfer operation, and approval does not move money.
+- Added additive migration `d94e6f2a1c30`; migration tests preserve existing staff and payout records. Owner and admin screens support staff assignments, payout requests, and review. Phase 8 remains in progress until CI is green.

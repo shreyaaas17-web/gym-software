@@ -170,7 +170,7 @@
   }
 
   /* ================= ADMIN ================= */
-  const tabs = { approvals: (el) => window.gfAdminApprovals(el), memberships: (el) => window.gfAdminMemberships(el), reports: (el) => window.gfAdminCampaignReports(el), verifications: adminVerifications, gyms: adminGyms, users: adminUsers };
+  const tabs = { approvals: (el) => window.gfAdminApprovals(el), memberships: (el) => window.gfAdminMemberships(el), reports: (el) => window.gfAdminCampaignReports(el), payouts: adminPayoutRequests, verifications: adminVerifications, gyms: adminGyms, users: adminUsers };
   async function admin() {
     app.innerHTML = `<section class="section"><h2>Admin dashboard</h2><p class="sub">Approve new gyms, watch memberships, manage users.</p><div id="aStats"></div>
       <div class="toggle" id="aTabs">${Object.keys(tabs).map((t, i) => `<button data-t="${t}" class="${i ? "" : "on"}">${t}</button>`).join("")}</div><div id="aBody"></div></section>`;
@@ -230,6 +230,51 @@
       } catch (e) { l.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     };
     filters(el, `<input id="uq" placeholder="Search name or email"><select id="ur"><option value="">Any role</option><option>gym_user</option><option>gym_owner</option><option>dietician</option><option>admin</option></select>`, load);
+  }
+
+  function adminPayoutRequests(el) {
+    const load = async () => {
+      const list = $("#aList");
+      list.innerHTML = skeletons(2);
+      try {
+        const status = $("#prs").value;
+        const query = status ? `?status=${encodeURIComponent(status)}` : "";
+        const rows = await getAuth(`/admin/payout-requests${query}`);
+        list.innerHTML = rows.length ? rows.map((request) => `
+          <div class="card" style="margin-bottom:14px">
+            <h3>${esc(request.currency)} ${esc(request.amount)} · ${chip(request.status, request.status === "approved")}</h3>
+            <p>Gym ${esc(request.gym_id)} · requested ${when(request.created_at)} · account ${esc(request.requested_by)}</p>
+            <p>${esc(request.note || "No owner note")}</p>
+            ${request.decision_note ? `<p>Decision note: ${esc(request.decision_note)}</p>` : ""}
+            ${request.status === "pending" ? `<div style="display:flex;gap:10px">
+              <button class="btn small" data-payout-decision="approved" data-id="${esc(request.request_id)}">Approve record</button>
+              <button class="btn ghost small" data-payout-decision="rejected" data-id="${esc(request.request_id)}">Reject</button>
+            </div>` : ""}
+            <p class="fitness-muted">Approval records a decision only; no payout is transferred.</p>
+          </div>`).join("") : `<div class="empty">No payout requests found.</div>`;
+        list.querySelectorAll("[data-payout-decision]").forEach((button) => {
+          button.onclick = () => {
+            const decision = button.dataset.payoutDecision;
+            const confirmation = decision === "approved"
+              ? "Record approval only? This does not transfer money."
+              : "Reject this payout request?";
+            if (!confirm(confirmation)) return;
+            const note = prompt("Decision note (optional):") || null;
+            run(() => post(`/admin/payout-requests/${button.dataset.id}/decision`, {
+              decision,
+              note,
+            }), load);
+          };
+        });
+      } catch (error) {
+        list.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+      }
+    };
+    filters(
+      el,
+      `<select id="prs"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="">All statuses</option></select>`,
+      load,
+    );
   }
 
   /* ---------- Send each role to its own dashboard ---------- */

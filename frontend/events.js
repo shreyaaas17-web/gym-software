@@ -28,7 +28,7 @@
         list.innerHTML = events.length ? events.map((event) => {
           const registration = registrationByEvent.get(event.event_id);
           const action = registration?.status === "confirmed"
-            ? `<span class="chip hot">Registered</span>`
+            ? `<span class="chip hot">Registered · ticket ID ${esc(registration.registration_id)}</span>`
             : registration?.manual_refund_required
               ? `<span class="chip">Payment captured; refund requires manual review.</span>`
             : registration?.checkout
@@ -90,10 +90,32 @@
     const renderOwnerTools = async () => {
       const box = $("#eventOwnerTools");
       if (!store.access) return;
+      let staffMarkup = "";
+      try {
+        const staffGyms = await getAuth("/events/staff/gyms");
+        if (staffGyms.length) {
+          staffMarkup = `
+            <h3 class="dx-title" style="margin-top:32px">Staff ticket check-in</h3>
+            <form id="staffEventCheckin" class="card" style="display:grid;gap:12px;max-width:680px">
+              <label>Assigned gym<select name="gym_id" required>${staffGyms.map((gym) => `<option value="${esc(gym.gym_id)}">${esc(gym.name)}</option>`).join("")}</select></label>
+              <label>Ticket registration ID<input name="registration_id" required autocomplete="off"></label>
+              <button class="btn" type="submit">Check in ticket</button>
+              <p class="fitness-muted">Staff access is limited to checking in tickets at assigned gyms.</p>
+            </form>`;
+        }
+      } catch (error) {
+        box.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+        return;
+      }
       let gyms = [];
-      try { gyms = await getAuth("/owner/gyms"); } catch { return; }
-      if (!gyms.length) return;
+      try { gyms = await getAuth("/owner/gyms"); } catch {}
+      if (!gyms.length) {
+        box.innerHTML = staffMarkup;
+        bindStaffCheckin(box);
+        return;
+      }
       box.innerHTML = `
+        ${staffMarkup}
         <h3 class="dx-title" style="margin-top:32px">Manage gym events</h3>
         <form id="eventCreateForm" class="card" style="display:grid;gap:12px;max-width:680px">
           <label>Gym<select name="gym_id" required>${gyms.map((gym) => `<option value="${esc(gym.gym_id)}">${esc(gym.name)}</option>`).join("")}</select></label>
@@ -127,7 +149,29 @@
         }
       };
       await loadOwnerEvents(gyms);
+      bindStaffCheckin(box);
     };
+
+    function bindStaffCheckin(box) {
+      const form = box.querySelector("#staffEventCheckin");
+      if (!form) return;
+      form.onsubmit = async (event) => {
+        event.preventDefault();
+        const fields = new FormData(form);
+        const gymId = String(fields.get("gym_id"));
+        const registrationId = String(fields.get("registration_id")).trim();
+        try {
+          await post(
+            `/events/staff/gyms/${encodeURIComponent(gymId)}/registrations/${encodeURIComponent(registrationId)}/check-in`,
+            {},
+          );
+          form.reset();
+          toast("Ticket checked in.");
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+    }
 
     async function loadOwnerEvents(gyms) {
       const target = $("#ownerEventList");

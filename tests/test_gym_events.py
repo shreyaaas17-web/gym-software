@@ -9,6 +9,7 @@ from app.core.time import utc_now
 from app.models.events import GymEvent, GymEventRegistration
 from app.models.financials import Payment, PaymentReconciliationEvent
 from app.models.gyms import Gym
+from app.models.relationships import GymStaff
 from app.models.users import User
 from app.services.gym_events import reconcile_expired_event_registration
 from app.services.razorpay_service import RazorpayService
@@ -26,6 +27,7 @@ class GymEventTests(unittest.TestCase):
         payments.PaymentPhase2Tests.setUp(self)
         GymEvent.__table__.create(self.engine, checkfirst=True)
         GymEventRegistration.__table__.create(self.engine, checkfirst=True)
+        GymStaff.__table__.create(self.engine, checkfirst=True)
         self.owner = self.make_user("event-owner", "gym_owner")
         self.db.add(
             Gym(
@@ -393,6 +395,50 @@ class GymEventTests(unittest.TestCase):
         second = self.client.post(path)
         self.assertEqual(second.status_code, 409, second.text)
         self.assertEqual(self.db.query(GymEventRegistration).one().checked_in_by, self.owner.user_id)
+
+    def test_active_gym_staff_can_check_in_only_for_assigned_gym(self):
+        event = self.create_event(capacity=1)
+        self.current_user = self.member
+        registration = self.client.post(
+            f"/api/v1/events/{event['event_id']}/registrations"
+        ).json()
+        staff_user = self.make_user("event-staff", "gym_user")
+        self.current_user = self.owner
+        added = self.client.post(
+            "/api/v1/gyms/event-gym/staff",
+            json={"user_id": staff_user.user_id, "role": "Front desk"},
+        )
+        self.assertEqual(added.status_code, 200, added.text)
+
+        self.current_user = staff_user
+        assigned = self.client.get("/api/v1/events/staff/gyms")
+        self.assertEqual(assigned.status_code, 200, assigned.text)
+        self.assertEqual(assigned.json(), [{"gym_id": "event-gym", "name": "Event Gym"}])
+        mismatched_gym = self.client.post(
+            f"/api/v1/events/staff/gyms/other-gym/registrations/{registration['registration_id']}/check-in"
+        )
+        self.assertEqual(mismatched_gym.status_code, 404, mismatched_gym.text)
+
+        path = (
+            f"/api/v1/events/staff/gyms/event-gym/registrations/"
+            f"{registration['registration_id']}/check-in"
+        )
+        first = self.client.post(path)
+        self.assertEqual(first.status_code, 200, first.text)
+        repeated = self.client.post(path)
+        self.assertEqual(repeated.status_code, 409, repeated.text)
+        self.assertEqual(
+            self.db.query(GymEventRegistration).one().checked_in_by,
+            staff_user.user_id,
+        )
+
+        staff_record = self.db.query(GymStaff).filter_by(user_id=staff_user.user_id).one()
+        staff_record.status = "inactive"
+        self.db.commit()
+        denied = self.client.post(
+            f"/api/v1/events/staff/gyms/event-gym/registrations/{registration['registration_id']}/check-in"
+        )
+        self.assertEqual(denied.status_code, 403, denied.text)
 
 
 if __name__ == "__main__":

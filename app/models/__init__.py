@@ -18,6 +18,7 @@ from .financials import (
     Invoice,
     PaymentReconciliationEvent,
     Payout,
+    GymPayoutRequest,
 )
 
 # Audit logs
@@ -79,6 +80,7 @@ __all__ = [
     
     # Financial
     "SubscriptionTier", "Subscription", "Payment", "Invoice", "PaymentReconciliationEvent", "Payout",
+    "GymPayoutRequest",
 
     # Audit logs
     "AuditLog",

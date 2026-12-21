@@ -15,6 +15,7 @@ from app.core.time import utc_now
 from app.models.events import GymEvent, GymEventRegistration
 from app.models.financials import Payment
 from app.models.gyms import Gym
+from app.models.relationships import GymStaff
 from app.models.users import User
 from app.services.gym_events import (
     EVENT_TICKET_KIND,
@@ -424,18 +425,49 @@ def owner_event_registrations(
     ]
 
 
-@router.post("/owner/registrations/{registration_id}/check-in")
-def check_in_event_ticket(
-    registration_id: str,
+@router.get("/staff/gyms")
+def staff_gyms(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+):
+    rows = (
+        db.query(Gym.gym_id, Gym.name)
+        .join(GymStaff, GymStaff.gym_id == Gym.gym_id)
+        .filter(GymStaff.user_id == user.user_id, GymStaff.status == "active")
+        .distinct()
+        .order_by(Gym.name)
+        .all()
+    )
+    return [{"gym_id": gym_id, "name": name} for gym_id, name in rows]
+
+
+def _check_in_registration(
+    registration_id: str,
+    *,
+    user: User,
+    db: Session,
+    gym_id: str | None = None,
 ):
     registration = db.get(GymEventRegistration, registration_id)
     if not registration:
         raise HTTPException(status_code=404, detail="Event registration not found")
     event = db.get(GymEvent, registration.event_id)
     gym = db.get(Gym, event.gym_id) if event else None
-    if not gym or _role(user) != "gym_owner" or gym.owner_id != user.user_id:
+    if not gym or (gym_id is not None and gym.gym_id != gym_id):
+        raise HTTPException(status_code=404, detail="Event registration not found")
+
+    is_owner = _role(user) == "gym_owner" and gym.owner_id == user.user_id
+    is_active_staff = (
+        db.query(GymStaff.staff_id)
+        .filter(
+            GymStaff.gym_id == gym.gym_id,
+            GymStaff.user_id == user.user_id,
+            GymStaff.status == "active",
+        )
+        .first()
+        is not None
+    )
+    if not (is_owner or is_active_staff):
         raise HTTPException(status_code=403, detail="Not authorized to check in this ticket")
     if registration.payment and registration.payment.status == "refunded":
         raise HTTPException(status_code=409, detail="This ticket has been refunded")
@@ -458,3 +490,27 @@ def check_in_event_ticket(
     db.commit()
     db.refresh(registration)
     return _registration_payload(registration)
+
+
+@router.post("/owner/registrations/{registration_id}/check-in")
+def check_in_event_ticket(
+    registration_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return _check_in_registration(registration_id, user=user, db=db)
+
+
+@router.post("/staff/gyms/{gym_id}/registrations/{registration_id}/check-in")
+def staff_check_in_event_ticket(
+    gym_id: str,
+    registration_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return _check_in_registration(
+        registration_id,
+        user=user,
+        db=db,
+        gym_id=gym_id,
+    )

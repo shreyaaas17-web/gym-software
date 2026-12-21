@@ -81,3 +81,30 @@ class PayoutEventOut(BaseModel):
 class PayoutEventsOut(BaseModel):
     payout_id: str
     events: list[PayoutEventOut]
+
+
+class GymPayoutRequestCreate(BaseModel):
+    amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class GymPayoutRequestDecision(BaseModel):
+    decision: Literal["approved", "rejected"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+class GymPayoutRequestOut(BaseModel):
+    request_id: str
+    gym_id: str
+    requested_by: str
+    amount: Decimal
+    currency: str
+    note: str | None
+    status: Literal["pending", "approved", "rejected"]
+    decision_by: str | None
+    decision_at: datetime | None
+    decision_note: str | None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}

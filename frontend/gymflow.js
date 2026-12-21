@@ -355,11 +355,13 @@
     const body = $("#gfPMBody");
     body.innerHTML = skeletons(1);
     try {
-      const [plans, mem, referral, operations] = await Promise.all([
+      const [plans, mem, referral, operations, staffResult, payoutRequests] = await Promise.all([
         api(`/gymflow/gyms/${gymId}/plans`),
         getAuth(`/gymflow/owner/gyms/${gymId}/members`),
         getAuth(`/gymflow/owner/gyms/${gymId}/referral-program`),
         getAuth(`/gymflow/owner/gyms/${gymId}/operations-report?days=30`),
+        getAuth(`/gyms/${gymId}/staff`),
+        getAuth(`/owner/gyms/${gymId}/payout-requests`),
       ]);
       const report = await getAuth(`/gymflow/owner/gyms/${gymId}/campaign-report`);
       body.innerHTML = `
@@ -414,6 +416,33 @@
               <span>${esc(c.captured_payments)} captured<br><small>Net ${money(c.net_collected_paise / 100)}</small></span>
               </div>`).join("")}</div>` : `<p>No campaign results yet.</p>`}
           </div>
+          <div class="card"><h3>Gym staff</h3>
+            <p class="fitness-muted">Active staff can check in event tickets for this gym only.</p>
+            ${staffResult.staff.length ? `<div class="gf-table">${staffResult.staff.map((s) => `<div>
+              <span><b>${esc(s.role)}</b><br><small>${esc(s.user_id)}</small></span>
+              <span>${esc(s.status)}${s.assigned_classes ? `<br><small>${esc(s.assigned_classes)}</small>` : ""}</span>
+              <button class="btn ghost small" data-rmstaff="${esc(s.staff_id)}">Remove</button>
+            </div>`).join("")}</div>` : `<p>No staff assigned.</p>`}
+            <form id="gfAddStaff" class="gf-form" style="margin-top:14px">
+              <input name="user_id" placeholder="Staff account user ID" required>
+              <input name="role" placeholder="Role" maxlength="80" required>
+              <input name="assigned_classes" placeholder="Assigned classes (optional)">
+              <button class="btn small" type="submit">Assign staff</button>
+            </form>
+          </div>
+          <div class="card"><h3>Payout requests</h3>
+            <p class="fitness-muted">Requests use this gym’s configured payout currency. Admin approval records a decision only; no money is transferred.</p>
+            <form id="gfPayoutRequest" class="gf-form">
+              <input name="amount" type="number" min="0.01" step="0.01" placeholder="Amount" required>
+              <input name="note" maxlength="500" placeholder="Note (optional)">
+              <button class="btn small" type="submit">Submit payout request</button>
+            </form>
+            ${payoutRequests.length ? `<div class="gf-table" style="margin-top:12px">${payoutRequests.map((r) => `<div>
+              <span><b>${esc(r.currency)} ${esc(r.amount)}</b><br><small>${esc(r.note || "No note")}</small></span>
+              <span>${chip(r.status, r.status === "approved")}<br><small>${when(r.created_at)}</small></span>
+              ${r.decision_note ? `<small>${esc(r.decision_note)}</small>` : ""}
+            </div>`).join("")}</div>` : `<p>No payout requests yet.</p>`}
+          </div>
         </div>`;
       body.querySelectorAll("[data-rmplan]").forEach((b) => (b.onclick = () => confirm("Remove this plan?") && run(() => del(`/gymflow/owner/plans/${b.dataset.rmplan}`), () => loadPM(gymId))));
       $("#gfAddPlan").onsubmit = (e) => {
@@ -436,6 +465,29 @@
         run(() => put(`/gymflow/owner/gyms/${gymId}/referral-program`, body), () => {
           toast("Referral rules saved"); loadPM(gymId);
         });
+      };
+      $("#gfAddStaff").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target.elements;
+        run(() => post(`/gyms/${gymId}/staff`, {
+          user_id: f.user_id.value.trim(),
+          role: f.role.value.trim(),
+          assigned_classes: f.assigned_classes.value.trim() || null,
+        }), () => { toast("Staff assigned"); loadPM(gymId); });
+      };
+      body.querySelectorAll("[data-rmstaff]").forEach((button) => {
+        button.onclick = () => confirm("Remove this staff member’s gym access?") && run(
+          () => del(`/gyms/${gymId}/staff/${button.dataset.rmstaff}`),
+          () => { toast("Staff access removed"); loadPM(gymId); },
+        );
+      });
+      $("#gfPayoutRequest").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target.elements;
+        run(() => post(`/owner/gyms/${gymId}/payout-requests`, {
+          amount: f.amount.value,
+          note: f.note.value.trim() || null,
+        }), () => { toast("Payout request recorded"); loadPM(gymId); });
       };
     } catch (e) { body.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
