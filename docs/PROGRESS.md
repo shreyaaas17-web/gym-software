@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[######################--]  11 of 12 phases done (92%)
+[########################]  12 of 12 phases done (100%)
 ```
 
-- **Done (11):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history, Phase 8 Staff access and payout request review, Phase 9 Admin controls, auditability, and support workflows, Phase 10 Security, privacy, accessibility, and performance hardening
-- **Next:** Phase 11 Deployment, monitoring, backups, and release readiness
-- **Pending (1):** Phase 11
+- **Done (12):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications, Phase 4 Offers/referrals/reporting, Phase 5 Events, Phase 6 Memberships and attendance, Phase 7 Fitness plans and workout history, Phase 8 Staff access and payout request review, Phase 9 Admin controls, auditability, and support workflows, Phase 10 Security, privacy, accessibility, and performance hardening, Phase 11 Deployment, monitoring, backups, and release readiness
+- **Next:** All planned phases are complete. Deployment remains an operator decision.
+- **Pending:** None
 
 ### Phase 3 checklist
 
@@ -33,7 +33,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 8 | Gym-owner operations, staff access, and payout controls | [x] |
 | 9 | Admin controls, auditability, and support workflows | [x] |
 | 10 | Security, privacy, accessibility, and performance hardening | [x] |
-| 11 | Deployment, monitoring, backups, and release readiness | [~] |
+| 11 | Deployment, monitoring, backups, and release readiness | [x] |
 
 ## Phase 0 notes
 
@@ -180,7 +180,7 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 
 ## Phase 11 progress
 
-- In progress: added a non-root Python 3.13 image, local Compose services for PostgreSQL, one-shot migration, API and both background workers, plus API and worker health checks.
+- Added a non-root Python 3.13 image, local Compose services for PostgreSQL, one-shot migration, API and both background workers, plus API and worker health checks.
 - Added `/api/v1/health/live` and `/api/v1/health/ready`; kept the existing health response compatible. `.env.example` documents local Compose DB variables and optional Brevo settings; `.dockerignore` excludes `.env`.
 - `DEPLOY.md` recommends Azure Container Apps with PostgreSQL Flexible Server and documents worker operation, release/migration order, probes, backups and isolated restore. No deployment or production data access was performed.
-- Local verification: Ruff passes; pytest passes (155 tests); the Mypy baseline passes with 696 diagnostics across 146 files; Alembic reports one head (`e20a7f4b6c91`); Compose YAML parses with the expected services and health checks. Docker CLI is unavailable, so no image build or container startup was performed. CI is pending.
+- Verification: Ruff passes; pytest passes (155 tests); the Mypy baseline passes with 696 diagnostics across 146 files; Alembic reports one head (`e20a7f4b6c91`). Docker CLI is unavailable locally; CI run #51 passed Compose validation, image build, lint, migrations/tests, legacy upgrade, and typecheck. No deployment or production data access was performed.
