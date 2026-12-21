@@ -4,9 +4,9 @@ Status: [x] complete, [~] in progress, [ ] not started
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Foundation: configuration, UTC timestamps, migrations, production boundaries, dependency hygiene, CI | [~] |
+| 0 | Foundation: configuration, UTC timestamps, migrations, production boundaries, dependency hygiene, CI | [x] |
 | 1 | Gym and member profiles, onboarding, verification, and approval workflows | [x] |
-| 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [~] |
+| 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [x] |
 | 3 | Notifications, delivery outbox, preferences, and retry handling | [ ] |
 | 4 | Offers, referral attribution, and campaign reporting | [ ] |
 | 5 | Events, registrations, ticket inventory, and check-in | [ ] |
@@ -46,6 +46,12 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Verified: `python -m alembic heads` reports one head (`4c74b9a2c6e1`); `python -m ruff check .` passes; `python -m pytest -q` passes (48 tests).
 
 - Gym "Join" uses Razorpay test checkout with server-side plan pricing, completed onboarding, payment and webhook verification, duplicate-payment protection, and one membership and invoice per payment.
+
+## Phase 2 close-out (2026-12-21)
+
+- Checkout merged into main (160b58f); CI passes on main (run #21).
+- Razorpay test mode: failed payment created no membership; successful payment added the gym to My gyms.
+- Deferred: cancel/renewal to Phase 6, owner payouts to Phase 8, recurring charges to after launch.
 
 ## Planned schema evolution
 
