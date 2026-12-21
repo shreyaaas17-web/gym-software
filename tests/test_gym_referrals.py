@@ -269,7 +269,10 @@ class GymReferralTests(unittest.TestCase):
         self.assertEqual(reservation.status, "spent")
         self.assertEqual(reservation.amount_paise, 5000)
 
+        membership = self.db.query(GymMembership).filter_by(payment_id=reference).one()
         first = self.refund(refund_id="rfnd_partial_1", amount_paise=72500)
+        self.db.refresh(membership)
+        self.assertEqual(membership.status, "active")
         self.assertEqual(first.status_code, 200, first.text)
         self.assertEqual(self.refund(refund_id="rfnd_partial_1", amount_paise=72500).status_code, 200)
         self.assertEqual(reservation.restored_paise, 2500)
@@ -277,6 +280,8 @@ class GymReferralTests(unittest.TestCase):
         self.assertEqual(second.status_code, 200, second.text)
         self.assertEqual(reservation.restored_paise, 5000)
         self.assertEqual(self.db.get(Payment, reference).status, "refunded")
+        self.db.refresh(membership)
+        self.assertEqual(membership.status, "cancelled")
         restored = self.db.query(GymReferralCreditLedger).filter_by(entry_type="spent_restored").all()
         self.assertEqual(sum(row.amount_delta_paise for row in restored), 5000)
         self.assertEqual(self.db.query(PaymentRefund).filter_by(status="processed").count(), 2)
@@ -321,7 +326,7 @@ class GymReferralTests(unittest.TestCase):
         self.assertEqual(self.db.query(PaymentRefund).count(), 0)
         self.assertEqual(self.db.get(Payment, payment.payment_id).status, "succeeded")
 
-    def test_refund_reverses_only_unspent_reward_and_creates_review_item(self):
+    def test_refund_reverses_spent_reward_into_negative_balance(self):
         self.set_program(
             {
                 "is_active": True,
@@ -348,18 +353,18 @@ class GymReferralTests(unittest.TestCase):
         response = self.refund(refund_id="rfnd_reward", amount_paise=75000)
         self.assertEqual(response.status_code, 200, response.text)
         attribution = self.db.query(GymReferralAttribution).one()
-        self.assertEqual(attribution.reward_reversed_paise, 1000)
+        self.assertEqual(attribution.reward_reversed_paise, 1500)
         ledger_balance = (
             self.db.query(GymReferralCreditLedger)
             .filter_by(user_id=self.other_member.user_id, gym_id="g1")
             .with_entities(func.sum(GymReferralCreditLedger.amount_delta_paise))
             .scalar()
         )
-        self.assertEqual(ledger_balance, 0)
+        self.assertEqual(ledger_balance, -500)
         review = self.db.query(PaymentReconciliationEvent).filter_by(
             provider_event="referral.refund_review",
         ).one()
-        self.assertEqual(review.payload["unreversed_paise"], 500)
+        self.assertEqual(review.payload["shortfall_paise"], 500)
 
     def test_late_capture_after_released_credit_reservation_debits_negative_balance(self):
         self.db.add(

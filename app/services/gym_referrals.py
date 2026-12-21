@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.time import utc_now
 from app.models.financials import Payment, PaymentReconciliationEvent
+from app.models.memberships import GymMembership
 from app.models.referrals import (
     GymReferralAttribution,
     GymReferralCreditLedger,
@@ -449,7 +450,8 @@ def _apply_refund_credit_adjustments(
         available = _available_unreserved_credit(
             db, user_id=attribution.referrer_user_id, gym_id=attribution.gym_id
         )
-        reversal = min(remaining_target, available)
+        # Reverse in full; a negative balance is repaid by future credits.
+        reversal = remaining_target
         if reversal:
             attribution.reward_reversed_paise += reversal
             db.add(
@@ -464,18 +466,18 @@ def _apply_refund_credit_adjustments(
                     is_demo=bool(attribution.is_demo),
                 )
             )
-        if remaining_target > reversal:
+        if reversal > available:
             _record_reconciliation(
                 db,
                 event_type="referral.refund_review",
                 reference=refund_id,
-                notes="Earned referral credit has already been spent or reserved and needs owner review.",
+                notes="Reversed referral credit was already spent or reserved; review the shortfall.",
                 payload={
                     "payment_id": payment.payment_id,
                     "attribution_id": attribution.attribution_id,
                     "requested_reversal_paise": remaining_target,
                     "reversed_paise": reversal,
-                    "unreversed_paise": remaining_target - reversal,
+                    "shortfall_paise": reversal - available,
                 },
             )
 
@@ -664,6 +666,10 @@ def record_razorpay_refund_event(
 
         if total_refunded_paise >= payment_amount_paise:
             setattr(payment, "status", "refunded")
+            db.query(GymMembership).filter(
+                GymMembership.payment_id == payment.payment_id,
+                GymMembership.status == "active",
+            ).update({"status": "cancelled"}, synchronize_session="fetch")
         _apply_refund_credit_adjustments(
             db,
             payment=payment,
