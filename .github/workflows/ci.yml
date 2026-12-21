@@ -13,6 +13,8 @@ jobs:
         run: |
           cp .env.example .env
           docker compose --env-file .env.example config --quiet
+      - name: Build runtime image
+        run: docker build --tag impulso-api:ci .
 
   migrations-and-tests:
     runs-on: ubuntu-latest
