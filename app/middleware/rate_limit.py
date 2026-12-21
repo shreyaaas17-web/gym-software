@@ -96,12 +96,14 @@ class RateLimitMiddleware:
         """Count one request; return the seconds to wait if over the limit, else None."""
         now = self.clock()
         window = int(now // WINDOW_SECONDS)
+        if key not in self._windows and len(self._windows) >= MAX_TRACKED_KEYS:
+            self._prune(window)
+            if len(self._windows) >= MAX_TRACKED_KEYS:
+                return max(1, math.ceil((window + 1) * WINDOW_SECONDS - now))
         current, count = self._windows.get(key, (window, 0))
         if current != window:
             count = 0
         count += 1
-        if key not in self._windows and len(self._windows) >= MAX_TRACKED_KEYS:
-            self._prune(window)
         self._windows[key] = (window, count)
         if count <= limit:
             return None
@@ -110,5 +112,3 @@ class RateLimitMiddleware:
     def _prune(self, window: int) -> None:
         for key in [k for k, (w, _) in self._windows.items() if w != window]:
             del self._windows[key]
-        if len(self._windows) >= MAX_TRACKED_KEYS:
-            self._windows.clear()
