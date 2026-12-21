@@ -13,7 +13,7 @@ function loadRazorpayCheckout() {
     document.head.appendChild(script);
   });
 }
-async function startRazorpayCheckout(checkout) {
+async function startRazorpayCheckout(checkout, verifyPath = "/payments/verify/") {
   await loadRazorpayCheckout();
   const instance = new window.Razorpay({
     key: checkout.key_id,
@@ -24,7 +24,7 @@ async function startRazorpayCheckout(checkout) {
     order_id: checkout.order_id,
     handler: async (response) => {
       try {
-        const result = await post(`/payments/verify/${encodeURIComponent(checkout.reference)}`, response);
+        const result = await post(verifyPath + encodeURIComponent(checkout.reference), response);
         if (result.status === "succeeded") {
           toast("Payment confirmed by the server 💪");
           location.hash = "#/dashboard";

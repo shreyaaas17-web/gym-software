@@ -4,7 +4,9 @@ owner plan/member management and admin approval of newly registered gyms.
 Mounted at /api/v1/gymflow (see app/main.py).
 """
 import hashlib
+from decimal import Decimal
 from typing import List, Optional
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -18,8 +20,14 @@ from app.models.memberships import GymApproval, GymMembership, GymPlan
 from app.models.users import User
 from app.models.verifications import VerificationApplication
 from app.core.time import utc_now
+from app.models.financials import Payment
+from app.models.member_profiles import MemberProfile
+from app.services.gym_checkout import GYM_KIND, activate_gym_membership, is_gym_payment
+from app.services.member_onboarding import member_onboarding_status
+from app.services.razorpay_service import RazorpayService
 
 router = APIRouter(tags=["Gym Flow"])
+razorpay_service = RazorpayService()
 
 # ----------------------------------------------------------------- helpers
 DEFAULT_PLANS = [
@@ -193,12 +201,129 @@ def gym_plans(gym_id: str, db: Session = Depends(get_db)):
     return [_plan_out(p) for p in rows]
 
 
+class JoinIn(BaseModel):
+    plan_id: str
+
+
+class VerifyIn(BaseModel):
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+
 @router.post("/join")
-def join_gym():
-    raise HTTPException(
-        status_code=503,
-        detail="Online membership checkout is not available yet. No payment has been processed.",
+def join_gym(body: JoinIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if _role(user) != "gym_user":
+        raise HTTPException(status_code=403, detail="Only members can join a gym")
+    if not member_onboarding_status(db.get(MemberProfile, user.user_id))["complete"]:
+        raise HTTPException(status_code=409, detail="Complete member onboarding before buying a membership.")
+    plan = db.query(GymPlan).filter(GymPlan.plan_id == body.plan_id, GymPlan.is_active.is_(True)).first()
+    gym = plan and db.query(Gym).filter(
+        Gym.gym_id == plan.gym_id, Gym.status == "active", _active_gym_owner_verified_filter(db)
+    ).first()
+    if not gym:
+        raise HTTPException(status_code=404, detail="Plan is not available")
+    joined = db.query(GymMembership.membership_id).filter(
+        GymMembership.user_id == user.user_id,
+        GymMembership.gym_id == gym.gym_id,
+        GymMembership.status == "active",
+        GymMembership.ends_at > utc_now(),
+    ).first()
+    if joined:
+        raise HTTPException(status_code=409, detail="You already have an active membership at this gym.")
+
+    # The price always comes from the server's plan, never from the browser.
+    amount = Decimal(plan.price_monthly) * _months(plan.duration_days)
+    pending = db.query(Payment).filter(
+        Payment.user_id == user.user_id,
+        Payment.gym_id == gym.gym_id,
+        Payment.provider == "razorpay",
+        Payment.status == "pending",
+    ).all()
+    payment = next(
+        (p for p in pending
+         if is_gym_payment(p) and p.payment_metadata.get("plan_id") == plan.plan_id and p.amount == amount),
+        None,
     )
+    if not payment:
+        payment = Payment(
+            payment_id=str(uuid4()),
+            user_id=user.user_id,
+            gym_id=gym.gym_id,
+            amount=amount,
+            fee=Decimal("0"),
+            net_amount=amount,
+            status="pending",
+            payment_type="other",
+            provider="razorpay",
+            is_demo=bool(gym.is_demo),
+        )
+        order = razorpay_service.create_order(
+            amount=amount, receipt=payment.payment_id, notes={"user_id": str(user.user_id), "plan_id": plan.plan_id}
+        )
+        payment.payment_metadata = {
+            "kind": GYM_KIND,
+            "plan_id": plan.plan_id,
+            "plan_name": plan.name,
+            "gym_name": gym.name,
+            "duration_days": plan.duration_days,
+            "razorpay_order_id": order["id"],
+            "currency": "INR",
+        }
+        db.add(payment)
+        db.commit()
+    return {
+        "provider": "razorpay",
+        "key_id": razorpay_service.key_id,
+        "order_id": payment.payment_metadata["razorpay_order_id"],
+        "amount": int(Decimal(payment.amount) * 100),
+        "currency": "INR",
+        "reference": payment.payment_id,
+    }
+
+
+@router.post("/join/verify/{reference}")
+def verify_join(
+    reference: str, body: VerifyIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    if _role(user) != "gym_user":
+        raise HTTPException(status_code=403, detail="Only members can verify gym memberships")
+    payment = db.query(Payment).filter(Payment.payment_id == reference).with_for_update().first()
+    if not payment or payment.user_id != user.user_id or not is_gym_payment(payment):
+        raise HTTPException(status_code=404, detail="Payment not found")
+    if payment.status != "succeeded":
+        if not member_onboarding_status(db.get(MemberProfile, user.user_id))["complete"]:
+            raise HTTPException(status_code=409, detail="Complete member onboarding before buying a membership.")
+        order_id = payment.payment_metadata["razorpay_order_id"]
+        if body.razorpay_order_id != order_id or not razorpay_service.verify_payment_signature(
+            order_id=order_id, payment_id=body.razorpay_payment_id, signature=body.razorpay_signature
+        ):
+            raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature.")
+        remote = razorpay_service.fetch_payment(body.razorpay_payment_id)
+        if (
+            remote.get("order_id") != order_id
+            or remote.get("id") != body.razorpay_payment_id
+            or remote.get("amount") != int(Decimal(payment.amount) * 100)
+            or remote.get("currency") != "INR"
+        ):
+            raise HTTPException(status_code=400, detail="Razorpay payment does not match this order.")
+        if remote.get("status") != "success":
+            return {"status": "pending"}
+        duplicate = db.query(Payment.payment_id).filter(
+            Payment.provider == "razorpay",
+            Payment.provider_payment_id == body.razorpay_payment_id,
+            Payment.payment_id != payment.payment_id,
+        ).first()
+        if duplicate:
+            raise HTTPException(status_code=409, detail="Razorpay payment is already recorded.")
+        payment.status = "succeeded"
+        payment.provider_payment_id = body.razorpay_payment_id
+        payment.fee = Decimal(remote.get("fees") or 0) / 100
+        payment.net_amount = Decimal(payment.amount) - payment.fee
+        payment.succeeded_at = utc_now()
+    membership = activate_gym_membership(db, payment)
+    db.commit()
+    return {"status": "succeeded", "membership_id": membership.membership_id}
 
 
 @router.get("/my-memberships")

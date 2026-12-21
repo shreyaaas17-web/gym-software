@@ -51,9 +51,27 @@
         <div><span>Plan</span><b>${esc(p.name)}</b></div>
         <div><span>Duration</span><b>${esc(p.duration_days)} days</b></div>
       </div>
-      <p class="fitness-muted">Online checkout is not available yet. No payment has been taken.</p>
-      <button class="btn" type="button" id="gfClose">Close</button>`);
-    $("#gfClose").onclick = closeModal;
+      <p class="fitness-muted">Total ${money(p.total_price)}. Test mode: no real money is taken.</p>
+      <button class="btn" type="button" id="gfPay">Pay with Razorpay</button>`);
+    $("#gfPay").onclick = async () => {
+      const button = $("#gfPay");
+      button.disabled = true;
+      try {
+        const profile = await getAuth("/member/profile");
+        if (!profile.onboarding.complete) {
+          toast("Complete member onboarding before buying a membership.", true);
+          closeModal();
+          location.hash = "#/onboarding";
+          return;
+        }
+        const checkout = await post("/gymflow/join", { plan_id: planId });
+        closeModal();
+        await startRazorpayCheckout(checkout, "/gymflow/join/verify/");
+      } catch (error) {
+        toast(error.message, true);
+        button.disabled = false;
+      }
+    };
   }
 
   document.addEventListener("click", (e) => {

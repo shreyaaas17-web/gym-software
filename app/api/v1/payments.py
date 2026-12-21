@@ -21,6 +21,7 @@ from app.services.razorpay_service import RazorpayService
 from app.core.time import utc_now
 from app.schemas.invoices import InvoiceOut
 from app.services.member_onboarding import member_onboarding_status
+from app.services.gym_checkout import activate_gym_membership, is_gym_payment
 
 router = APIRouter(tags=["Payments"])
 razorpay_service = RazorpayService()
@@ -378,6 +379,9 @@ async def verify_payment(
 
         if payment.user_id != current_user.user_id:
             raise HTTPException(status_code=403, detail="Not allowed")
+
+        if is_gym_payment(payment):
+            raise HTTPException(status_code=400, detail="Verify gym payments through the gym checkout.")
 
         # Idempotent fast path
         if payment.status == "succeeded":
@@ -793,6 +797,16 @@ def handle_razorpay_payment_webhook(
             if duplicate:
                 logger.error("Razorpay payment %s is already linked to another payment", provider_payment_id)
                 return {"status": "ok", "note": "duplicate_payment"}
+
+            if is_gym_payment(payment):
+                payment.status = "succeeded"
+                payment.provider_payment_id = provider_payment_id
+                payment.fee = Decimal(data.get("fee") or 0) / 100
+                payment.net_amount = Decimal(payment.amount) - payment.fee
+                payment.succeeded_at = utc_now()
+                payment.raw_provider_payload = data
+                activate_gym_membership(db, payment)
+                return {"status": "ok"}
 
             subscription = payment.subscription
             if not subscription:

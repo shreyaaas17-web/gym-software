@@ -23,7 +23,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Schema changes are applied with Alembic; application startup does not create tables or seed demo data.
 - Timestamp values are normalized to aware UTC in application code and ORM results.
 - Demo rows are tagged and excluded from production ORM reads. The seed script refuses production and requires `SEED_USER_PASSWORD`.
-- Direct gym-membership checkout remains disabled. Platform subscription payments are test-only by default and do not trust browser callbacks as payment confirmation.
+- Gym-membership and platform subscription checkout use Razorpay test credentials by default; payment activation depends on server-side provider verification rather than browser claims.
 - Runtime and developer dependencies are separated. CI is configured for fresh migrations and upgrades from the previous head with legacy gym-flow tables present; its PostgreSQL jobs have not yet run in this environment.
 
 ## Phase 1 progress
@@ -43,7 +43,9 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Pending: owner payouts via Razorpay Route or RazorpayX.
 - Payment tests use dummy credentials and mocked provider responses. No live payment keys or provider calls were used.
 - Not done: member self-service subscription cancellation/renewal and automated recurring charges remain future work.
-- Verified: `python -m alembic heads` reports one head (`4c74b9a2c6e1`); `python -m ruff check .` passes; `python -m pytest -q` passes (41 tests).
+- Verified: `python -m alembic heads` reports one head (`4c74b9a2c6e1`); `python -m ruff check .` passes; `python -m pytest -q` passes (48 tests).
+
+- Gym "Join" uses Razorpay test checkout with server-side plan pricing, completed onboarding, payment and webhook verification, duplicate-payment protection, and one membership and invoice per payment.
 
 ## Planned schema evolution
 
