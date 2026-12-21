@@ -3,12 +3,12 @@
 ## Where we are (2026-12-21)
 
 ```
-[######------------------]  3 of 12 phases done (25%)
+[########----------------]  4 of 12 phases done (33%)
 ```
 
-- **Done (3):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments
-- **Next:** Phase 3 Notifications (in progress)
-- **Pending (9):** Phases 3 to 11, done one by one in order
+- **Done (4):** Phase 0 Foundation, Phase 1 Profiles and approvals, Phase 2 Payments, Phase 3 Notifications
+- **Next:** Phase 4 Offers, referral attribution, and campaign reporting
+- **Pending (8):** Phases 4 to 11, done one by one in order
 
 ### Phase 3 checklist
 
@@ -16,7 +16,7 @@
 - [x] Delivery outbox
 - [x] Retry handling
 - [x] User notification preferences
-- [ ] Tests pass and CI is green
+- [x] Tests pass and CI is green
 
 Status: [x] complete, [~] in progress, [ ] not started
 
@@ -25,7 +25,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | 0 | Foundation: configuration, UTC timestamps, migrations, production boundaries, dependency hygiene, CI | [x] |
 | 1 | Gym and member profiles, onboarding, verification, and approval workflows | [x] |
 | 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [x] |
-| 3 | Notifications, delivery outbox, preferences, and retry handling | [~] |
+| 3 | Notifications, delivery outbox, preferences, and retry handling | [x] |
 | 4 | Offers, referral attribution, and campaign reporting | [ ] |
 | 5 | Events, registrations, ticket inventory, and check-in | [ ] |
 | 6 | Membership lifecycle, attendance, and operational reporting | [ ] |
@@ -77,7 +77,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 - Worker usage, production: run `python -m app.workers.notification_outbox` as a separate supervised process/container with the API's application environment and database configuration. PostgreSQL row locking allows multiple worker instances.
 - Verified Step 2: `python -m ruff check .` passes; `python -m pytest -q` passes (54 tests); `python -m alembic heads` reports one head (`e7b6c4a9d2f1`).
 - Verified Step 3: `python -m ruff check .` passes; `python -m pytest -q` passes (63 tests).
-- Verified Step 4: `python -m alembic heads` reports one head; `python -m ruff check .` passes; `python -m pytest -q` passes (73 tests). CI run 27 succeeded overall: lint and both migration/test jobs passed; the Mypy job failed non-blockingly on the recorded type debt. Phase 3 remains in progress.
+- Verified Step 4 and Phase 3 gate: Alembic reports one head; Ruff passes; pytest passes (79 tests). CI run 28 passed all jobs, including the blocking Mypy baseline check. Existing Mypy debt remains tracked separately and does not mask new diagnostics.
 
 ## Phase 2 close-out (2026-12-21)
 
