@@ -3,6 +3,12 @@ const needLogin = () => { if (store.access) return false; location.hash = "#/log
 const when = (d) => (d ? new Date(d).toLocaleDateString() : "—");
 const getAuth = (p) => api(p, { auth: true });
 const post = (p, body) => api(p, { method: "POST", auth: true, body });
+const onboardingLabels = {
+  phone: "Your phone number",
+  emergency_contact_name: "Emergency contact name",
+  emergency_contact_phone: "Emergency contact phone",
+  terms: "Terms acceptance",
+};
 
 /* ---------- Plan checkout (Members tab "Get started" buttons) ---------- */
 document.addEventListener("click", async (e) => {
@@ -28,7 +34,16 @@ routes["/dashboard"] = async function () {
   if (me.role !== "gym_user") return;
   box.innerHTML = skeletons(1);
   const safe = (p) => getAuth(p).catch(() => null);
-  const [sum, sub, chk, upd, aiChats, aiPlans, aiProfile] = await Promise.all([safe("/member/summary"), safe("/member/subscription"), safe("/member/checkins?limit=8"), safe("/member/updates?limit=5"), safe("/fitness/conversations?limit=100"), safe("/fitness/plans?limit=50"), safe("/fitness/profile")]);
+  const [sum, sub, chk, upd, aiChats, aiPlans, aiProfile, onboardingResult] = await Promise.all([
+    safe("/member/summary"),
+    safe("/member/subscription"),
+    safe("/member/checkins?limit=8"),
+    safe("/member/updates?limit=5"),
+    safe("/fitness/conversations?limit=100"),
+    safe("/fitness/plans?limit=50"),
+    safe("/fitness/profile"),
+    getAuth("/member/profile").then((data) => ({ data })).catch((error) => ({ error: error.message })),
+  ]);
   const chatsFor = (id) => (aiChats || []).filter((c) => (c.assistant || "general") === id).length;
   const plansOf = (type) => (aiPlans || []).filter((p) => p.plan_type === type).length;
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -44,6 +59,14 @@ routes["/dashboard"] = async function () {
     <p>Four assistants with separate chats: general help, diet planning, fitness planning and gym enquiries.</p>
     <div class="ai-tiles">${aiTiles.map(([id, name, icon, detail]) => `<button type="button" class="ai-tile" data-ai="${id}"><i class="${icon}" aria-hidden="true"></i><b>${esc(name)}</b><span>${esc(detail)}</span></button>`).join("")}</div>
   </div>`;
+  const profileCard = onboardingResult.error
+    ? `<div class="card"><h3 class="dx-title">Member onboarding</h3><p role="status">Profile status is unavailable: ${esc(onboardingResult.error)}</p><a class="btn ghost small" href="#/onboarding">Open profile</a></div>`
+    : onboardingResult.data.onboarding.complete
+      ? `<div class="card"><h3 class="dx-title">Member profile <span class="chip ok">Complete</span></h3><p>Your contact and emergency details are saved.</p><a class="btn ghost small" href="#/onboarding">Review profile</a></div>`
+      : `<div class="card"><h3 class="dx-title">Complete your member profile</h3>
+          <p>Finish these steps before your profile is complete:</p>
+          <ul>${onboardingResult.data.onboarding.missing.map((field) => `<li>${esc(onboardingLabels[field] || field)}</li>`).join("")}</ul>
+          <a class="btn small" href="#/onboarding">Continue onboarding</a></div>`;
   if (!box.isConnected) return;
 
   const pending = (sub?.payments || []).find((p) => p.status === "pending");
@@ -65,6 +88,7 @@ routes["/dashboard"] = async function () {
       <div class="dx-stat"><span>Current streak</span><b>${esc(sum?.streak_days ?? 0)} days</b></div>
       <div class="dx-stat"><span>Favourite gyms</span><b>${esc(sum?.favorites ?? 0)}</b></div>
     </div>
+    ${profileCard}
     ${aiCard}
     <div class="card"><h3 class="dx-title">My gyms</h3><div id="gfMember"></div></div>
     <div class="card"><h3 class="dx-title">Recent check-ins</h3>
@@ -84,6 +108,67 @@ routes["/dashboard"] = async function () {
     catch (er) { toast(er.message, true); vb.disabled = false; }
   };
 };
+
+/* ---------- Member profile and onboarding ---------- */
+function renderMemberOnboarding(data) {
+  const profile = data.profile || {};
+  const termsAccepted = Boolean(profile.terms_accepted_at);
+  app.innerHTML = `<section class="section">
+    <h2>Member onboarding</h2>
+    <p class="sub">Add your contact and emergency details to complete your member profile.</p>
+    <form id="memberOnboardingForm" class="card" style="display:grid;gap:14px;max-width:680px">
+      <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="32" value="${esc(profile.phone || "")}" required></label>
+      <label>Date of birth (optional)<input name="date_of_birth" type="date" value="${esc(profile.date_of_birth || "")}"></label>
+      <label>Emergency contact name<input name="emergency_contact_name" autocomplete="off" minlength="2" maxlength="120" value="${esc(profile.emergency_contact_name || "")}" required></label>
+      <label>Emergency contact phone<input name="emergency_contact_phone" type="tel" maxlength="32" value="${esc(profile.emergency_contact_phone || "")}" required></label>
+      ${termsAccepted
+        ? `<p class="ok">Terms accepted on ${esc(when(profile.terms_accepted_at))}.</p>`
+        : `<label style="display:flex;align-items:flex-start;gap:10px"><input name="accept_terms" type="checkbox" required style="width:auto;margin-top:5px">I accept the IMPULSO terms and conditions.</label>`}
+      <p id="memberOnboardingError" role="alert" class="bad"></p>
+      <div><button class="btn" type="submit">Save profile</button> <a class="btn ghost" href="#/dashboard">Back to dashboard</a></div>
+    </form>
+  </section>`;
+
+  $("#memberOnboardingForm").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = form.elements;
+    const button = form.querySelector('button[type="submit"]');
+    const payload = {
+      phone: fields.phone.value.trim(),
+      date_of_birth: fields.date_of_birth.value || null,
+      emergency_contact_name: fields.emergency_contact_name.value.trim(),
+      emergency_contact_phone: fields.emergency_contact_phone.value.trim(),
+    };
+    if (!termsAccepted) payload.accept_terms = fields.accept_terms.checked;
+    button.disabled = true;
+    $("#memberOnboardingError").textContent = "";
+    try {
+      const saved = await api("/member/profile", { method: "PUT", auth: true, body: payload });
+      renderMemberOnboarding(saved);
+      toast(saved.onboarding.complete ? "Member profile complete" : "Profile saved");
+    } catch (error) {
+      $("#memberOnboardingError").textContent = error.message;
+      toast(error.message, true);
+      button.disabled = false;
+    }
+  };
+}
+
+async function memberOnboarding() {
+  if (needLogin()) return;
+  app.innerHTML = `<section class="section"><div class="loader">Loading profile…</div></section>`;
+  try {
+    const user = await getAuth("/auth/me");
+    if (user.role !== "gym_user") {
+      app.innerHTML = `<section class="section"><div class="empty">Member onboarding is available to gym members only. <a href="#/dashboard">Return to dashboard</a></div></section>`;
+      return;
+    }
+    renderMemberOnboarding(await getAuth("/member/profile"));
+  } catch (error) {
+    app.innerHTML = `<section class="section"><div class="empty">${esc(error.message)}</div></section>`;
+  }
+}
 
 /* ---------- Inbox (notifications) ---------- */
 async function inbox() {
@@ -110,4 +195,5 @@ async function inbox() {
 }
 
 routes["/inbox"] = inbox;
+routes["/onboarding"] = memberOnboarding;
 router();

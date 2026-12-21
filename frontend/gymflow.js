@@ -8,6 +8,15 @@
   const del = (p) => api(p, { method: "DELETE", auth: true });
   const patch = (p, body) => api(p, { method: "PATCH", auth: true, body });
   const CACHE = { plans: {}, gyms: {} };
+  const PROFILE_LABELS = {
+    name: "Gym name",
+    address: "Address",
+    contact: "Phone or email",
+    description: "Description",
+    capacity: "Capacity",
+    equipment: "Equipment",
+    facilities: "Facilities",
+  };
 
   /* ---------------- imaginary gym photos (from the template images) ---------------- */
   const POOL = Array.from({ length: 12 }, (_, i) => `work-${i + 1}.jpg`).concat(["feature-1.jpg", "feature-2.jpg", "feature-3.jpg", "feature-4.jpg"]);
@@ -220,17 +229,24 @@
     return `<span class="gf-badge bad">${esc(g.status)}</span>`;
   };
 
-  window.gfOwner = async (gyms) => {
+  window.gfOwner = async (gyms, completeness = []) => {
     const box = $("#gfOwner");
     if (!box) return;
     let appr = {};
     try { appr = await getAuth("/gymflow/owner/approvals"); } catch {}
+    const profileByGym = new Map(completeness.map((profile) => [profile.gym_id, profile]));
     const live = gyms.filter((g) => g.status === "active");
     box.innerHTML = `
       <h3 class="dx-title">Gym registrations</h3>
       <div class="gf-reg">${gyms.length ? gyms.map((g) => `
-        <div class="card gf-regcard"><div><h3>${esc(g.name)}</h3><p>📍 ${esc(g.address)}</p>${statusBadge(g, appr[g.gym_id])}</div>
-          <div class="gf-regbtns">${g.status !== "active" ? `<button class="btn ghost small" data-edit="${esc(g.gym_id)}">Edit details</button>` : ""}
+        <div class="card gf-regcard"><div><h3>${esc(g.name)}</h3><p>📍 ${esc(g.address)}</p>${statusBadge(g, appr[g.gym_id])}
+          ${profileByGym.has(g.gym_id) ? (() => {
+            const profile = profileByGym.get(g.gym_id);
+            return `<div style="margin-top:12px"><div class="meta"><span class="chip${profile.complete ? " ok" : ""}">Profile ${esc(profile.percentage)}% complete</span></div>
+              ${profile.missing.length ? `<p class="fitness-muted">Add: ${profile.missing.map((field) => esc(PROFILE_LABELS[field] || field)).join(", ")}</p>` : `<p class="ok">Your gym profile is complete.</p>`}
+              <progress value="${esc(profile.percentage)}" max="100" aria-label="${esc(g.name)} profile completeness"></progress></div>`;
+          })() : `<p role="status" class="fitness-muted">Profile completeness is unavailable.</p>`}</div>
+          <div class="gf-regbtns"><button class="btn ghost small" data-edit="${esc(g.gym_id)}">Edit details</button>
             ${g.status === "closed" ? `<button class="btn small" data-resub="${esc(g.gym_id)}">Resubmit for approval</button>` : ""}</div></div>`).join("")
         : `<div class="empty">No gyms yet. Register your first gym with the form below. An admin will review and approve it.</div>`}</div>
       <h3 class="dx-title">Plans &amp; members</h3>

@@ -8,8 +8,8 @@
   async function owner() {
     app.innerHTML = `<section class="section"><h2>Owner dashboard</h2><p class="sub">Your gyms, activity and announcements.</p><div id="ow">${skeletons(2)}</div></section>`;
     const box = $("#ow");
-    let gymsList, ver;
-    try { [gymsList, ver] = await Promise.all([getAuth("/owner/gyms"), getAuth("/owner/verification")]); }
+    let gymsList, ver, completeness;
+    try { [gymsList, ver, completeness] = await Promise.all([getAuth("/owner/gyms"), getAuth("/owner/verification"), getAuth("/owner/gyms/profile-completeness")]); }
     catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
 
     const v = ver.latest;
@@ -39,7 +39,7 @@
     };
     box.querySelectorAll("[data-g]").forEach((c) => (c.onclick = () => gymPanel(c.dataset.g)));
     if (gymsList.length) gymPanel(gymsList[0].gym_id);
-    window.gfOwner && window.gfOwner(gymsList);
+    window.gfOwner && window.gfOwner(gymsList, completeness);
   }
 
   async function gymPanel(id) {

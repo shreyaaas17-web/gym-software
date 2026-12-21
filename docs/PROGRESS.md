@@ -5,7 +5,7 @@ Status: [x] complete, [~] in progress, [ ] not started
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation: configuration, UTC timestamps, migrations, production boundaries, dependency hygiene, CI | [~] |
-| 1 | Gym and member profiles, onboarding, verification, and approval workflows | [~] |
+| 1 | Gym and member profiles, onboarding, verification, and approval workflows | [x] |
 | 2 | Plans, subscriptions, payment ledger, invoices, and reconciliation | [ ] |
 | 3 | Notifications, delivery outbox, preferences, and retry handling | [ ] |
 | 4 | Offers, referral attribution, and campaign reporting | [ ] |
@@ -28,10 +28,10 @@ Status: [x] complete, [~] in progress, [ ] not started
 
 ## Phase 1 progress
 
-- Done (unverified until the commands below pass): member profile and onboarding. New table `member_profiles` (migration `b7d3e5a1c9f2`), `GET/PUT /api/v1/member/profile`, and an onboarding status that reports what is still missing (phone, emergency contact, accepted terms). Tests: `tests/test_member_profile.py`.
-- Already existing: gym registration, owner verification applications, and admin approve/reject (`gymflow.py`, `admin_verifications.py`).
-- Not done: frontend onboarding screen, gym profile completeness checks, and requiring onboarding before a membership can be bought (belongs with Phase 2 checkout).
-- Verify with `alembic upgrade head`, `python -m ruff check .` and `python -m pytest -q`.
+- Done: member profile API and onboarding screen. New table `member_profiles` (migration `b7d3e5a1c9f2`), `GET/PUT /api/v1/member/profile`, and onboarding status for phone, emergency contact, and accepted terms.
+- Done: gym registration, owner verification applications, and admin approve/reject (`gymflow.py`, `admin_verifications.py`) were already present. Added owner-scoped gym profile completeness checks and dashboard guidance; owners can edit profiles regardless of approval status.
+- Deferred to Phase 2: requiring onboarding before a membership can be bought.
+- Verified: `python -m alembic heads` reports one head (`9596c288872f`); `python -m ruff check .` passes; `python -m pytest -q` passes (26 tests).
 
 ## Planned schema evolution
 

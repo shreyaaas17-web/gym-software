@@ -62,6 +62,51 @@ def my_gyms(db: Session = Depends(get_db), owner: User = Depends(owner_required)
     )
 
 
+def _gym_profile_completeness(gym: Gym) -> dict:
+    checks = {
+        "name": bool(gym.name and gym.name.strip()),
+        "address": bool(gym.address and gym.address.strip()),
+        "contact": bool(
+            (gym.contact_phone and gym.contact_phone.strip())
+            or (gym.contact_email and gym.contact_email.strip())
+        ),
+        "description": bool(gym.description and gym.description.strip()),
+        "capacity": gym.capacity is not None and gym.capacity > 0,
+        "equipment": bool(
+            isinstance(gym.equipment, list)
+            and any(isinstance(item, str) and item.strip() for item in gym.equipment)
+        ),
+        "facilities": bool(
+            isinstance(gym.facilities, list)
+            and any(isinstance(item, str) and item.strip() for item in gym.facilities)
+        ),
+    }
+    missing = [field for field, complete in checks.items() if not complete]
+    completed = len(checks) - len(missing)
+    return {
+        "gym_id": gym.gym_id,
+        "complete": not missing,
+        "completed": completed,
+        "total": len(checks),
+        "percentage": round(completed / len(checks) * 100),
+        "missing": missing,
+    }
+
+
+@router.get("/gyms/profile-completeness")
+def my_gym_profile_completeness(
+    db: Session = Depends(get_db),
+    owner: User = Depends(owner_required),
+):
+    gyms = (
+        db.query(Gym)
+        .filter(Gym.owner_id == owner.user_id)
+        .order_by(Gym.created_at.desc())
+        .all()
+    )
+    return [_gym_profile_completeness(gym) for gym in gyms]
+
+
 @router.get("/gyms/{gym_id}/leads", response_model=GymLeadListResponse)
 def list_gym_leads(
     gym_id: str,
