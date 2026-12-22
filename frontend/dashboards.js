@@ -1,8 +1,64 @@
 /* Owner and admin dashboards. Uses helpers from app.js / member.js. */
 (() => {
   const chip = (t, hot) => `<span class="chip ${hot ? "hot" : ""}">${esc(t)}</span>`;
+  const askAsync = async (msg, min = 3) => {
+    const v = await window.impulsoPrompt(msg, "", { title: "Input required", confirmLabel: "Submit" });
+    return v === null ? null : v.trim().length >= min ? v.trim() : (toast("Please enter at least " + min + " characters", true), null);
+  };
   const ask = (msg, min = 3) => { const v = prompt(msg); return v === null ? null : v.trim().length >= min ? v.trim() : (toast("Please enter at least " + min + " characters", true), null); };
   const run = async (fn, done) => { try { await fn(); done && done(); } catch (e) { toast(e.message, true); } };
+
+  function renderImpulsoPanel(container, { gymId = null, scope = "gym_owner", title = "IMPULSO · AI coach" } = {}) {
+    if (!container) return;
+    const hint = scope === "admin"
+      ? "Ask about pending approvals, platform memberships, or operational metrics. Read-only by default — any change requires confirmation."
+      : "Summarise 7-day / 30-day check-ins and the 14-day chart, draft announcements/campaigns/enquiry replies, or ask for pricing suggestions. Read-only by default.";
+    container.innerHTML = `
+      <div class="card" style="margin-top:18px">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
+          <img src="assets3d/impulso-avatar.jpg" alt="IMPULSO — AI coach" style="width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #a8232b">
+          <div>
+            <h3 style="margin:0">${esc(title)} <span class="chip info">Read-only</span></h3>
+            <p style="margin:2px 0 0;font-size:13px">${esc(hint)}</p>
+          </div>
+        </div>
+        <div id="dashImpLog" style="display:grid;gap:8px;margin-bottom:12px;max-height:240px;overflow:auto"></div>
+        <form id="dashImpForm" style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="dashImpInput" type="text" maxlength="4000" required placeholder="Ask IMPULSO (AI coach)…" style="flex:1;min-width:220px;padding:8px 10px;border-radius:4px">
+          <button class="btn small" type="submit">Ask IMPULSO</button>
+        </form>
+        <p style="margin:8px 0 0;font-size:12px;color:#8b8d8f">Uses only real data for your authorized scope. Any suggestion must be reviewed before changing live records.</p>
+      </div>`;
+    let conversationId = null;
+    const log = container.querySelector("#dashImpLog");
+    const form = container.querySelector("#dashImpForm");
+    const input = container.querySelector("#dashImpInput");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const content = input.value.trim();
+      if (!content) return;
+      const btn = form.querySelector("button[type='submit']");
+      btn.disabled = true;
+      input.value = "";
+      log.innerHTML += `<div style="padding:8px 10px;border-radius:4px;background:#151618;color:#edece8"><b>You:</b> ${esc(content)}</div>`;
+      try {
+        const res = await post("/fitness/chat", {
+          mode: "reception",
+          content,
+          conversation_id: conversationId,
+          gym_id: gymId || null,
+        });
+        conversationId = res.conversation_id;
+        log.innerHTML += `<div style="padding:8px 10px;border-radius:4px;background:#26292e;color:#edece8"><b>IMPULSO (AI coach):</b> ${esc(res.assistant_message?.content || "")}</div>`;
+      } catch (err) {
+        log.innerHTML += `<div style="padding:8px 10px;border-radius:4px;border:1px solid #a8232b;color:#f2b7bb">${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        log.scrollTop = log.scrollHeight;
+      }
+    };
+  }
+  window._impulsoDashAsk = askAsync;
 
   /* ================= OWNER ================= */
   async function owner() {
@@ -66,7 +122,9 @@
             <label style="display:flex;gap:8px"><input type="checkbox" name="imp" style="width:auto"> Important</label><button class="btn small" type="submit">Publish announcement</button></form>
           ${an?.length ? an.map((a) => `<p style="margin-bottom:12px"><b>${esc(a.title)}</b> ${chip(a.status, a.status === "published")}<br><span style="color:var(--muted)">${esc(a.content)}</span><br>
             ${a.status === "draft" ? `<button class="btn ghost small" data-pub="${esc(a.announcement_id)}">Publish</button> ` : ""}${a.status !== "archived" ? `<button class="btn ghost small" data-arc="${esc(a.announcement_id)}">Archive</button>` : ""}</p>`).join("") : `<p>No announcements yet.</p>`}</div>
-      </div>`;
+      </div>
+      <div id="ownerImpulsoPanel"></div>`;
+    renderImpulsoPanel($("#ownerImpulsoPanel"), { gymId: id, scope: "gym_owner", title: "IMPULSO · AI coach (Owner)" });
     async function loadLeads() {
       const panel = $("#ownerLeads");
       panel.hidden = false;
@@ -170,7 +228,7 @@
   }
 
   /* ================= ADMIN ================= */
-  const tabs = { approvals: (el) => window.gfAdminApprovals(el), memberships: (el) => window.gfAdminMemberships(el), reports: (el) => window.gfAdminCampaignReports(el), payouts: adminPayoutRequests, verifications: adminVerifications, gyms: adminGyms, users: adminUsers, support: adminSupportRequests, audit: adminAuditLogs };
+  const tabs = { approvals: (el) => window.gfAdminApprovals(el), memberships: (el) => window.gfAdminMemberships(el), reports: (el) => window.gfAdminCampaignReports(el), payouts: adminPayoutRequests, verifications: adminVerifications, gyms: adminGyms, users: adminUsers, support: adminSupportRequests, audit: adminAuditLogs, impulso: (el) => renderImpulsoPanel(el, { scope: "admin", title: "IMPULSO · AI coach (Admin)" }) };
   async function admin() {
     app.innerHTML = `<section class="section"><h2>Admin dashboard</h2><p class="sub">Approve new gyms, watch memberships, manage users.</p><div id="aStats"></div>
       <div class="toggle" id="aTabs">${Object.keys(tabs).map((t, i) => `<button data-t="${t}" class="${i ? "" : "on"}">${t}</button>`).join("")}</div><div id="aBody"></div></section>`;
