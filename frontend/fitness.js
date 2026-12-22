@@ -91,7 +91,49 @@
     messages: [],
     pending: false,
     loading: false,
+    avatarGender: (() => {
+      try { return localStorage.getItem("impulso_avatar_gender") === "female" ? "female" : "male"; }
+      catch { return "male"; }
+    })(),
+    speakReplies: false,
+    coachState: "idle",
   };
+
+  function avatarSrc() {
+    return state.avatarGender === "female"
+      ? "assets3d/impulso-avatar-female.jpg"
+      : "assets3d/impulso-avatar.jpg";
+  }
+
+  function setCoachState(next) {
+    state.coachState = next;
+    const pill = $("#impulsoCoachState");
+    if (!pill) return;
+    const labels = {
+      idle: "Idle",
+      listening: "Listening",
+      thinking: "Thinking…",
+      speaking: "Speaking",
+      off: "AI off / consent needed",
+    };
+    pill.textContent = labels[next] || "Idle";
+    pill.dataset.state = next;
+  }
+
+  function speakText(text) {
+    if (!state.speakReplies || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text || "").replace(/[*_`#]+/g, ""));
+      utter.lang = "en-IN";
+      utter.onstart = () => setCoachState("speaking");
+      utter.onend = () => setCoachState(consented() && state.aiStatus?.configured ? "idle" : "off");
+      utter.onerror = () => setCoachState(consented() && state.aiStatus?.configured ? "idle" : "off");
+      window.speechSynthesis.speak(utter);
+    } catch {
+      /* speech optional */
+    }
+  }
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -480,14 +522,26 @@
     const mode = MODES[state.assistant] || MODES.lobby;
     return `
       <section class="section ai-studio">
-        <div class="impulso-hero-bar" id="impulsoRoomBackdrop" style="background-image: linear-gradient(120deg, rgba(12, 24, 68, 0.88), rgba(15, 18, 28, 0.78)), url('${mode.roomImage}');">
+        <div class="impulso-hero-bar" id="impulsoRoomBackdrop" style="background-image: linear-gradient(120deg, rgba(21, 22, 24, 0.90), rgba(21, 22, 24, 0.72)), url('${mode.roomImage}');">
           <div class="impulso-avatar-wrap">
-            <img src="assets3d/impulso-avatar.jpg" alt="IMPULSO — AI coach avatar placeholder" class="impulso-avatar-img" loading="eager" />
+            <img id="impulsoAvatarImg" src="${avatarSrc()}" alt="IMPULSO — AI coach avatar placeholder" class="impulso-avatar-img" loading="eager" />
             <span class="impulso-avatar-badge">AI coach</span>
           </div>
           <div class="impulso-hero-copy">
-            <h2>${ASSISTANT_NAME} <span class="impulso-role-tag">AI coach</span></h2>
-            <p class="sub" style="margin:0;color:rgba(240,244,255,0.88)">One AI coach across four room modes: Lobby, Kitchen, Squat rack, and Reception. Your profile is shared only after you consent.</p>
+            <h2>${ASSISTANT_NAME} <span class="impulso-role-tag">AI coach</span> <span id="impulsoCoachState" class="impulso-state-pill" data-state="${consented() && state.aiStatus?.configured ? "idle" : "off"}">${consented() && state.aiStatus?.configured ? "Idle" : "AI off / consent needed"}</span></h2>
+            <p class="sub" style="margin:0 0 10px;color:#b8bec5">One AI coach across four modes: Lobby, Kitchen, Squat rack, and Reception. Your profile is shared only after you consent.</p>
+            <div class="impulso-coach-controls">
+              <label class="imp-inline-ctl">Avatar
+                <select id="impulsoAvatarSelect" aria-label="IMPULSO avatar preference">
+                  <option value="male"${state.avatarGender === "male" ? " selected" : ""}>Male (Avaturn placeholder)</option>
+                  <option value="female"${state.avatarGender === "female" ? " selected" : ""}>Female (Avaturn placeholder)</option>
+                </select>
+              </label>
+              <label class="imp-inline-ctl">
+                <input type="checkbox" id="impulsoSpeakToggle"${state.speakReplies ? " checked" : ""} />
+                <span>Speak replies (voice off by default)</span>
+              </label>
+            </div>
           </div>
         </div>
         ${showBanner()}
@@ -605,6 +659,7 @@
     const optimistic = { role: "user", content };
     let ok = false;
     state.pending = true;
+    setCoachState("thinking");
     state.messages.push(optimistic);
     renderThread();
     try {
@@ -629,12 +684,16 @@
         touchConversation(result.conversation_id, content);
       }
       state.messages.push(result.assistant_message);
+      speakText(result.assistant_message?.content || "");
       ok = true;
     } catch (error) {
       state.messages = state.messages.filter((message) => message !== optimistic);
       toast(error.message, true);
     } finally {
       state.pending = false;
+      if (state.coachState === "thinking") {
+        setCoachState(consented() && state.aiStatus?.configured ? "idle" : "off");
+      }
       renderRail();
       renderThread();
     }
@@ -651,7 +710,10 @@
   async function deleteCurrent() {
     const id = state.conversationId;
     if (!id || state.pending) return;
-    if (!window.confirm("Delete this chat? This cannot be undone.")) return;
+    const ok = typeof window.impulsoConfirm === "function"
+      ? await window.impulsoConfirm("Delete this chat with IMPULSO? This cannot be undone.", { title: "Delete chat", confirmLabel: "Delete", danger: true })
+      : window.confirm("Delete this chat? This cannot be undone.");
+    if (!ok) return;
     try {
       await api(`/fitness/conversations/${encodeURIComponent(id)}`, { method: "DELETE", auth: true });
       state.conversations = state.conversations.filter((c) => c.conversation_id !== id);
@@ -723,7 +785,31 @@
       tab.onclick = () => setAssistant(tab.dataset.assistant);
     });
     const input = $("#aiInput");
-    input.addEventListener("input", () => autosize(input));
+    input.addEventListener("input", () => {
+      autosize(input);
+      if (consented() && state.aiStatus?.configured && !state.pending) {
+        setCoachState(input.value.trim() ? "listening" : "idle");
+      }
+    });
+    const avatarSel = $("#impulsoAvatarSelect");
+    if (avatarSel) {
+      avatarSel.onchange = () => {
+        state.avatarGender = avatarSel.value === "female" ? "female" : "male";
+        try { localStorage.setItem("impulso_avatar_gender", state.avatarGender); } catch { /* ignore */ }
+        const img = $("#impulsoAvatarImg");
+        if (img) {
+          img.onerror = () => { img.src = "assets3d/impulso-avatar.jpg"; };
+          img.src = avatarSrc();
+        }
+      };
+    }
+    const speakToggle = $("#impulsoSpeakToggle");
+    if (speakToggle) {
+      speakToggle.onchange = () => {
+        state.speakReplies = Boolean(speakToggle.checked);
+        if (!state.speakReplies && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      };
+    }
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
         event.preventDefault();

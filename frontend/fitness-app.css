@@ -420,3 +420,36 @@ code { padding: 1px 5px; background: #f6f7fa; font-size: .9em; }
     justify-content: center;
   }
 }
+
+.impulso-state-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(184, 190, 197, 0.35);
+  color: #b8bec5;
+  background: rgba(21, 22, 24, 0.72);
+}
+.impulso-state-pill[data-state="listening"] { border-color: #3b82f6; color: #b7d3fc; }
+.impulso-state-pill[data-state="thinking"] { border-color: #d99b18; color: #f4d28b; }
+.impulso-state-pill[data-state="speaking"] { border-color: #2e8b57; color: #a7e3be; }
+.impulso-state-pill[data-state="off"] { border-color: #a8232b; color: #f2b7bb; }
+.impulso-coach-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  font-size: 13px;
+  color: #edece8;
+}
+.imp-inline-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.imp-inline-ctl select {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
