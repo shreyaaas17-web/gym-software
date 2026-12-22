@@ -1,4 +1,5 @@
-/* Gym flow: gym photos, join-a-gym checkout, plan -> gyms price search,
+/* Gym flow: unique gym photos, live Christmas/New Year 2027 offers,
+   join-a-gym checkout with offer pre-fill, plan -> gyms price search,
    My gyms, owner plans/members/registration status, admin approvals.
    Loaded after dashboards.js. Uses helpers from app.js / member.js. */
 (() => {
@@ -8,7 +9,7 @@
   const del = (p) => api(p, { method: "DELETE", auth: true });
   const patch = (p, body) => api(p, { method: "PATCH", auth: true, body });
   const put = (p, body) => api(p, { method: "PUT", auth: true, body });
-  const CACHE = { plans: {}, gyms: {} };
+  const CACHE = { plans: {}, gyms: {}, offers: window.__IMPULSO_OFFERS_BY_GYM || {} };
   const PROFILE_LABELS = {
     name: "Gym name",
     address: "Address",
@@ -19,33 +20,143 @@
     facilities: "Facilities",
   };
 
-  /* ---------------- imaginary gym photos (from the template images) ---------------- */
-  const POOL = Array.from({ length: 12 }, (_, i) => `work-${i + 1}.jpg`).concat(["feature-1.jpg", "feature-2.jpg", "feature-3.jpg", "feature-4.jpg"]);
-  const hashOf = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-  const gymPhotos = (g, n = 4) => { const h = hashOf(g.gym_id || g.name); return Array.from({ length: n }, (_, i) => "img/" + POOL[(h + i * 5) % POOL.length]); };
+  /* ---------------- 25 completely unique gym photos ---------------- */
+  const GYM_PHOTO_MAP = {
+    "bapat camp fitness point": "img/gyms/bapat-camp-fitness-point.jpg",
+    "dasara chowk muscle hub": "img/gyms/dasara-chowk-muscle-hub.jpg",
+    "gokul shirgaon iron house": "img/gyms/gokul-shirgaon-iron-house.jpg",
+    "iron temple fitness": "img/gyms/iron-temple-fitness.jpg",
+    "kadamwadi fitness arena": "img/gyms/kadamwadi-fitness-arena.jpg",
+    "kalamba road fitness pro": "img/gyms/kalamba-road-fitness-pro.jpg",
+    "kasba bawda flex gym": "img/gyms/kasba-bawda-flex-gym.jpg",
+    "kawala naka fitness club": "img/gyms/kawala-naka-fitness-club.jpg",
+    "laxmipuri fitness hub": "img/gyms/laxmipuri-fitness-hub.jpg",
+    "mahadwar muscle factory": "img/gyms/mahadwar-muscle-factory.jpg",
+    "mangalwar peth fitness lab": "img/gyms/mangalwar-peth-fitness-lab.jpg",
+    "nagala park fit studio": "img/gyms/nagala-park-fit-studio.jpg",
+    "new shahupuri cardio club": "img/gyms/new-shahupuri-cardio-club.jpg",
+    "pachgaon health club": "img/gyms/pachgaon-health-club.jpg",
+    "phulewadi flex zone": "img/gyms/phulewadi-flex-zone.jpg",
+    "rankala active zone": "img/gyms/rankala-active-zone.jpg",
+    "ruikar colony wellness gym": "img/gyms/ruikar-colony-wellness-gym.jpg",
+    "sambhajinagar strength club": "img/gyms/sambhajinagar-strength-club.jpg",
+    "sane guruji active gym": "img/gyms/sane-guruji-active-gym.jpg",
+    "shahupuri power house": "img/gyms/shahupuri-power-house.jpg",
+    "shivaji peth body works": "img/gyms/shivaji-peth-body-works.jpg",
+    "shiye fit life": "img/gyms/shiye-fit-life.jpg",
+    "station road gold gym": "img/gyms/station-road-gold-gym.jpg",
+    "tarabai park fitness club": "img/gyms/tarabai-park-fitness-club.jpg",
+    "uchgaon power gym": "img/gyms/uchgaon-power-gym.jpg",
+  };
+  const ALL_GYM_SLUGS = Object.values(GYM_PHOTO_MAP);
+  const SECONDARY_POOL = [
+    "img/feature-1.jpg", "img/feature-2.jpg", "img/feature-3.jpg", "img/feature-4.jpg",
+    "img/header-1.jpg", "img/header-2.jpg", "img/carousel-1.jpg", "img/services-img.jpg",
+  ];
+  const hashOf = (s) => { let h = 7; for (const c of String(s || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const primaryPhotoFor = (g) => {
+    const key = String(g?.name || g?.gym_name || "").trim().toLowerCase();
+    if (GYM_PHOTO_MAP[key]) return GYM_PHOTO_MAP[key];
+    return ALL_GYM_SLUGS[hashOf(g?.gym_id || key) % ALL_GYM_SLUGS.length];
+  };
+  const gymPhotos = (g, n = 4) => {
+    const hero = primaryPhotoFor(g);
+    if (n <= 1) return [hero];
+    const h = hashOf(g?.gym_id || g?.name);
+    const extras = Array.from({ length: n - 1 }, (_, i) => SECONDARY_POOL[(h + i * 3) % SECONDARY_POOL.length]);
+    return [hero, ...extras];
+  };
   window.gymPhotos = gymPhotos;
 
-  /* ---------------- gym cards (gym list + map list use gymCard) ---------------- */
+  /* ---------------- offers cache helper ---------------- */
+  const offersForGym = (gymId) => {
+    const map = window.__IMPULSO_OFFERS_BY_GYM || CACHE.offers || {};
+    return map[gymId] || [];
+  };
+  async function ensureOffersCache() {
+    if (window.__IMPULSO_OFFERS_BY_GYM && Object.keys(window.__IMPULSO_OFFERS_BY_GYM).length) {
+      return window.__IMPULSO_OFFERS_BY_GYM;
+    }
+    try {
+      const data = await api("/gymflow/offers?limit=100");
+      const map = {};
+      (data.offers || []).forEach((o) => { (map[o.gym_id] ||= []).push(o); });
+      window.__IMPULSO_OFFERS_BY_GYM = map;
+      CACHE.offers = map;
+      return map;
+    } catch {
+      return {};
+    }
+  }
+
+  /* ---------------- shared offer card renderer ---------------- */
+  function renderOfferCard(o) {
+    const isXmas = o.season === "christmas";
+    const seasonLabel = isXmas ? "🎄 Christmas Drop" : (o.season === "new_year" ? "🎆 New Year 2027" : "⚡ Special Drop");
+    const photo = primaryPhotoFor({ gym_id: o.gym_id, name: o.gym_name });
+    return `
+      <article class="offer-card season-${esc(o.season)} reveal-3d">
+        <div class="offer-card-pic">
+          <img src="${photo}" alt="${esc(o.gym_name)}" loading="lazy">
+          <span class="offer-season-tag ${esc(o.season)}">${seasonLabel}</span>
+          <span class="offer-badge-big">${esc(o.badge)}</span>
+        </div>
+        <div class="offer-card-body">
+          <h3>${esc(o.campaign_name)}</h3>
+          <div class="offer-gym-meta"><i class="fas fa-map-marker-alt me-1"></i>${esc(o.gym_name)}${o.cheapest_monthly ? ` &middot; from ${money(o.cheapest_monthly)}/mo` : ""}</div>
+          <p>${esc(o.campaign_description || "Exclusive seasonal deal — valid for a limited window.")}</p>
+          <div class="offer-code-row">
+            <code>${esc(o.code)}</code>
+            <button type="button" class="offer-copy-btn" data-copy-code="${esc(o.code)}"><i class="fas fa-copy me-1"></i>Copy</button>
+          </div>
+          <div class="offer-card-actions">
+            <button type="button" class="btn small" data-claim-gym="${esc(o.gym_id)}" data-claim-code="${esc(o.code)}">Claim at Gym</button>
+          </div>
+        </div>
+      </article>`;
+  }
+  window.renderOfferCard = renderOfferCard;
+
+  /* ---------------- gym cards (list + featured use gymCard) ---------------- */
   gymCard = function (g) {
     CACHE.gyms[g.gym_id] = g;
+    const offers = offersForGym(g.gym_id);
+    const best = offers[0];
+    const eq = (g.equipment || []).slice(0, 3);
+    const offerPill = best
+      ? `<span class="gym-pic-offer">${best.season === "christmas" ? "🎄" : "🎆"} ${esc(best.badge)} &middot; ${esc(best.code)}</span>`
+      : "";
     return `
-    <div class="card gym-card" data-gym="${esc(g.gym_id)}" style="cursor:pointer">
-      <div class="gym-pic"><img src="${gymPhotos(g, 1)[0]}" alt="" loading="lazy"><span class="chip hot">${esc(g.subscription_tier)}</span></div>
+    <div class="card gym-card reveal-3d" data-gym="${esc(g.gym_id)}" style="cursor:pointer">
+      <div class="gym-pic">
+        <img src="${gymPhotos(g, 1)[0]}" alt="${esc(g.name)}" loading="lazy">
+        <span class="chip hot">${esc(g.subscription_tier)}</span>
+        ${g.cheapest ? `<span class="gym-pic-price">from ${money(g.cheapest)}/mo</span>` : ""}
+        ${offerPill}
+      </div>
       <h3>${esc(g.name)}</h3>
-      <p>📍 ${esc(g.address)}</p>
+      <p style="margin-bottom:4px">📍 ${esc(g.address)}</p>
+      ${g.description ? `<p style="font-size:13px;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(g.description)}</p>` : ""}
       <div class="meta">
         ${g.capacity ? `<span class="chip">👥 ${esc(g.capacity)}</span>` : ""}
         <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+        ${offers.length ? `<span class="chip ok">${offers.length} holiday deal${offers.length > 1 ? "s" : ""}</span>` : ""}
+      </div>
+      ${eq.length ? `<div class="gym-eq-row">${eq.map((x) => `<span class="gym-eq-tag">${esc(x)}</span>`).join("")}</div>` : ""}
+      <div class="gym-card-foot">
+        <span style="font-size:12px;color:#00f0ff;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">View plans &amp; offers</span>
+        <span style="color:#ffd166"><i class="fas fa-arrow-right"></i></span>
       </div>
     </div>`;
   };
 
   /* ---------------- join checkout ---------------- */
-  function startJoin(gymId, planId) {
+  function startJoin(gymId, planId, prefillCode = "") {
     if (!store.access) { toast("Please log in to join a gym", true); closeModal(); location.hash = "#/login"; return; }
     const gym = CACHE.gyms[gymId] || { name: "this gym" };
     const p = CACHE.plans[planId];
     if (!p) return;
+    const savedCode = prefillCode || (window.__IMPULSO_SELECTED_OFFER && window.__IMPULSO_SELECTED_OFFER.gymId === gymId ? window.__IMPULSO_SELECTED_OFFER.code : "");
     openModal(`
       <h2>Join ${esc(gym.name)}</h2>
       <div class="gf-summary">
@@ -53,8 +164,9 @@
         <div><span>Duration</span><b>${esc(p.duration_days)} days</b></div>
       </div>
       <p class="fitness-muted">Total ${money(p.total_price)}. Test mode: no real money is taken.</p>
+      ${savedCode ? `<p class="ok" style="font-size:13px">🎉 Offer code <b>${esc(savedCode)}</b> applied below!</p>` : ""}
       <label for="gfOfferCode">Offer code (optional)</label>
-      <input id="gfOfferCode" type="text" maxlength="32" autocomplete="off" placeholder="Enter offer code">
+      <input id="gfOfferCode" type="text" maxlength="32" autocomplete="off" placeholder="Enter offer code (e.g. XMASIRON25)" value="${esc(savedCode)}">
       <label for="gfReferralCode">Referral code (optional)</label>
       <input id="gfReferralCode" type="text" maxlength="16" autocomplete="off" placeholder="Enter referral code">
       <label style="display:flex;align-items:center;gap:8px;margin:12px 0">
@@ -78,12 +190,13 @@
           $("#gfCreditAvailable").textContent = credit.available_paise > 0
             ? `(${money(credit.available_paise / 100)} available)`
             : "(none available)";
-          creditInput.disabled = credit.available_paise <= 0;
+          creditInput.disabled = credit.available_paise <= 0 || !!offerInput.value.trim();
         })
         .catch(() => { $("#gfCreditAvailable").textContent = ""; });
     } else {
       creditInput.disabled = true;
     }
+    syncBenefits();
     $("#gfPay").onclick = async () => {
       const button = $("#gfPay");
       button.disabled = true;
@@ -112,9 +225,29 @@
     };
   }
 
+  /* Global delegated clicks for copy code, claim offer, join, view */
   document.addEventListener("click", (e) => {
+    const cp = e.target.closest("[data-copy-code]");
+    if (cp) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (window.IMPULSO3D) window.IMPULSO3D.copyCode(cp.dataset.copyCode, cp);
+      return;
+    }
+    const cl = e.target.closest("[data-claim-gym]");
+    if (cl) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.__IMPULSO_SELECTED_OFFER = { gymId: cl.dataset.claimGym, code: cl.dataset.claimCode };
+      if (window.IMPULSO3D) {
+        const r = cl.getBoundingClientRect();
+        window.IMPULSO3D.confettiBurst(r.left + r.width / 2, r.top + r.height / 2);
+      }
+      gymDetail(cl.dataset.claimGym, cl.dataset.claimCode);
+      return;
+    }
     const j = e.target.closest("[data-join]");
-    if (j) { e.preventDefault(); e.stopPropagation(); startJoin(j.dataset.jg, j.dataset.join); return; }
+    if (j) { e.preventDefault(); e.stopPropagation(); startJoin(j.dataset.jg, j.dataset.join, j.dataset.code || ""); return; }
     const v = e.target.closest("[data-view]");
     if (v) { e.preventDefault(); e.stopPropagation(); gymDetail(v.dataset.view); }
   }, true);
@@ -127,33 +260,55 @@
       <button class="btn small" data-jg="${esc(gymId)}" data-join="${esc(p.plan_id)}" ${joined ? "disabled" : ""}>${joined ? "Joined" : "Join"}</button></div>`;
   };
 
-  /* ---------------- gym detail modal (photos, plans, join, enquiry) ---------------- */
-  gymDetail = async function (id) {
-    openModal(`<div class="loader">Loading…</div>`);
+  /* ---------------- gym detail modal (unique photos, offers, plans, join, enquiry) ---------------- */
+  gymDetail = async function (id, prefillCode = "") {
+    openModal(`<div class="loader">Loading gym details…</div>`);
     try {
-      const [g, plans, mine] = await Promise.all([
+      const [g, plans, offers, mine] = await Promise.all([
         api("/gyms/" + id),
         api(`/gymflow/gyms/${id}/plans`).catch(() => []),
+        api(`/gymflow/gyms/${id}/offers`).catch(() => []),
         store.access ? getAuth("/gymflow/my-memberships").catch(() => []) : Promise.resolve([]),
       ]);
       CACHE.gyms[id] = g;
+      if (offers.length) {
+        window.__IMPULSO_OFFERS_BY_GYM = window.__IMPULSO_OFFERS_BY_GYM || {};
+        window.__IMPULSO_OFFERS_BY_GYM[id] = offers;
+      }
+      const activeCode = prefillCode || (window.__IMPULSO_SELECTED_OFFER && window.__IMPULSO_SELECTED_OFFER.gymId === id ? window.__IMPULSO_SELECTED_OFFER.code : "");
       const current = mine.find((m) => m.gym_id === id && m.status === "active");
       const photos = gymPhotos(g, 4);
       const hours = Object.entries(g.opening_hours || {}).map(([d, h]) => `<div><span>${esc(d)}</span><b>${esc(h)}</b></div>`).join("");
+      const offersHtml = offers.length
+        ? `<h3>🎄 Active Holiday Offers</h3>
+           <div class="gf-offer-list">${offers.map((o) => `
+             <div class="gf-offer-item ${esc(o.season)}">
+               <div>
+                 <b>${o.season === "christmas" ? "🎄" : "🎆"} ${esc(o.campaign_name)} &mdash; <span style="color:#ffd166">${esc(o.badge)}</span></b>
+                 <small>${esc(o.campaign_description || "")} &middot; Code: <code>${esc(o.code)}</code></small>
+               </div>
+               <div style="display:flex;gap:8px">
+                 <button type="button" class="offer-copy-btn" data-copy-code="${esc(o.code)}">Copy</button>
+                 <button type="button" class="btn small" data-apply-offer="${esc(o.code)}" style="${activeCode === o.code ? "background:#39ff14;color:#050a1e" : ""}">${activeCode === o.code ? "Selected ✓" : "Use Code"}</button>
+               </div>
+             </div>`).join("")}</div>`
+        : "";
       openModal(`
-        <div class="gf-gallery"><img id="gfMain" src="${photos[0]}" alt="">
+        <div class="gf-gallery"><img id="gfMain" src="${photos[0]}" alt="${esc(g.name)}">
           <div class="gf-thumbs">${photos.map((p, i) => `<img src="${p}" alt="" data-ph="${p}" class="${i ? "" : "on"}">`).join("")}</div></div>
         <h2>${esc(g.name)}</h2>
         <p class="sub" style="margin-bottom:12px">📍 ${esc(g.address)}</p>
         <div class="meta"><span class="chip hot">${esc(g.subscription_tier)}</span>
           <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
           ${g.capacity ? `<span class="chip">👥 Capacity ${esc(g.capacity)}</span>` : ""}</div>
-        <p style="color:var(--muted);margin:10px 0 18px">${esc(g.description || "No description yet.")}</p>
+        <p style="margin:10px 0 18px">${esc(g.description || "No description yet.")}</p>
+        ${offersHtml}
         ${g.equipment?.length ? `<h3>Equipment</h3><div class="meta">${g.equipment.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
         ${g.facilities?.length ? `<h3>Facilities</h3><div class="meta">${g.facilities.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
         ${hours ? `<h3>Opening hours</h3><div class="kv">${hours}</div>` : ""}
         <h3 style="margin-top:22px">Membership plans</h3>
         ${current ? `<p class="gf-note ok">✓ You are a member until ${when(current.ends_at)} (${esc(current.plan_name)}).</p>` : ""}
+        ${activeCode ? `<p class="ok" style="font-size:13px">Selected holiday code: <b>${esc(activeCode)}</b> — click Join on any plan to apply it!</p>` : ""}
         ${plans.length ? plans.map((p) => planRow(id, p, !!current)).join("") : `<p class="fitness-muted">This gym has no plans yet.</p>`}
         <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
           ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">📞 Call</a>` : ""}
@@ -173,6 +328,19 @@
         $("#gfMain").src = t.dataset.ph;
         document.querySelectorAll("#modalBody [data-ph]").forEach((x) => x.classList.toggle("on", x === t));
       }));
+      document.querySelectorAll("#modalBody [data-apply-offer]").forEach((btn) => {
+        btn.onclick = () => {
+          const code = btn.dataset.applyOffer;
+          window.__IMPULSO_SELECTED_OFFER = { gymId: id, code };
+          document.querySelectorAll("#modalBody [data-apply-offer]").forEach((x) => {
+            const on = x === btn;
+            x.textContent = on ? "Selected ✓" : "Use Code";
+            x.style.background = on ? "#39ff14" : "";
+            x.style.color = on ? "#050a1e" : "";
+          });
+          toast(`Offer ${code} ready! Click Join on a plan below.`);
+        };
+      });
       $("#gymEnquiryForm").onsubmit = async (ev) => {
         ev.preventDefault();
         const f = ev.currentTarget.elements, st = ev.currentTarget.querySelector(".gym-enquiry-status");
@@ -190,15 +358,85 @@
     } catch (e) { openModal(`<div class="empty">${esc(e.message)}</div>`); }
   };
 
+  /* ---------------- dedicated Holiday Offers Hub (#/offers) ---------------- */
+  async function offersPage() {
+    app.innerHTML = `
+      <section class="section">
+        <span class="fx-sec-tag">🎄 Christmas 2026 &amp; 🎆 New Year 2027</span>
+        <h2>Holiday Drops &amp; Promo Codes</h2>
+        <p class="sub">Every Kolhapur gym dropped its own festive deal — 50 unique promo codes. Copy any code for instant confetti or click Claim at Gym to pre-fill checkout.</p>
+        <div class="filters" style="justify-content:space-between">
+          <input id="offQ" placeholder="Search by gym name, campaign, or code (e.g. XMAS, NY27, Yoga)…" style="flex:2;min-width:220px">
+          <div class="ny-cd-wrap" style="padding:0 8px">
+            <span>2027 countdown</span>
+            <div data-ny-countdown></div>
+          </div>
+        </div>
+        <div class="quick-chips" id="offerChips">
+          <button type="button" class="quick-chip on" data-os="all">All Drops</button>
+          <button type="button" class="quick-chip" data-os="christmas">🎄 Christmas 2026</button>
+          <button type="button" class="quick-chip" data-os="new_year">🎆 New Year 2027</button>
+          <button type="button" class="quick-chip" data-os="percentage">% Off Deals</button>
+          <button type="button" class="quick-chip" data-os="fixed">Flat ₹ Off</button>
+        </div>
+        <div class="offer-grid" id="offerGrid"><div class="loader">Loading festive offers…</div></div>
+      </section>`;
+
+    if (window.IMPULSO3D) window.IMPULSO3D.startCountdown();
+    let all = [], filter = "all";
+    const draw = () => {
+      const q = ($("#offQ").value || "").trim().toLowerCase();
+      const shown = all.filter((o) => {
+        if (filter === "christmas" && o.season !== "christmas") return false;
+        if (filter === "new_year" && o.season !== "new_year") return false;
+        if (filter === "percentage" && o.discount_type !== "percentage") return false;
+        if (filter === "fixed" && o.discount_type !== "fixed") return false;
+        if (q) {
+          const hay = `${o.gym_name} ${o.campaign_name} ${o.campaign_description || ""} ${o.code} ${o.badge}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      $("#offerGrid").innerHTML = shown.length
+        ? shown.map(renderOfferCard).join("")
+        : `<div class="empty">No offers match your filter.</div>`;
+      if (window.IMPULSO3D) window.IMPULSO3D.observeReveals();
+    };
+    document.querySelectorAll("#offerChips [data-os]").forEach((btn) => {
+      btn.onclick = () => {
+        filter = btn.dataset.os;
+        document.querySelectorAll("#offerChips [data-os]").forEach((x) => x.classList.toggle("on", x === btn));
+        draw();
+      };
+    });
+    $("#offQ").addEventListener("input", draw);
+    try {
+      const data = await api("/gymflow/offers?limit=100");
+      all = data.offers || [];
+      const map = {};
+      all.forEach((o) => (map[o.gym_id] ||= []).push(o));
+      window.__IMPULSO_OFFERS_BY_GYM = map;
+      draw();
+    } catch (e) {
+      $("#offerGrid").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    }
+  }
+
   /* ---------------- plans page: pick a price -> gyms at that price ---------------- */
   const gymResultCard = (g) => {
     CACHE.gyms[g.gym_id] = g;
-    return `<div class="card gym-card">
-      <div class="gym-pic" data-view="${esc(g.gym_id)}" style="cursor:pointer"><img src="${gymPhotos(g, 1)[0]}" alt="" loading="lazy"><span class="chip hot">${esc(g.subscription_tier)}</span></div>
+    const best = offersForGym(g.gym_id)[0];
+    return `<div class="card gym-card reveal-3d">
+      <div class="gym-pic" data-view="${esc(g.gym_id)}" style="cursor:pointer">
+        <img src="${gymPhotos(g, 1)[0]}" alt="${esc(g.name)}" loading="lazy">
+        <span class="chip hot">${esc(g.subscription_tier)}</span>
+        <span class="gym-pic-price">from ${money(g.cheapest)}/mo</span>
+        ${best ? `<span class="gym-pic-offer">${best.season === "christmas" ? "🎄" : "🎆"} ${esc(best.badge)}</span>` : ""}
+      </div>
       <h3>${esc(g.name)}</h3><p>📍 ${esc(g.address)}</p>
-      <div class="meta"><span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span><span class="chip">from ${money(g.cheapest)}/mo</span></div>
+      <div class="meta"><span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span></div>
       ${g.plans.map((p) => planRow(g.gym_id, p, false)).join("")}
-      <button class="btn ghost small" data-view="${esc(g.gym_id)}" style="margin-top:12px">View gym</button></div>`;
+      <button class="btn ghost small" data-view="${esc(g.gym_id)}" style="margin-top:12px">View gym &amp; offers</button></div>`;
   };
 
   async function findGyms(max, label) {
@@ -206,10 +444,12 @@
     box.innerHTML = `<h3 class="dx-title">${esc(label)}</h3><div class="grid">${skeletons(3)}</div>`;
     box.scrollIntoView({ behavior: "smooth", block: "start" });
     try {
+      await ensureOffersCache();
       const d = await api("/gymflow/plans/search?max_price=" + encodeURIComponent(max));
       box.innerHTML = `<h3 class="dx-title">${esc(label)} <span class="chip">${d.total} gym${d.total === 1 ? "" : "s"}</span></h3>` +
         (d.gyms.length ? `<div class="grid">${d.gyms.map(gymResultCard).join("")}</div>`
           : `<div class="empty">No gym has a plan at or below ${money(max)} per month yet. Try a higher budget.</div>`);
+      if (window.IMPULSO3D) window.IMPULSO3D.observeReveals();
     } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
 
@@ -217,11 +457,15 @@
     app.innerHTML = `
     <section class="section">
       <h2>Choose your membership</h2>
-      <p class="sub">Pick a price and see every gym that sells a plan at or below it.</p>
+      <p class="sub">Pick a monthly budget and explore every Kolhapur gym's custom-named plans — plus stack Christmas &amp; New Year 2027 promo codes at checkout!</p>
+      <div class="fitness-banner" style="border-left-color:#ffd166;background:rgba(255,209,102,0.1);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+        <span><b>🎄 Holiday Drop Active:</b> Save up to <b>30% OFF</b> or flat <b>₹900 OFF</b> on custom gym plans with unique seasonal codes.</span>
+        <a href="#/offers" class="btn small">Browse 50 Codes</a>
+      </div>
       <div class="toggle" id="tType"><button data-t="user" class="on">Members</button><button data-t="gym">Gym owners</button></div>
       <div class="grid" id="planGrid">${skeletons(3)}</div>
       <div class="filters" id="gfBudget" style="margin-top:28px">
-        <input id="gfMax" type="number" min="100" step="50" placeholder="Or type your monthly budget in ₹, e.g. 1000">
+        <input id="gfMax" type="number" min="100" step="50" placeholder="Or type your monthly budget in ₹, e.g. 900">
         <button class="btn small" id="gfFind">Find gyms</button></div>
       <div id="gfResults"></div>
     </section>`;
@@ -258,7 +502,7 @@
     try { rows = await getAuth("/gymflow/my-memberships"); } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
     box.innerHTML = rows.length ? `<div class="grid">${rows.map((m) => `
       <div class="card gym-card">
-        <div class="gym-pic" data-view="${esc(m.gym_id)}" style="cursor:pointer"><img src="${gymPhotos({ gym_id: m.gym_id }, 1)[0]}" alt="" loading="lazy">
+        <div class="gym-pic" data-view="${esc(m.gym_id)}" style="cursor:pointer"><img src="${gymPhotos({ gym_id: m.gym_id, name: m.gym_name }, 1)[0]}" alt="" loading="lazy">
           <span class="chip ${m.status === "active" ? "hot" : ""}">${esc(m.status)}</span></div>
         <h3>${esc(m.gym_name || "Gym")}</h3>
         <div class="kv"><div>Plan <b>${esc(m.plan_name)}</b></div><div>Paid <b>${money(m.amount_paid)}</b></div>
@@ -268,7 +512,7 @@
           <button class="btn ghost small" data-renew="${esc(m.membership_id)}">Renew</button>
           ${m.status === "active" ? `<button class="btn ghost small" data-cancel="${esc(m.membership_id)}">Cancel (no refund)</button>` : ""}
         </div></div>`).join("")}</div>`
-      : `<div class="empty">You haven't joined a gym yet.<br><a class="btn small" href="#/gyms">Browse gyms</a> <a class="btn ghost small" href="#/plans">Find by price</a></div>`;
+      : `<div class="empty">You haven't joined a gym yet.<br><a class="btn small" href="#/gyms">Browse gyms</a> <a class="btn ghost small" href="#/offers">Holiday offers</a></div>`;
     box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => confirm("Cancel now? No refund will be issued.") && run(() => post(`/gymflow/memberships/${b.dataset.cancel}/cancel`), () => { toast("Membership cancelled. No refund was issued."); renderMine(box); })));
     box.querySelectorAll("[data-renew]").forEach((b) => (b.onclick = async () => {
       b.disabled = true;
@@ -518,7 +762,7 @@
             <div style="flex:1;min-width:240px"><h3>${esc(g.name)} ${chip(g.status === "draft" ? "pending" : g.status, g.status === "draft")}</h3>
               <p>📍 ${esc(g.address)}${g.capacity ? " · 👥 " + esc(g.capacity) : ""}</p>
               <p>Owner: <b>${esc(g.owner_name || "—")}</b> · ${esc(g.owner_email || "")}${g.contact_phone ? " · " + esc(g.contact_phone) : ""}</p>
-              <p style="color:var(--muted)">${esc(g.description || "No description")}</p>
+              <p>${esc(g.description || "No description")}</p>
               <div class="meta">${(g.equipment || []).slice(0, 6).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
               ${g.last_reason ? `<p class="bad">Rejection reason: ${esc(g.last_reason)}</p>` : ""}
               <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
@@ -568,5 +812,6 @@
   /* ---------------- routes ---------------- */
   routes["/plans"] = plansPage;
   routes["/my-gyms"] = myGymsPage;
+  routes["/offers"] = offersPage;
   router();
 })();

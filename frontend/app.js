@@ -172,11 +172,11 @@ function home() {
 }
 
 /* ---- GYMS ---- */
-const gymState = { q: "", skip: 0, limit: 9, equipment: "", facility: "" };
+const gymState = { q: "", skip: 0, limit: 12, equipment: "", facility: "", tag: "all" };
 
 function gymCard(g) {
   return `
-  <div class="card" data-gym="${esc(g.gym_id)}" style="cursor:pointer">
+  <div class="card gym-card" data-gym="${esc(g.gym_id)}" style="cursor:pointer">
     <div class="gym-thumb">${initials(g.name)}</div>
     <h3>${esc(g.name)}</h3>
     <p>📍 ${esc(g.address)}</p>
@@ -191,12 +191,24 @@ function gymCard(g) {
 async function gyms() {
   app.innerHTML = `
   <section class="section">
-    <h2>Find your gym</h2><p class="sub">Browse our curated gyms and open one for the full details.</p>
+    <h2>Find your gym</h2><p class="sub">25 distinct Kolhapur gyms — unique setups, custom plans, and live Christmas &amp; New Year 2027 deals.</p>
     <div class="filters">
-      <input id="gq" placeholder="Search by name or place…" value="${esc(gymState.q)}" />
-      <input id="geq" placeholder="Equipment (e.g. treadmill)" value="${esc(gymState.equipment)}" />
-      <input id="gfa" placeholder="Facility (e.g. sauna)" value="${esc(gymState.facility)}" />
+      <input id="gq" placeholder="Search by name or area…" value="${esc(gymState.q)}" />
+      <input id="geq" placeholder="Equipment (e.g. Kettlebells, Turf)" value="${esc(gymState.equipment)}" />
+      <input id="gfa" placeholder="Facility (e.g. Steam, Yoga)" value="${esc(gymState.facility)}" />
       <button class="btn" id="gsearch">Search</button>
+    </div>
+    <div class="quick-chips" id="gymQuickChips">
+      ${[
+        ["all", "All 25 Gyms"],
+        ["premium", "⭐ Premium"],
+        ["standard", "⚡ Standard"],
+        ["basic", "🔥 Budget Friendly"],
+        ["offers", "🎄 Xmas / NY27 Deals"],
+        ["strength", "🏋️ Strength"],
+        ["cardio", "🚴 Cardio & HIIT"],
+        ["wellness", "🧘 Yoga & Wellness"],
+      ].map(([k, label]) => `<button type="button" class="quick-chip${gymState.tag === k ? " on" : ""}" data-gtag="${k}">${label}</button>`).join("")}
     </div>
     <div class="grid" id="gymGrid"><div class="loader">Loading gyms…</div></div>
     <div class="pager" id="gymPager"></div>
@@ -210,13 +222,22 @@ async function gyms() {
   };
   $("#gsearch").onclick = run;
   ["gq", "geq", "gfa"].forEach((id) => $("#" + id).addEventListener("keydown", (e) => e.key === "Enter" && run()));
+  document.querySelectorAll("#gymQuickChips [data-gtag]").forEach((btn) => {
+    btn.onclick = () => {
+      gymState.tag = btn.dataset.gtag;
+      gymState.skip = 0;
+      document.querySelectorAll("#gymQuickChips [data-gtag]").forEach((x) => x.classList.toggle("on", x === btn));
+      loadGyms();
+    };
+  });
   loadGyms();
 }
 
 async function loadGyms() {
   const grid = $("#gymGrid");
-  grid.innerHTML = skeletons(gymState.limit);
-  const p = new URLSearchParams({ skip: gymState.skip, limit: gymState.limit });
+  grid.innerHTML = skeletons(Math.min(gymState.limit, 6));
+  const useClientFilter = gymState.tag && gymState.tag !== "all";
+  const p = new URLSearchParams({ skip: useClientFilter ? 0 : gymState.skip, limit: useClientFilter ? 100 : gymState.limit });
   let path;
   if (gymState.q) { p.set("q", gymState.q); path = "/gyms/search?" + p; }
   else {
@@ -225,14 +246,40 @@ async function loadGyms() {
     path = "/gyms/?" + p;
   }
   try {
-    const d = await api(path);
-    grid.innerHTML = d.gyms.length ? d.gyms.map(gymCard).join("") : `<div class="empty">No gyms match your search.<br><button class="btn small" id="clearFilters">Clear filters</button></div>`;
+    const [d, offerData] = await Promise.all([
+      api(path),
+      window.__IMPULSO_OFFERS_BY_GYM
+        ? Promise.resolve(null)
+        : api("/gymflow/offers?limit=100").catch(() => null),
+    ]);
+    if (offerData && offerData.offers) {
+      const map = {};
+      offerData.offers.forEach((o) => (map[o.gym_id] ||= []).push(o));
+      window.__IMPULSO_OFFERS_BY_GYM = map;
+    }
+    let list = d.gyms || [];
+    if (useClientFilter) {
+      const tag = gymState.tag;
+      const offerMap = window.__IMPULSO_OFFERS_BY_GYM || {};
+      list = list.filter((g) => {
+        const hay = `${g.name} ${g.description || ""} ${(g.equipment || []).join(" ")} ${(g.facilities || []).join(" ")}`.toLowerCase();
+        if (tag === "premium" || tag === "standard" || tag === "basic") return String(g.subscription_tier).toLowerCase() === tag;
+        if (tag === "offers") return (offerMap[g.gym_id] || []).length > 0;
+        if (tag === "strength") return /power|iron|muscle|strength|barbell|rack|deadlift|body/.test(hay);
+        if (tag === "cardio") return /cardio|hiit|spin|run|treadmill|rower|boxing|wod/.test(hay);
+        if (tag === "wellness") return /yoga|wellness|pilates|zumba|stretch|mobility|eco|family/.test(hay);
+        return true;
+      });
+    }
+    const total = useClientFilter ? list.length : d.total;
+    const shown = useClientFilter ? list.slice(gymState.skip, gymState.skip + gymState.limit) : list;
+    grid.innerHTML = shown.length ? shown.map(gymCard).join("") : `<div class="empty">No gyms match your filters.<br><button class="btn small" id="clearFilters">Clear filters</button></div>`;
     const clear = $("#clearFilters");
-    if (clear) clear.onclick = () => { Object.assign(gymState, { q: "", equipment: "", facility: "", skip: 0 }); gyms(); };
+    if (clear) clear.onclick = () => { Object.assign(gymState, { q: "", equipment: "", facility: "", tag: "all", skip: 0 }); gyms(); };
     grid.querySelectorAll("[data-gym]").forEach((c) => (c.onclick = () => gymDetail(c.dataset.gym)));
-    const pages = Math.ceil(d.total / gymState.limit) || 1;
+    const pages = Math.ceil(total / gymState.limit) || 1;
     const cur = Math.floor(gymState.skip / gymState.limit) + 1;
-    $("#gymPager").innerHTML = d.total > gymState.limit
+    $("#gymPager").innerHTML = total > gymState.limit
       ? `<button class="btn ghost small" id="prev" ${cur === 1 ? "disabled" : ""}>← Prev</button><span>Page ${cur} / ${pages}</span><button class="btn ghost small" id="next" ${cur >= pages ? "disabled" : ""}>Next →</button>`
       : "";
     const prev = $("#prev"), next = $("#next");

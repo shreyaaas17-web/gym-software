@@ -237,6 +237,118 @@ def gym_plans(gym_id: str, db: Session = Depends(get_db)):
     return [_plan_out(p) for p in rows]
 
 
+def _public_offer_out(
+    offer: GymOffer,
+    campaign: GymCampaign,
+    gym: Gym,
+    cheapest_monthly: Optional[float] = None,
+) -> dict[str, Any]:
+    if offer.discount_type == "percentage":
+        pct = round(offer.discount_value / 100.0, 2)
+        badge = f"{int(pct) if pct.is_integer() else pct}% OFF"
+    else:
+        rupees = round(offer.discount_value / 100.0, 2)
+        badge = f"₹{int(rupees) if rupees.is_integer() else rupees} OFF"
+    haystack = f"{campaign.name} {offer.code} {campaign.description or ''}".lower()
+    if any(k in haystack for k in ("xmas", "christmas", "santa", "jingle", "noel", "wodmas", "holiday", "festive")):
+        season = "christmas"
+    elif any(k in haystack for k in ("new year", "nye", "ny27", "2027", "resolution")):
+        season = "new_year"
+    else:
+        season = "special"
+    return {
+        "offer_id": offer.offer_id,
+        "campaign_id": campaign.campaign_id,
+        "campaign_name": campaign.name,
+        "campaign_description": campaign.description,
+        "season": season,
+        "gym_id": gym.gym_id,
+        "gym_name": gym.name,
+        "gym_address": gym.address,
+        "gym_tier": str(gym.subscription_tier),
+        "gym_rating": float(gym.average_rating or 0),
+        "cheapest_monthly": cheapest_monthly,
+        "code": offer.code,
+        "discount_type": offer.discount_type,
+        "discount_value": offer.discount_value,
+        "badge": badge,
+        "starts_at": offer.starts_at,
+        "ends_at": offer.ends_at,
+    }
+
+
+@router.get("/offers")
+def list_public_offers(
+    season: Optional[str] = Query(None, description="Optional filter: christmas | new_year | special"),
+    gym_id: Optional[str] = Query(None),
+    limit: int = Query(100, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    """Active public promotional offers (Christmas, New Year 2027, special drops) across live gyms."""
+    now = utc_now()
+    query = (
+        db.query(GymOffer, GymCampaign, Gym)
+        .join(GymCampaign, GymCampaign.campaign_id == GymOffer.campaign_id)
+        .join(Gym, Gym.gym_id == GymOffer.gym_id)
+        .filter(
+            Gym.status == "active",
+            _active_gym_owner_verified_filter(db),
+            GymCampaign.is_active.is_(True),
+            GymOffer.is_active.is_(True),
+            GymOffer.starts_at <= now,
+            GymOffer.ends_at >= now,
+        )
+    )
+    if gym_id:
+        query = query.filter(Gym.gym_id == gym_id)
+    rows = query.order_by(GymOffer.ends_at.asc(), Gym.name.asc()).all()
+    gym_ids = list({g.gym_id for _, _, g in rows})
+    cheapest_map: dict[str, float] = {}
+    if gym_ids:
+        for gid, min_price in (
+            db.query(GymPlan.gym_id, func.min(GymPlan.price_monthly))
+            .filter(GymPlan.gym_id.in_(gym_ids), GymPlan.is_active.is_(True))
+            .group_by(GymPlan.gym_id)
+            .all()
+        ):
+            cheapest_map[gid] = float(min_price)
+    offers = [_public_offer_out(o, c, g, cheapest_map.get(g.gym_id)) for o, c, g in rows]
+    if season and season.strip().lower() in {"christmas", "new_year", "special"}:
+        want = season.strip().lower()
+        offers = [o for o in offers if o["season"] == want]
+    offers = offers[:limit]
+    return {"total": len(offers), "offers": offers}
+
+
+@router.get("/gyms/{gym_id}/offers")
+def list_gym_public_offers(gym_id: str, db: Session = Depends(get_db)):
+    """Active public promotional offers for a single gym."""
+    gym = db.query(Gym).filter(Gym.gym_id == gym_id).first()
+    if not gym:
+        raise HTTPException(status_code=404, detail="Gym not found")
+    now = utc_now()
+    rows = (
+        db.query(GymOffer, GymCampaign)
+        .join(GymCampaign, GymCampaign.campaign_id == GymOffer.campaign_id)
+        .filter(
+            GymOffer.gym_id == gym_id,
+            GymCampaign.is_active.is_(True),
+            GymOffer.is_active.is_(True),
+            GymOffer.starts_at <= now,
+            GymOffer.ends_at >= now,
+        )
+        .order_by(GymOffer.ends_at.asc())
+        .all()
+    )
+    min_price_row = (
+        db.query(func.min(GymPlan.price_monthly))
+        .filter(GymPlan.gym_id == gym_id, GymPlan.is_active.is_(True))
+        .scalar()
+    )
+    cheapest = float(min_price_row) if min_price_row is not None else None
+    return [_public_offer_out(o, c, gym, cheapest) for o, c in rows]
+
+
 class JoinIn(BaseModel):
     plan_id: str
     offer_code: Optional[str] = Field(None, min_length=3, max_length=32)

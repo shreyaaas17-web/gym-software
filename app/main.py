@@ -204,7 +204,7 @@ app.openapi = custom_openapi
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     request_id = getattr(request.state, "request_id", None)
-    logger.error(
+    logger.exception(
         "Unhandled request failure request_id=%s exception_type=%s",
         request_id,
         type(exc).__name__,

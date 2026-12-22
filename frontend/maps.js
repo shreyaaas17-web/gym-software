@@ -73,17 +73,25 @@ async function mapPage() {
       if (me) found.sort((a, b) => a.km - b.km);
       status.textContent = me ? `${found.length} gyms within ${radius} km` : `${found.length} gyms`;
 
-      list.innerHTML = found.length ? found.map((g) => `
-        <article class="card map-item">
-          <h3>${esc(g.name)}</h3>
-          <p>${esc(g.address)}</p>
-          <div class="meta">
-            ${g.km != null ? `<span class="chip hot">${g.km.toFixed(1)} km away</span>` : ""}
-            <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+      list.innerHTML = found.length ? found.map((g) => {
+        const photo = window.gymPhotos ? window.gymPhotos(g, 1)[0] : "img/feature-1.jpg";
+        const bestOffer = (window.__IMPULSO_OFFERS_BY_GYM || {})[g.gym_id]?.[0];
+        return `
+        <article class="card map-item" style="display:flex;gap:14px;align-items:center">
+          <img src="${photo}" alt="${esc(g.name)}" style="width:92px;height:92px;object-fit:cover;flex:0 0 92px;border:1px solid rgba(0,240,255,0.3)" loading="lazy">
+          <div style="min-width:0;flex:1">
+            <h3 style="margin-bottom:4px;font-size:22px">${esc(g.name)}</h3>
+            <p style="margin-bottom:6px;font-size:13px">${esc(g.address)}</p>
+            <div class="meta" style="margin:6px 0 10px">
+              ${g.km != null ? `<span class="chip hot">${g.km.toFixed(1)} km away</span>` : ""}
+              <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+              ${bestOffer ? `<span class="chip ok">${bestOffer.season === "christmas" ? "🎄" : "🎆"} ${esc(bestOffer.badge)}</span>` : ""}
+            </div>
+            <button class="btn small" data-view="${esc(g.gym_id)}">View gym</button>
+            ${hasCoords(g) ? `<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(g.latitude)},${Number(g.longitude)}">Directions</a>` : ""}
           </div>
-          <button class="btn small" data-view="${esc(g.gym_id)}">View gym</button>
-          ${hasCoords(g) ? `<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(g.latitude)},${Number(g.longitude)}">Directions</a>` : ""}
-        </article>`).join("")
+        </article>`;
+      }).join("")
         : `<div class="empty">No gyms within ${radius} km. Pick a larger radius or choose "Show all".</div>`;
       list.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => gymDetail(b.dataset.view)));
 
