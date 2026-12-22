@@ -467,11 +467,15 @@
       <div id="gfResults"></div>
     </section>`;
     let all = [], type = "user";
+    const planGrid = $("#planGrid");
+    const budget = $("#gfBudget");
+    const results = $("#gfResults");
     const draw = () => {
+      if (!planGrid.isConnected) return;
       const list = all.filter((p) => p.tier_type === type).sort((a, b) => a.display_order - b.display_order);
       const mid = Math.floor(list.length / 2);
-      $("#gfBudget").style.display = type === "user" ? "" : "none";
-      $("#planGrid").innerHTML = list.length ? list.map((p, i) => `
+      budget.style.display = type === "user" ? "" : "none";
+      planGrid.innerHTML = list.length ? list.map((p, i) => `
         <div class="card plan ${i === mid && list.length > 1 ? "featured" : ""}">
           <h3>${esc(p.tier_name)}</h3>
           <div class="price">${money(p.price_monthly)}<small> / month</small></div>
@@ -480,16 +484,20 @@
             ? `<button class="btn block ${i === mid ? "" : "ghost"}" data-price="${esc(p.price_monthly)}" data-label="Gyms with plans up to ${money(p.price_monthly)} / month (${esc(p.tier_name)})">See gyms at ${money(p.price_monthly)}</button>`
             : `<a class="btn block ${i === mid ? "" : "ghost"}" href="#/signup">Register your gym</a>`}
         </div>`).join("") : `<div class="empty">No plans available yet.</div>`;
-      if (type !== "user") $("#gfResults").innerHTML = "";
+      if (type !== "user") results.innerHTML = "";
     };
     document.querySelectorAll("#tType button").forEach((b) => (b.onclick = () => {
       document.querySelectorAll("#tType button").forEach((x) => x.classList.remove("on")); b.classList.add("on"); type = b.dataset.t; draw();
     }));
-    $("#planGrid").onclick = (e) => { const b = e.target.closest("[data-price]"); if (b) findGyms(b.dataset.price, b.dataset.label); };
+    planGrid.onclick = (e) => { const b = e.target.closest("[data-price]"); if (b) findGyms(b.dataset.price, b.dataset.label); };
     $("#gfFind").onclick = () => { const v = Number($("#gfMax").value); if (!v || v < 100) return toast("Enter a budget of at least ₹100", true); findGyms(v, `Gyms with plans up to ${money(v)} / month`); };
     $("#gfMax").addEventListener("keydown", (e) => e.key === "Enter" && $("#gfFind").click());
     try { all = await api("/subscription-plans/?active_only=true"); draw(); }
-    catch (e) { $("#planGrid").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+    catch (e) {
+      if (planGrid.isConnected) {
+        planGrid.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+      }
+    }
   }
 
   /* ---------------- My gyms ---------------- */

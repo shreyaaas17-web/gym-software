@@ -57,7 +57,7 @@
       }
     };
   }
-  window._impulsoDashAsk = askAsync;
+  window._impulsoDashAsk = ask;
 
   /* ================= OWNER ================= */
   async function owner() {

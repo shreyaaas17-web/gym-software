@@ -3,6 +3,8 @@
    Pixel ratio capped at 1.5. Pauses automatically when tab is hidden. */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 
 function canUseWebGL() {
   try {
@@ -115,4 +117,85 @@ export async function mountGlbStage(container, { modelUrl, onFallback }) {
   };
 }
 
-window.IMPULSO_GLB_STAGE = { mountGlbStage };
+export async function mountGymPanorama(container, { panoramaUrl, onFallback }) {
+  if (!container || !panoramaUrl) return null;
+  if (!canUseWebGL() || isLowPowerDevice() || prefersReducedMotion()) {
+    onFallback?.("static");
+    return null;
+  }
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+  } catch {
+    onFallback?.("webgl");
+    return null;
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.9;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 10);
+  camera.position.set(0, 0, 0.01);
+  const loader = new RGBELoader();
+  let panorama;
+
+  try {
+    panorama = await loader.loadAsync(panoramaUrl);
+    panorama.mapping = THREE.EquirectangularReflectionMapping;
+    scene.background = panorama;
+  } catch {
+    renderer.dispose();
+    onFallback?.("panorama-error");
+    return null;
+  }
+
+  const canvas = renderer.domElement;
+  canvas.className = "imp-hero-canvas";
+  canvas.tabIndex = 0;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Interactive 360-degree view of a CrossFit gym");
+  container.appendChild(canvas);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableZoom = false;
+  controls.enablePan = false;
+  controls.enableDamping = false;
+  controls.target.set(0, 0, -1);
+
+  const resize = () => {
+    const width = container.clientWidth || 640;
+    const height = Math.max(1, container.clientHeight || 400);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+    render();
+  };
+  const render = () => {
+    if (!document.hidden) renderer.render(scene, camera);
+  };
+  const onVisibilityChange = () => {
+    controls.enabled = !document.hidden;
+    render();
+  };
+
+  controls.addEventListener("change", render);
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  resize();
+
+  return () => {
+    controls.removeEventListener("change", render);
+    controls.dispose();
+    window.removeEventListener("resize", resize);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    panorama.dispose();
+    renderer.dispose();
+    canvas.remove();
+  };
+}
+
+window.IMPULSO_GLB_STAGE = { mountGlbStage, mountGymPanorama };

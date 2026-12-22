@@ -337,7 +337,7 @@ def _member_live_context(db: Session, user: User, mode: str) -> dict:
 
 
 def _conversation_payload(conversation: AIConversation, include_messages: bool = False) -> dict:
-    raw_mode = conversation.assistant or "lobby"
+    raw_mode = str(conversation.assistant or "lobby")
     payload = {
         "conversation_id": conversation.conversation_id,
         "title": conversation.title,
@@ -352,8 +352,8 @@ def _conversation_payload(conversation: AIConversation, include_messages: bool =
         payload["messages"] = [
             {
                 "message_id": message.message_id,
-                "role": message.role,
-                "content": message.content,
+                "role": str(message.role),
+                "content": str(message.content),
                 "created_at": message.created_at,
             }
             for message in conversation.messages
@@ -407,7 +407,7 @@ def save_fitness_profile(
     else:
         for key, value in values.items():
             setattr(profile, key, value)
-        profile.updated_at = _utcnow_naive()
+        setattr(profile, "updated_at", _utcnow_naive())
     db.commit()
     db.refresh(profile)
     return _profile_payload(profile)
@@ -585,7 +585,7 @@ def unified_impulso_chat(
         )
         if not conversation:
             raise HTTPException(status_code=404, detail="Conversation not found")
-        conversation.assistant = mode
+        setattr(conversation, "assistant", mode)
     else:
         conversation = AIConversation(
             user_id=user.user_id,
@@ -618,7 +618,7 @@ def unified_impulso_chat(
 
     messages = [{"role": "system", "content": system_prompt}]
     messages.extend(
-        {"role": item.role, "content": item.content[-2000:]}
+        {"role": str(item.role), "content": str(item.content)[-2000:]}
         for item in history
     )
 
@@ -637,8 +637,8 @@ def unified_impulso_chat(
     reply = _complete_ai(messages, max_tokens=1200)
 
     if conversation.title == "New conversation" and not history:
-        conversation.title = payload.content[:120]
-    conversation.updated_at = _utcnow_naive()
+        setattr(conversation, "title", payload.content[:120])
+    setattr(conversation, "updated_at", _utcnow_naive())
 
     user_message = AIMessage(
         conversation_id=conversation.conversation_id,
@@ -781,10 +781,10 @@ def send_conversation_message(
         .all()
     )
     history.reverse()
-    assistant = conversation.assistant or "general"
+    assistant = str(conversation.assistant or "general")
     messages = [{"role": "system", "content": CHAT_SYSTEM_PROMPTS.get(assistant, GENERAL_CHAT_PROMPT)}]
     messages.extend(
-        {"role": item.role, "content": item.content[-2000:]}
+        {"role": str(item.role), "content": str(item.content)[-2000:]}
         for item in history
     )
     if assistant in PROFILE_AWARE_ASSISTANTS:
@@ -800,8 +800,8 @@ def send_conversation_message(
     reply = _complete_ai(messages, max_tokens=1200)
 
     if conversation.title == "New conversation" and not history:
-        conversation.title = payload.content[:120]
-    conversation.updated_at = _utcnow_naive()
+        setattr(conversation, "title", payload.content[:120])
+    setattr(conversation, "updated_at", _utcnow_naive())
     user_message = AIMessage(
         conversation_id=conversation.conversation_id,
         role="user",

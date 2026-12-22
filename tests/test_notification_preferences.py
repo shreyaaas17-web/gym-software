@@ -137,6 +137,16 @@ def test_preferences_migration_preserves_existing_database_rows(tmp_path):
             "gym_id VARCHAR, payment_id VARCHAR, status VARCHAR)"
         )
         connection.execute(
+            "CREATE TABLE ai_conversations ("
+            "conversation_id VARCHAR PRIMARY KEY, user_id VARCHAR NOT NULL, "
+            "title VARCHAR(120) NOT NULL DEFAULT 'New conversation', "
+            "created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+            "updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+            "assistant VARCHAR(20) NOT NULL DEFAULT 'general', "
+            "CONSTRAINT ck_ai_conversations_assistant "
+            "CHECK (assistant IN ('general', 'diet', 'fitness', 'enquiries')))"
+        )
+        connection.execute(
             "INSERT INTO users (user_id) VALUES (?)",
             ("existing-user-before-preferences",),
         )
@@ -156,6 +166,10 @@ def test_preferences_migration_preserves_existing_database_rows(tmp_path):
                 "existing-payment",
                 "active",
             ),
+        )
+        connection.execute(
+            "INSERT INTO ai_conversations (conversation_id, user_id, assistant) VALUES (?, ?, ?)",
+            ("existing-conversation", "existing-user-before-preferences", "general"),
         )
         connection.execute(
             "CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL PRIMARY KEY)"
@@ -190,7 +204,10 @@ def test_preferences_migration_preserves_existing_database_rows(tmp_path):
         ).fetchone() == ("existing-membership", "existing-payment", "active")
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("e20a7f4b6c91",)
+        ).fetchone() == ("f3b9c1d4e7a2",)
+        assert connection.execute(
+            "SELECT assistant, role_scope, gym_id FROM ai_conversations"
+        ).fetchone() == ("general", "gym_user", None)
         assert connection.execute(
             "SELECT COUNT(*) FROM notification_preferences"
         ).fetchone() == (0,)
