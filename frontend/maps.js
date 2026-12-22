@@ -85,7 +85,7 @@ async function mapPage() {
             <div class="meta" style="margin:6px 0 10px">
               ${g.km != null ? `<span class="chip hot">${g.km.toFixed(1)} km away</span>` : ""}
               <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
-              ${bestOffer ? `<span class="chip ok">${bestOffer.season === "christmas" ? "🎄" : "🎆"} ${esc(bestOffer.badge)}</span>` : ""}
+              ${bestOffer ? `<span class="chip ok">${esc(bestOffer.badge)}</span>` : ""}
             </div>
             <button class="btn small" data-view="${esc(g.gym_id)}">View gym</button>
             ${hasCoords(g) ? `<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(g.latitude)},${Number(g.longitude)}">Directions</a>` : ""}

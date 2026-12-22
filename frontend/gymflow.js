@@ -92,7 +92,7 @@
   /* ---------------- shared offer card renderer ---------------- */
   function renderOfferCard(o) {
     const isXmas = o.season === "christmas";
-    const seasonLabel = isXmas ? "🎄 Christmas Drop" : (o.season === "new_year" ? "🎆 New Year 2027" : "⚡ Special Drop");
+    const seasonLabel = isXmas ? "Christmas offer" : (o.season === "new_year" ? "New Year 2027 offer" : "Special offer");
     const photo = primaryPhotoFor({ gym_id: o.gym_id, name: o.gym_name });
     return `
       <article class="offer-card season-${esc(o.season)} reveal-3d">
@@ -280,7 +280,7 @@
       const photos = gymPhotos(g, 4);
       const hours = Object.entries(g.opening_hours || {}).map(([d, h]) => `<div><span>${esc(d)}</span><b>${esc(h)}</b></div>`).join("");
       const offersHtml = offers.length
-        ? `<h3>🎄 Active Holiday Offers</h3>
+        ? `<h3>Active offers</h3>
            <div class="gf-offer-list">${offers.map((o) => `
              <div class="gf-offer-item ${esc(o.season)}">
                <div>

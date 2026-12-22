@@ -182,7 +182,7 @@ function gymCard(g) {
   <div class="card gym-card" data-gym="${esc(g.gym_id)}" style="cursor:pointer">
     <div class="gym-thumb">${initials(g.name)}</div>
     <h3>${esc(g.name)}</h3>
-    <p>📍 ${esc(g.address)}</p>
+    <p>${esc(g.address)}</p>
     <div class="meta">
       <span class="chip hot">${esc(g.subscription_tier)}</span>
       ${g.capacity ? `<span class="chip">👥 ${esc(g.capacity)}</span>` : ""}
