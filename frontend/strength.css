@@ -176,7 +176,7 @@ h1, h2, h3, h4, h5, h6,
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--steel);
   margin-bottom: 12px;
 }
@@ -377,5 +377,347 @@ footer.footer {
   .imp-topbar-inner {
     justify-content: center;
     text-align: center;
+  }
+}
+
+:root {
+  --bs-primary: var(--plate-red);
+  --bs-dark: var(--rubber);
+  --accent: var(--plate-red);
+  --navy: var(--rubber);
+  --gray: var(--concrete);
+  --line: var(--border-subtle);
+  --ok: var(--status-ok);
+  --danger: var(--status-err);
+  --gold: var(--status-warn);
+  --bs-body-bg: var(--rubber);
+  --bs-body-color: var(--chalk);
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  background: var(--rubber);
+  color: var(--chalk);
+  font-family: "Archivo", sans-serif;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+.btn {
+  font-family: "Archivo", sans-serif;
+  text-transform: none !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.dx-stat b,
+.ai-tab b,
+.ai-empty h3 {
+  color: var(--chalk);
+  font-family: "Archivo", sans-serif;
+  font-variation-settings: "wdth" 118;
+  text-transform: none !important;
+}
+
+.header-top,
+.header-top .nav-bar,
+.header-top .topbar,
+.footer,
+.footer.footer {
+  background: var(--rubber) !important;
+  color: var(--steel);
+}
+
+.header-top .navbar-brand h1,
+.header-top .navbar-brand-2 h1,
+.text-primary,
+.header-top .nav-link.active {
+  color: var(--plate-red) !important;
+}
+
+.header-top .nav-link,
+.header-top .text-muted,
+.sub,
+.fitness-muted,
+.card p,
+.dx-stat span,
+.kv > div,
+.ai-stage-head p,
+.ai-tab small {
+  color: var(--steel);
+}
+
+.btn,
+.btn-primary,
+.btn:not(.btn-search):not(.btn-light):not(.btn-dark):not(.ghost):not(.ai-prompt):not(.ai-convo):not(.ai-tab):not(.ai-tile):not(.quick-chip) {
+  background: var(--plate-red);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+  border-radius: 4px;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn:hover,
+.btn-primary:hover {
+  background: var(--plate-red-hover);
+  border-color: var(--plate-red-hover);
+  color: var(--chalk);
+}
+
+.btn.ghost,
+.btn-light,
+.btn-dark {
+  background: transparent !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--chalk) !important;
+}
+
+.btn.ghost:hover,
+.btn-light:hover,
+.btn-dark:hover {
+  background: var(--rubber-soft) !important;
+  border-color: var(--steel) !important;
+}
+
+.section,
+#app > .auth-wrap {
+  max-width: none;
+  background: var(--rubber);
+  color: var(--chalk);
+}
+
+.section > h2,
+.section .sub {
+  text-transform: none;
+}
+
+.imp-home-section {
+  padding: clamp(40px, 6vw, 76px) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.imp-section-head {
+  max-width: 720px;
+  margin-bottom: 28px;
+}
+
+.imp-section-head h2 {
+  margin: 0 0 10px;
+  font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+}
+
+.imp-home-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.imp-home-links .card {
+  display: block;
+  min-height: 140px;
+  text-decoration: none;
+}
+
+.imp-home-links .card:hover {
+  border-color: var(--steel);
+  transform: translateY(-2px);
+}
+
+.card,
+.section .card,
+.fitness-card,
+.ai-stage,
+.ai-rail,
+.dx-hero,
+.dx-stat,
+.fitness-plan,
+.ai-switch,
+.ai-workspace,
+.auth-card {
+  background: var(--rubber-elev);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  box-shadow: none;
+  color: var(--chalk);
+}
+
+.card:hover {
+  box-shadow: none;
+}
+
+.gym-thumb,
+.avatar,
+.ai-stage-icon,
+.ai-empty-icon {
+  background: var(--rubber-soft);
+  color: var(--chalk);
+}
+
+.chip {
+  background: var(--rubber-soft);
+  border: 1px solid var(--border-subtle);
+  color: var(--steel);
+}
+
+.chip.hot,
+.gf-badge.wait {
+  background: rgba(168, 35, 43, 0.18);
+  color: #efb4b8;
+}
+
+.chip.ok,
+.gf-badge.ok {
+  background: rgba(46, 139, 87, 0.18);
+  color: #a7e3be;
+}
+
+.chip.warn,
+.gf-badge.wait {
+  border-color: rgba(217, 155, 24, 0.48);
+}
+
+.chip.info {
+  background: rgba(59, 130, 246, 0.16);
+  color: #b7d3fc;
+}
+
+.fitness-banner,
+.ai-rail {
+  background: var(--rubber-elev);
+  border-color: var(--border-subtle);
+  color: var(--chalk);
+}
+
+.fitness-banner.warning,
+.fitness-banner.success {
+  border-left-color: var(--status-warn);
+  background: var(--rubber-elev);
+}
+
+.ai-tab,
+.ai-convo,
+.ai-prompt,
+.ai-tile,
+.ai-link {
+  background: var(--rubber-elev);
+  border-color: var(--border-subtle);
+  color: var(--chalk);
+}
+
+.ai-tab[aria-pressed="true"],
+.ai-convo.on,
+.ai-msg.user .ai-bubble {
+  background: var(--rubber-soft);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+}
+
+.ai-tab i,
+.ai-stage-icon,
+.ai-avatar,
+.ai-empty-icon {
+  background: var(--rubber-soft);
+  color: var(--plate-red);
+}
+
+.ai-bubble,
+.ai-msg.assistant .ai-bubble {
+  background: var(--rubber-soft);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+}
+
+.ai-prose,
+.ai-status,
+.ai-prose ul,
+.ai-prose ol,
+.ai-empty > p,
+.ai-tile span {
+  color: var(--steel);
+}
+
+.auth-wrap {
+  background: var(--rubber) !important;
+}
+
+.auth-card {
+  border-top: 3px solid var(--plate-red);
+}
+
+input,
+select,
+textarea {
+  background: var(--rubber);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--chalk);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--concrete);
+}
+
+label {
+  color: var(--steel);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.imp-dialog,
+.modal-card,
+.modal-content {
+  background: var(--rubber-elev);
+  border-color: var(--border-subtle);
+  color: var(--chalk);
+}
+
+.imp-danger {
+  background: var(--plate-red) !important;
+  border-color: var(--plate-red) !important;
+}
+
+.selected {
+  outline: 2px solid var(--plate-red);
+  outline-offset: 2px;
+}
+
+.offer-card,
+.gym-card {
+  background: var(--rubber-elev);
+  border: 1px solid var(--border-subtle);
+  color: var(--chalk);
+}
+
+.offer-card-body,
+.gym-card-foot {
+  color: var(--steel);
+}
+
+.pager,
+.empty,
+.fitness-note {
+  color: var(--steel);
+}
+
+#searchModal .modal-body {
+  background: linear-gradient(135deg, var(--rubber), var(--rubber-soft)) !important;
+}
+
+@media (max-width: 700px) {
+  .imp-home-links {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
