@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IMPULSO – Move with purpose | 3D Gym Discovery &amp; Holiday Drops</title>
-  <meta name="description" content="IMPULSO – Move with purpose. Discover 25+ unique gyms, plans, and Christmas &amp; New Year 2027 offers in Kolhapur." />
+  <title>IMPULSO — Strength gyms and training</title>
+  <meta name="description" content="IMPULSO — Find strength gyms, compare plans, track check-ins, and train with IMPULSO, your AI coach." />
 
-  <!-- Google Web Fonts -->
+  <!-- Google Web Fonts: Archivo (wide headings, sentence case) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Teko:wght@300..700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet" />
 
   <!-- Icon fonts -->
   <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css" />
@@ -23,10 +23,10 @@
   <!-- Fitness template stylesheets -->
   <link href="css/bootstrap.min.css" rel="stylesheet" />
   <link href="css/style.css" rel="stylesheet" />
-  <!-- App components, restyled to the Fitness template -->
-  <link href="fitness-app.css?v=20261222-p2" rel="stylesheet" />
-  <!-- Gen-Z 3D cyber-athletic & festive holiday layer -->
-  <link href="genz-3d.css?v=20261222-3d1" rel="stylesheet" />
+  <!-- App components -->
+  <link href="fitness-app.css?v=20261222-r3d1" rel="stylesheet" />
+  <!-- Strength gym design system -->
+  <link href="genz-3d.css?v=20261222-r3d1" rel="stylesheet" />
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="ui.js"></script>
@@ -42,22 +42,13 @@
     </div>
   </div>
 
-  <!-- Festive Holiday Drop Strip -->
-  <div class="festive-strip">
-    <div class="container festive-strip-inner">
-      <div class="festive-msg">
-        <span class="festive-pill"><span>🎄 Xmas &amp; NY27 Drop</span></span>
-        <span>50 exclusive deals across 25 Kolhapur gyms — <a href="#/offers" style="color:#ffd166;text-decoration:underline;font-weight:700">Grab your code</a></span>
-      </div>
-      <div class="festive-right">
-        <div class="ny-cd-wrap">
-          <span>2027 in</span>
-          <div data-ny-countdown></div>
-        </div>
-        <button type="button" class="fx-toggle-btn" data-fx-toggle onclick="window.IMPULSO3D && window.IMPULSO3D.toggleFX()" aria-pressed="true">
-          <i class="fas fa-cube"></i> <span>3D &amp; Snow: ON</span>
-        </button>
-      </div>
+  <!-- Top bar with daily quote and 3D view toggle (wired via addEventListener) -->
+  <div class="imp-topbar-strip">
+    <div class="container imp-topbar-inner">
+      <span class="imp-topbar-quote" data-daily-quote></span>
+      <button type="button" class="imp-toggle-btn" data-fx-toggle aria-pressed="true">
+        <i class="fas fa-cube" aria-hidden="true"></i> <span>3D view: on</span>
+      </button>
     </div>
   </div>
 
@@ -107,7 +98,7 @@
               <div class="navbar-nav mx-0 mx-lg-auto" id="menu">
                 <a href="#/" class="nav-item nav-link">Home</a>
                 <a href="#/gyms" class="nav-item nav-link">Gyms</a>
-                <a href="#/offers" class="nav-item nav-link nav-offers">Offers 🔥</a>
+                <a href="#/offers" class="nav-item nav-link">Offers</a>
                 <a href="#/map" class="nav-item nav-link">Map</a>
                 <a href="#/plans" class="nav-item nav-link">Plans</a>
                 <a href="#/events" class="nav-item nav-link">Events</a>
@@ -153,17 +144,17 @@
   <!-- Footer -->
   <footer class="container-fluid bg-dark text-light footer py-5">
     <div class="container text-center">
-      <h2 class="text-white mb-2" style="font-size:36px;letter-spacing:1.5px"><i class="fas fa-hand-rock text-primary me-2"></i>IMPULSO</h2>
-      <p class="mb-3" style="color:rgba(220,230,255,0.75)">Move with purpose &middot; 25 distinct Kolhapur gyms &middot; Christmas 2026 &amp; New Year 2027 drops live</p>
+      <h2 class="text-white mb-2" style="font-size:32px;letter-spacing:0.04em">IMPULSO</h2>
+      <p class="mb-3" style="color:#b8bec5">Strength gyms, plans, and training in Kolhapur.</p>
       <div class="d-flex justify-content-center gap-4 flex-wrap mb-3" style="font-size:14px">
         <a href="#/gyms" class="text-white">Gyms</a>
-        <a href="#/offers" style="color:#ffd166">Holiday Offers</a>
+        <a href="#/offers" class="text-white">Offers</a>
         <a href="#/plans" class="text-white">Plans</a>
-        <a href="#/map" class="text-white">Live Map</a>
+        <a href="#/map" class="text-white">Map</a>
         <a href="#/events" class="text-white">Events</a>
-        <a href="/docs" target="_blank" class="text-primary">API Docs &#8599;</a>
+        <a href="/docs" target="_blank" style="color:#b8bec5">API docs &#8599;</a>
       </div>
-      <p class="mb-0" style="font-size:13px;color:rgba(200,210,240,0.6)">Copyright &copy; <span id="year"></span> IMPULSO &middot; Kolhapur</p>
+      <p class="mb-0" style="font-size:13px;color:#8b8d8f">Copyright &copy; <span id="year"></span> IMPULSO</p>
     </div>
   </footer>
 
@@ -185,17 +176,19 @@
   <script src="lib/owlcarousel/owl.carousel.min.js"></script>
   <script src="js/main.js"></script>
 
-  <!-- 3D Engine & App scripts -->
-  <script src="fx3d.js?v=20261222-3d1"></script>
-  <script src="fitness.js?v=20261222-p2"></script>
-  <script src="studio.js?v=20261222-3d1"></script>
-  <script src="app.js?v=20261222-3d1"></script>
+  <!-- Quotes, dialogs, scene controller & App scripts -->
+  <script src="quotes.js?v=20261222-r3d1"></script>
+  <script src="dialogs.js?v=20261222-r3d1"></script>
+  <script src="fx3d.js?v=20261222-r3d1"></script>
+  <script src="fitness.js?v=20261222-r3d2"></script>
+  <script src="studio.js?v=20261222-r3d1"></script>
+  <script src="app.js?v=20261222-r3d1"></script>
   <script src="features.js?v=20261217-1"></script>
-  <script src="maps.js?v=20261222-3d1"></script>
-  <script src="member.js?v=20261221-1"></script>
+  <script src="maps.js?v=20261222-r3d1"></script>
+  <script src="member.js?v=20261222-r3d3"></script>
   <script src="support.js?v=20261222-1"></script>
-  <script src="dashboards.js?v=20261217-1"></script>
-  <script src="gymflow.js?v=20261222-3d1"></script>
+  <script src="dashboards.js?v=20261222-r3d3"></script>
+  <script src="gymflow.js?v=20261222-r3d4"></script>
   <script src="events.js?v=20261221-1"></script>
   <script src="shell.js?v=20261217-1"></script>
 </body>

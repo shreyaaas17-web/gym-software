@@ -1,1043 +1,381 @@
-/* =========================================================================
-   IMPULSO x Fitness Template — Gen-Z 3D Cyber-Athletic Upgrade (genz-3d.css)
-   Preserves the Fitness v1.0.0 DNA (#C80036 crimson, #0C1844 navy,
-   Teko display + Roboto body, skewed athletic geometry) and elevates it
-   with 3D depth, holographic tilt glare, neon edges, dark glass surfaces,
-   and Christmas 2026 / New Year 2027 festive drop styling.
-   ========================================================================= */
+/* IMPULSO design system — early-morning strength gym aesthetic.
+   Palette: rubber #151618, concrete #8B8D8F, chalk #EDECE8, steel #B8BEC5, plate red #A8232B.
+   Blue, yellow, and green reserved for status indicators only.
+   Typography: Archivo (wide headings, sentence case). */
 
 :root {
-  --fx-crimson: #c80036;
-  --fx-crimson-glow: #ff1e56;
-  --fx-navy: #0c1844;
-  --fx-obsidian: #060b20;
-  --fx-card-dark: #0e1940;
-  --fx-cyan: #00f0ff;
-  --fx-gold: #ffd166;
-  --fx-lime: #39ff14;
-  --fx-glass: rgba(12, 24, 68, 0.72);
-  --fx-glass-light: rgba(255, 255, 255, 0.08);
-  --fx-border: rgba(255, 255, 255, 0.14);
+  --rubber: #151618;
+  --rubber-elev: #1d1f23;
+  --rubber-soft: #26292e;
+  --concrete: #8b8d8f;
+  --chalk: #edece8;
+  --steel: #b8bec5;
+  --plate-red: #a8232b;
+  --plate-red-hover: #8f1d24;
+  --border-subtle: rgba(184, 190, 197, 0.18);
+  --status-info: #3b82f6;
+  --status-warn: #d99b18;
+  --status-ok: #2e8b57;
+  --status-err: #b83232;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
+html,
 body {
-  background: radial-gradient(circle at 12% 0%, #16245e 0%, #070d25 46%, #050918 100%);
-  color: #e8ecf8;
-  overflow-x: hidden;
+  font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--rubber);
+  color: var(--chalk);
 }
 
-/* Keep light modals readable */
-.modal-card {
-  background: linear-gradient(160deg, #0f1b45 0%, #080f2a 100%);
-  color: #eef2ff;
-  border: 1px solid rgba(0, 240, 255, 0.28);
-  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 30, 86, 0.22);
-}
-.modal-card h2, .modal-card h3, .modal-card h4 { color: #fff; }
-.modal-card p, .modal-card .sub, .modal-card .fitness-muted { color: rgba(226, 232, 255, 0.76); }
-.modal-card .kv > div { border-bottom-color: rgba(255, 255, 255, 0.12); color: rgba(210, 220, 255, 0.7); }
-.modal-card .kv b { color: #fff; }
-.modal-card label { color: #dbe4ff; }
-.modal-card input, .modal-card select, .modal-card textarea {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.18);
-}
-.modal-card input::placeholder, .modal-card textarea::placeholder { color: rgba(210, 220, 255, 0.45); }
-.modal-close {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-}
-.modal-close:hover { background: var(--fx-crimson-glow); color: #fff; }
-
-/* ---------------- Ambient Snow & Burst Particles ---------------- */
-#impulsoSnowCanvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 4;
+h1, h2, h3, h4, h5, h6,
+.display-4, .display-5, .navbar-brand h1, .navbar-brand-2 h1 {
+  font-family: "Archivo", sans-serif;
+  font-variation-settings: "wdth" 118;
+  letter-spacing: -0.015em;
+  text-transform: none;
 }
 
-.fx-burst-dot {
-  position: fixed;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 3000;
-  transform: translate(-50%, -50%);
-  animation: fxBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* Header & top strip */
+.header-top,
+.header-top .nav-bar,
+.header-top .topbar {
+  background: var(--rubber);
+  border-color: var(--border-subtle);
 }
 
-@keyframes fxBurst {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.1); }
+.header-top .navbar-brand h1,
+.header-top .navbar-brand-2 h1 {
+  color: var(--chalk) !important;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
-/* ---------------- Festive Holiday Drop Strip (Topbar) ---------------- */
-.festive-strip {
-  position: relative;
-  z-index: 50;
-  background: linear-gradient(90deg, #9f002c 0%, #c80036 28%, #10215d 60%, #9f002c 100%);
-  background-size: 220% 100%;
-  animation: gradientFlow 10s ease infinite;
-  color: #fff;
-  border-bottom: 1px solid rgba(255, 209, 102, 0.35);
+.header-top .nav-link {
+  color: var(--steel) !important;
+  font-weight: 500;
+}
+
+.header-top .nav-link:hover,
+.header-top .nav-link.active {
+  color: var(--chalk) !important;
+}
+
+.btn-primary,
+.btn:not(.ghost):not(.ai-prompt):not(.ai-convo):not(.ai-tab):not(.ai-tile):not(.quick-chip) {
+  background-color: var(--plate-red);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+}
+
+.btn-primary:hover,
+.btn:not(.ghost):not(.ai-prompt):not(.ai-convo):not(.ai-tab):not(.ai-tile):not(.quick-chip):hover {
+  background-color: var(--plate-red-hover);
+  border-color: var(--plate-red-hover);
+  color: var(--chalk);
+}
+
+.btn.ghost {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--chalk);
+}
+
+.btn.ghost:hover {
+  border-color: var(--steel);
+  color: var(--chalk);
+}
+
+/* Subtle top status bar (replaces festive/snow strip) */
+.imp-topbar-strip {
+  background: #101113;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--steel);
   font-size: 13px;
+  padding: 7px 0;
 }
-.festive-strip-inner {
+.imp-topbar-inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 16px;
-}
-.festive-msg {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-  letter-spacing: 0.3px;
-}
-.festive-pill {
-  display: inline-block;
-  padding: 2px 10px;
-  background: var(--fx-gold);
-  color: #10162f;
-  font: 700 11px/1.4 'Roboto', sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.7px;
-  transform: skew(-12deg);
-}
-.festive-pill > span { display: inline-block; transform: skew(12deg); }
-.festive-right {
-  display: inline-flex;
-  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
-.ny-cd-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.9);
+.imp-topbar-quote {
+  color: var(--chalk);
+  opacity: 0.86;
+  font-size: 13px;
 }
-.cd-box {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 1px;
-  padding: 2px 6px;
-  background: rgba(6, 11, 32, 0.65);
-  border: 1px solid rgba(255, 209, 102, 0.45);
-  border-radius: 3px;
-}
-.cd-box b { font: 700 14px/1 'Teko', sans-serif; color: var(--fx-gold); letter-spacing: 0.5px; }
-.cd-box small { font-size: 9px; opacity: 0.75; }
-.cd-sep { color: var(--fx-gold); font-weight: 700; }
-.cd-live { font: 700 14px 'Teko', sans-serif; color: var(--fx-gold); letter-spacing: 1px; }
-.fx-toggle-btn {
+.imp-toggle-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border: 1px solid rgba(0, 240, 255, 0.45);
-  background: rgba(6, 11, 32, 0.65);
-  color: #fff;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--rubber-elev);
+  color: var(--steel);
+  font-size: 12px;
   cursor: pointer;
-  transition: all 0.25s;
 }
-.fx-toggle-btn:hover { background: var(--fx-cyan); color: #050918; }
-.fx-toggle-btn[aria-pressed="false"] { opacity: 0.65; border-color: rgba(255, 255, 255, 0.3); }
-
-@keyframes gradientFlow {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+.imp-toggle-btn[aria-pressed="true"] {
+  border-color: var(--steel);
+  color: var(--chalk);
 }
 
-/* ---------------- Header Enhancement (preserves template) ---------------- */
-.header-top {
+/* Early-morning strength gym hero (poster first, optional GLB stage) */
+.imp-hero {
   position: relative;
-  z-index: 40;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
-}
-.header-top #menu > a.nav-link {
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  position: relative;
-  white-space: nowrap;
-}
-.header-top #menu > a.nav-link.nav-offers {
-  color: var(--fx-crimson) !important;
-}
-#authLinks .btn.ghost {
-  color: var(--fx-navy);
-  border: 1px solid rgba(12, 24, 68, 0.25);
-  padding: 6px 12px;
-}
-#authLinks .btn.ghost:hover {
-  background: var(--fx-navy);
-  color: #fff;
-}
-@media (min-width: 992px) {
-  .header-top .nav-shaps-1 {
-    min-width: 220px;
-  }
-  #authLinks .btn.ghost {
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.55);
-    background: rgba(6, 11, 32, 0.4);
-  }
-  #authLinks .btn.ghost:hover {
-    background: var(--fx-cyan);
-    border-color: var(--fx-cyan);
-    color: #050a1e;
-  }
-}
-/* Ensure gym/offer/plan cards keep readable contrast inside dark courses/offers sections */
-.courses .card { color: #eef2ff; }
-.nav-offers { animation: offerGlow 2.4s ease-in-out infinite; }
-@keyframes offerGlow {
-  0%, 100% { color: #c80036 !important; }
-  50% { color: #ff1e56 !important; text-shadow: 0 0 12px rgba(255, 30, 86, 0.45); }
-}
-
-/* ---------------- Main Hero 3D Stage ---------------- */
-#app { position: relative; z-index: 5; }
-
-.fx3d-hero {
-  position: relative;
-  min-height: 700px;
+  min-height: min(76vh, 680px);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 75% 42%, rgba(255, 30, 86, 0.32) 0%, transparent 45%),
-    radial-gradient(circle at 18% 82%, rgba(0, 240, 255, 0.18) 0%, transparent 42%),
-    linear-gradient(125deg, #050a1e 0%, #0c1844 52%, #1d0924 100%);
-  border-bottom: 2px solid rgba(255, 30, 86, 0.45);
-  padding: 64px 0 80px;
+  background: var(--rubber);
+  border-bottom: 1px solid var(--border-subtle);
 }
-
-.fx3d-hero::before {
-  content: "";
+.imp-hero-media {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(0, 240, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px);
-  background-size: 56px 56px;
-  transform: perspective(700px) rotateX(62deg) translateY(38%) scale(1.6);
-  transform-origin: center bottom;
-  opacity: 0.42;
-  pointer-events: none;
+  z-index: 0;
 }
-
-.fx3d-hero-bg-photo {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 58%;
-  height: 100%;
-  background: linear-gradient(90deg, #0c1844 0%, rgba(12, 24, 68, 0.45) 42%, rgba(12, 24, 68, 0.2) 100%),
-              url(img/gyms/iron-temple-fitness.jpg) center/cover no-repeat;
-  clip-path: polygon(18% 0, 100% 0, 100% 100%, 0% 100%);
-  opacity: 0.42;
-  pointer-events: none;
-}
-
-.fx3d-hero-grid {
-  position: relative;
-  z-index: 6;
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.95fr);
-  gap: 32px;
-  align-items: center;
-}
-
-.fx3d-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 16px;
-  background: rgba(255, 30, 86, 0.16);
-  border: 1px solid rgba(255, 30, 86, 0.55);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  margin-bottom: 18px;
-  box-shadow: 0 0 24px rgba(255, 30, 86, 0.28);
-}
-.fx3d-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--fx-lime);
-  box-shadow: 0 0 12px var(--fx-lime);
-  animation: fxPulse 1.6s infinite;
-}
-@keyframes fxPulse { 50% { opacity: 0.3; transform: scale(0.75); } }
-
-.fx3d-hero h1 {
-  font-family: 'Teko', sans-serif;
-  font-size: clamp(3.4rem, 7.2vw, 6.2rem);
-  line-height: 0.92;
-  text-transform: uppercase;
-  color: #fff;
-  margin-bottom: 20px;
-  text-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
-}
-.fx3d-hero h1 .fx-grad-text {
-  background: linear-gradient(90deg, #ff1e56 0%, #ffd166 55%, #00f0ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 22px rgba(255, 30, 86, 0.35));
-}
-
-.fx3d-hero-sub {
-  font-size: 18px;
-  line-height: 1.6;
-  color: rgba(232, 238, 255, 0.85);
-  max-width: 580px;
-  margin-bottom: 28px;
-}
-
-.fx3d-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 34px;
-}
-
-.btn-cyber {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 28px;
-  background: linear-gradient(120deg, #c80036, #ff1e56);
-  color: #fff;
-  border: 0;
-  font: 700 14px 'Roboto', sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
-  box-shadow: 0 10px 30px rgba(255, 30, 86, 0.45);
-  transition: transform 0.25s, box-shadow 0.25s, background 0.25s;
-}
-.btn-cyber:hover {
-  color: #fff;
-  transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 16px 38px rgba(255, 30, 86, 0.65);
-}
-.btn-cyber-ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 28px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  border: 1px solid rgba(0, 240, 255, 0.55);
-  font: 700 14px 'Roboto', sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
-  backdrop-filter: blur(8px);
-  transition: all 0.25s;
-}
-.btn-cyber-ghost:hover {
-  background: var(--fx-cyan);
-  color: #050a1e;
-  transform: translateY(-3px);
-}
-
-.fx3d-hero-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  max-width: 560px;
-}
-.fx3d-stat-pill {
-  padding: 14px 16px;
-  background: rgba(12, 24, 68, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-top: 3px solid var(--fx-crimson-glow);
-  backdrop-filter: blur(12px);
-  transform-style: preserve-3d;
-}
-.fx3d-stat-pill:nth-child(2) { border-top-color: var(--fx-gold); }
-.fx3d-stat-pill:nth-child(3) { border-top-color: var(--fx-cyan); }
-.fx3d-stat-pill b {
-  display: block;
-  font: 700 34px/1 'Teko', sans-serif;
-  color: #fff;
-}
-.fx3d-stat-pill span {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: rgba(215, 226, 255, 0.72);
-}
-
-/* 3D Sculpture Viewport */
-.fx3d-stage {
-  position: relative;
-  height: 490px;
-  display: grid;
-  place-items: center;
-}
-#hero3dCanvas {
+.imp-hero-poster {
   width: 100%;
   height: 100%;
-  display: block;
-}
-.fx3d-float-badge {
-  position: absolute;
-  padding: 10px 14px;
-  background: rgba(8, 15, 42, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(12px);
-  color: #fff;
-  font-size: 12px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-  animation: fxFloat 4.8s ease-in-out infinite;
-}
-.fx3d-float-badge b { display: block; font: 700 20px/1 'Teko', sans-serif; letter-spacing: 0.5px; color: var(--fx-gold); }
-.fx3d-float-badge.b1 { top: 26px; right: 12px; border-left: 3px solid var(--fx-gold); }
-.fx3d-float-badge.b2 { bottom: 44px; left: 0; border-left: 3px solid var(--fx-cyan); animation-delay: -2.1s; }
-.fx3d-float-badge.b2 b { color: var(--fx-cyan); }
-.fx3d-float-badge.b3 { bottom: 18px; right: 18px; border-left: 3px solid var(--fx-crimson-glow); animation-delay: -3.2s; }
-.fx3d-float-badge.b3 b { color: #ff5b84; }
-
-@keyframes fxFloat {
-  0%, 100% { transform: translateY(0px) rotate(-1deg); }
-  50% { transform: translateY(-10px) rotate(1deg); }
-}
-
-/* ---------------- Kinetic Marquee Ticker ---------------- */
-.fx-marquee {
-  position: relative;
-  overflow: hidden;
-  background: #ff1e56;
-  color: #fff;
-  border-top: 1px solid rgba(255, 255, 255, 0.25);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-  padding: 12px 0;
-  white-space: nowrap;
-}
-.fx-marquee-track {
-  display: inline-flex;
-  gap: 36px;
-  animation: fxMarquee 26s linear infinite;
-  font: 700 20px/1 'Teko', sans-serif;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
-.fx-marquee-track span i { color: var(--fx-gold); margin-right: 8px; }
-@keyframes fxMarquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-/* ---------------- 3D Tilt + Holographic Glare Card Core ---------------- */
-.tilt-3d, .gym-card, .offer-card, .plan, .fx3d-feat-card, .dx-stat, .ai-tile {
-  position: relative;
-  transform: perspective(1050px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
-  transform-style: preserve-3d;
-  transition: transform 0.28s cubic-bezier(0.2, 0.75, 0.25, 1), box-shadow 0.3s, border-color 0.3s;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(calc(1 + var(--hero-scroll, 0) * 0.04));
+  transform-origin: center;
   will-change: transform;
+  filter: brightness(0.76) contrast(1.06);
 }
-.tilt-3d.is-tilting, .gym-card.is-tilting, .offer-card.is-tilting,
-.plan.is-tilting, .fx3d-feat-card.is-tilting, .dx-stat.is-tilting, .ai-tile.is-tilting {
-  transition: transform 0.08s linear, box-shadow 0.2s;
-}
-.tilt-3d::after, .gym-card::after, .offer-card::after, .plan::after, .fx3d-feat-card::after {
-  content: "";
+.imp-hero-canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 240, 255, 0.16), rgba(255, 30, 86, 0.08) 40%, transparent 72%);
-  transition: opacity 0.25s;
-  z-index: 2;
 }
-.tilt-3d.is-tilting::after, .gym-card.is-tilting::after, .offer-card.is-tilting::after,
-.plan.is-tilting::after, .fx3d-feat-card.is-tilting::after {
-  opacity: 1;
+.imp-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    rgba(21, 22, 24, 0.94) 0%,
+    rgba(21, 22, 24, 0.54) 48%,
+    rgba(21, 22, 24, 0.25) 100%
+  );
 }
-
-/* Scroll Reveal */
-.reveal-3d {
-  opacity: 0;
-  transform: perspective(900px) translateY(34px) rotateX(8deg);
-  transition: opacity 0.65s ease, transform 0.7s cubic-bezier(0.2, 0.75, 0.25, 1);
-}
-.reveal-3d.is-in {
-  opacity: 1;
-  transform: perspective(900px) translateY(0) rotateX(0deg);
-}
-
-/* ---------------- Festive Drops & Offers Section ---------------- */
-.fx-offers-band {
+.imp-hero-content {
   position: relative;
-  padding: 84px 0;
-  background:
-    radial-gradient(circle at 12% 20%, rgba(255, 209, 102, 0.12), transparent 45%),
-    radial-gradient(circle at 88% 75%, rgba(255, 30, 86, 0.16), transparent 45%),
-    linear-gradient(180deg, #070e28 0%, #0d1946 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 2;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 56px 24px 52px;
 }
-
-.fx-sec-head {
-  text-align: center;
-  max-width: 760px;
-  margin: 0 auto 44px;
-}
-.fx-sec-tag {
-  display: inline-block;
-  font: 700 13px 'Roboto', sans-serif;
+.imp-hero-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  letter-spacing: 2px;
-  color: var(--fx-gold);
-  margin-bottom: 8px;
-}
-.fx-sec-head h2 {
-  font-size: clamp(2.5rem, 4.8vw, 4rem);
-  color: #fff;
-  text-transform: uppercase;
-  line-height: 0.98;
+  color: var(--steel);
   margin-bottom: 12px;
 }
-.fx-sec-head p { color: rgba(220, 230, 255, 0.76); font-size: 16px; }
-
-.offer-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 24px;
-}
-
-.offer-card {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  background: linear-gradient(155deg, rgba(16, 29, 75, 0.94), rgba(8, 14, 36, 0.96));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.42);
-}
-.offer-card.season-christmas { border-top: 3px solid var(--fx-crimson-glow); }
-.offer-card.season-new_year { border-top: 3px solid var(--fx-gold); }
-.offer-card:hover {
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 30, 86, 0.28);
-  border-color: rgba(0, 240, 255, 0.45);
-}
-
-.offer-card-pic {
-  position: relative;
-  height: 150px;
-  overflow: hidden;
-}
-.offer-card-pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s;
-}
-.offer-card:hover .offer-card-pic img { transform: scale(1.08); }
-.offer-card-pic::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(5, 9, 24, 0.15) 0%, rgba(8, 14, 36, 0.92) 100%);
-  z-index: 1;
-}
-.offer-season-tag {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 3;
-  padding: 4px 10px;
-  font: 700 11px 'Roboto', sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.7px;
-  background: rgba(6, 11, 32, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #fff;
-  transform: translateZ(20px);
-}
-.offer-season-tag.christmas { border-color: rgba(255, 60, 100, 0.7); color: #ff8ea8; }
-.offer-season-tag.new_year { border-color: rgba(255, 209, 102, 0.8); color: var(--fx-gold); }
-
-.offer-badge-big {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  z-index: 3;
-  padding: 6px 12px;
-  font: 700 22px/1 'Teko', sans-serif;
-  letter-spacing: 0.5px;
-  background: var(--fx-crimson-glow);
-  color: #fff;
-  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
-  box-shadow: 0 8px 20px rgba(255, 30, 86, 0.45);
-}
-.offer-card.season-new_year .offer-badge-big {
-  background: var(--fx-gold);
-  color: #091028;
-  box-shadow: 0 8px 20px rgba(255, 209, 102, 0.4);
-}
-
-.offer-card-body {
-  position: relative;
-  z-index: 3;
-  padding: 18px 20px 20px;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-.offer-card-body h3 { color: #fff; font-size: 26px; margin: 0 0 2px; line-height: 1.05; }
-.offer-gym-meta { font-size: 12px; color: var(--fx-cyan); margin-bottom: 10px; }
-.offer-card-body p { font-size: 13.5px; color: rgba(220, 230, 255, 0.78); margin-bottom: 14px; }
-
-.offer-code-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 12px;
-  background: rgba(6, 11, 32, 0.85);
-  border: 1px dashed rgba(255, 209, 102, 0.65);
-  margin-bottom: 14px;
-}
-.offer-code-row code {
-  background: none;
-  padding: 0;
-  color: var(--fx-gold);
-  font: 700 15px/1 'Roboto', monospace;
-  letter-spacing: 1px;
-}
-.offer-copy-btn {
-  padding: 4px 10px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 11px;
-  text-transform: uppercase;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.offer-copy-btn:hover { background: var(--fx-gold); color: #050a1e; }
-.offer-card-actions {
-  margin-top: auto;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.offer-card-actions .btn { flex: 1; }
-
-/* ---------------- Upgraded Dark Glass Cards Across App ---------------- */
-.section { color: #e8ecf8; }
-.section > h2 {
-  font-size: clamp(2.6rem, 4.5vw, 3.8rem);
-  color: #fff;
-  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-}
-.section > .sub { color: rgba(215, 226, 255, 0.78); }
-
-.card {
-  background: linear-gradient(155deg, rgba(16, 30, 74, 0.92), rgba(9, 16, 42, 0.94));
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  color: #e8ecf8;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
-}
-.card:hover {
-  transform: perspective(1050px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px);
-  border-color: rgba(0, 240, 255, 0.42);
-  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.52), 0 0 24px rgba(255, 30, 86, 0.22);
-}
-.card h3, .card h4 { color: #fff; }
-.card p { color: rgba(215, 226, 255, 0.76); }
-
-/* Gym cards with unique photography */
-.gym-card {
-  padding: 20px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.gym-pic {
-  position: relative;
-  height: 196px;
-  margin: -20px -20px 18px;
-  overflow: hidden;
-  background: #070d25;
-}
-.gym-pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.55s cubic-bezier(0.2, 0.75, 0.25, 1);
-}
-.gym-card:hover .gym-pic img { transform: scale(1.09); }
-.gym-pic::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(6, 11, 32, 0.08) 38%, rgba(9, 16, 42, 0.88) 100%);
-  pointer-events: none;
-}
-.gym-pic .chip.hot {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 3;
-  background: var(--fx-crimson-glow);
-  color: #fff;
-  text-transform: uppercase;
+.imp-hero-content h1 {
+  font-size: clamp(2.1rem, 5vw, 4rem);
   font-weight: 700;
-  letter-spacing: 0.6px;
+  line-height: 1.06;
+  color: var(--chalk);
+  max-width: 16ch;
+  margin: 0 0 16px;
 }
-.gym-pic-offer {
-  position: absolute;
-  bottom: 10px;
-  left: 12px;
-  z-index: 3;
-  padding: 4px 10px;
-  background: rgba(6, 11, 32, 0.86);
-  border: 1px solid rgba(255, 209, 102, 0.75);
-  color: var(--fx-gold);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
+.imp-hero-sub {
+  color: var(--steel);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  max-width: 56ch;
+  margin: 0 0 24px;
+  line-height: 1.55;
 }
-.gym-pic-price {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 3;
-  padding: 4px 10px;
-  background: rgba(6, 11, 32, 0.84);
-  border: 1px solid rgba(0, 240, 255, 0.5);
-  color: var(--fx-cyan);
-  font-size: 11px;
-  font-weight: 700;
-}
-.gym-pic.sm {
-  width: 140px;
-  height: 110px;
-  margin: 0;
-  flex: 0 0 140px;
-}
-.gym-card .meta { margin: 10px 0 6px; }
-.gym-eq-row {
+.imp-hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 12px;
+  margin-bottom: 24px;
 }
-.gym-eq-tag {
-  padding: 3px 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #dbe4ff;
-  font-size: 11px;
-}
-.gym-card-foot {
-  margin-top: auto;
-  padding-top: 14px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+.imp-hero-quote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--plate-red);
+  color: var(--chalk);
+  font-size: 0.95rem;
+  opacity: 0.88;
 }
 
-/* Chips & Badges */
-.chip {
-  background: rgba(255, 255, 255, 0.1);
-  color: #e8ecf8;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+/* Cards, surfaces, inputs */
+.card,
+.section .card,
+.fitness-card,
+.ai-stage,
+.ai-rail {
+  background: var(--rubber-elev);
+  border: 1px solid var(--border-subtle);
+  color: var(--chalk);
 }
-.chip.hot { background: rgba(255, 30, 86, 0.24); color: #ff8ea8; border-color: rgba(255, 30, 86, 0.45); }
-.chip.rating { background: rgba(255, 209, 102, 0.18); color: var(--fx-gold); border-color: rgba(255, 209, 102, 0.45); }
-.chip.ok { background: rgba(57, 255, 20, 0.14); color: #8dff79; border-color: rgba(57, 255, 20, 0.4); }
+.section {
+  background: var(--rubber);
+  color: var(--chalk);
+}
+.section .sub,
+.fitness-muted,
+.card p {
+  color: var(--steel);
+}
+input, select, textarea {
+  background: var(--rubber);
+  color: var(--chalk);
+  border: 1px solid var(--border-subtle);
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--plate-red);
+  outline-offset: 1px;
+  border-color: var(--plate-red);
+}
 
-/* Filters & Toggles */
-.filters {
-  background: rgba(12, 24, 68, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32);
-}
-.filters input, .filters select {
-  background: rgba(6, 11, 32, 0.8);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.2);
-}
-.filters input::placeholder { color: rgba(210, 220, 255, 0.5); }
-
+/* Quick filter chips (neutral steel/chalk, plate-red active) */
 .quick-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: -18px 0 30px;
+  gap: 8px;
+  margin: 14px 0 20px;
 }
 .quick-chip {
-  padding: 7px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(12, 24, 68, 0.72);
-  color: #dbe4ff;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--rubber-elev);
+  color: var(--steel);
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.22s;
 }
-.quick-chip:hover { border-color: var(--fx-cyan); color: var(--fx-cyan); }
 .quick-chip.on {
-  background: var(--fx-crimson-glow);
-  border-color: var(--fx-crimson-glow);
-  color: #fff;
-  box-shadow: 0 0 18px rgba(255, 30, 86, 0.45);
+  background: var(--plate-red);
+  border-color: var(--plate-red);
+  color: var(--chalk);
 }
 
-.toggle {
-  background: rgba(12, 24, 68, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+/* Status chips only use blue / yellow / green / red */
+.chip {
+  background: var(--rubber-soft);
+  color: var(--steel);
+  border: 1px solid var(--border-subtle);
 }
-.toggle button { color: #dbe4ff; }
-.toggle button:hover { color: var(--fx-cyan); }
-.toggle button.on { background: var(--fx-crimson-glow); color: #fff; }
+.chip.ok {
+  background: rgba(46, 139, 87, 0.18);
+  border-color: rgba(46, 139, 87, 0.48);
+  color: #a7e3be;
+}
+.chip.warn {
+  background: rgba(217, 155, 24, 0.18);
+  border-color: rgba(217, 155, 24, 0.48);
+  color: #f4d28b;
+}
+.chip.info {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.44);
+  color: #b7d3fc;
+}
+.chip.hot {
+  background: rgba(168, 35, 43, 0.2);
+  border-color: rgba(168, 35, 43, 0.55);
+  color: #f2b7bb;
+}
 
-.btn.ghost {
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-}
-.btn.ghost:hover {
-  background: var(--fx-cyan);
-  border-color: var(--fx-cyan);
-  color: #050a1e;
-}
-
-/* Home Feature Deck (3D) */
-.fx3d-features-band {
-  padding: 84px 0;
-  background: linear-gradient(180deg, #0c1844 0%, #070d25 100%);
-  position: relative;
-}
-.fx3d-feat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 24px;
-}
-.fx3d-feat-card {
+/* Styled dialogs replacing browser prompt() / confirm() */
+.imp-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
   display: flex;
-  flex-direction: column;
-  background: linear-gradient(160deg, rgba(19, 34, 86, 0.9), rgba(8, 14, 38, 0.95));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-  color: #fff;
-  text-decoration: none;
-}
-.fx3d-feat-card:hover { color: #fff; border-color: rgba(255, 30, 86, 0.65); }
-.fx3d-feat-img {
-  position: relative;
-  height: 170px;
-  overflow: hidden;
-}
-.fx3d-feat-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s;
-}
-.fx3d-feat-card:hover .fx3d-feat-img img { transform: scale(1.1); }
-.fx3d-feat-body {
-  padding: 20px;
-  position: relative;
-  z-index: 3;
-}
-.fx3d-feat-body small {
-  color: var(--fx-cyan);
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  font-size: 11px;
-}
-.fx3d-feat-body h3 { color: #fff; font-size: 28px; margin: 6px 0 8px; }
-.fx3d-feat-body p { color: rgba(215, 226, 255, 0.78); font-size: 14px; margin-bottom: 14px; }
-
-/* Modal offer pill strip */
-.gf-offer-list { display: grid; gap: 10px; margin: 14px 0 18px; }
-.gf-offer-item {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 11, 13, 0.78);
+}
+.imp-dialog {
+  width: 100%;
+  max-width: 440px;
+  background: var(--rubber-elev);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 22px 24px;
+  color: var(--chalk);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+.imp-dialog-title {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+  color: var(--chalk);
+}
+.imp-dialog-body {
+  margin: 0 0 16px;
+  color: var(--steel);
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+.imp-dialog-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+.imp-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
   gap: 10px;
-  padding: 12px 14px;
-  background: rgba(255, 209, 102, 0.08);
-  border: 1px dashed rgba(255, 209, 102, 0.6);
 }
-.gf-offer-item.christmas {
-  background: rgba(255, 30, 86, 0.12);
-  border-color: rgba(255, 30, 86, 0.65);
-}
-.gf-offer-item b { color: #fff; font-size: 14px; }
-.gf-offer-item small { display: block; color: rgba(225, 234, 255, 0.75); font-size: 12px; }
-.gf-plan {
-  border-bottom-color: rgba(255, 255, 255, 0.12);
-}
-.gf-plan b { color: #fff; }
-.gf-plan small, .gf-plan ul { color: rgba(215, 226, 255, 0.76); }
-.gf-summary > div {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-.gf-summary span { color: rgba(210, 220, 255, 0.7); }
-.gf-summary b { color: #fff; }
-
-/* Plans, Dashboard, Auth, AI Studio dark cohesive polish */
-.plan {
-  border-top: 4px solid rgba(0, 240, 255, 0.4);
-}
-.plan.featured {
-  border-top-color: var(--fx-crimson-glow);
-  box-shadow: 0 22px 60px rgba(255, 30, 86, 0.25);
-}
-.plan .price { color: var(--fx-gold); }
-.plan li { color: rgba(220, 230, 255, 0.8); border-bottom-color: rgba(255, 255, 255, 0.1); }
-.plan li::before { color: var(--fx-cyan); }
-
-.dx-hero, .dx-stat {
-  background: linear-gradient(155deg, rgba(16, 30, 74, 0.94), rgba(9, 16, 42, 0.96));
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #fff;
-}
-.dx-hero h2, .dx-stat b, .dx-title { color: #fff; }
-.dx-stat span { color: rgba(210, 220, 255, 0.72); }
-.kv > div { border-bottom-color: rgba(255, 255, 255, 0.12); color: rgba(210, 220, 255, 0.72); }
-.kv b { color: #fff; }
-
-.auth-card {
-  background: linear-gradient(160deg, rgba(14, 25, 64, 0.95), rgba(6, 11, 32, 0.96));
-  border: 1px solid rgba(0, 240, 255, 0.3);
-  border-top: 4px solid var(--fx-crimson-glow);
-  color: #fff;
-}
-.auth-card h2, .auth-card label { color: #fff; }
-.auth-card input, .auth-card select {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.2);
-}
-.auth-card .alt { color: rgba(215, 226, 255, 0.75); }
-
-.ai-switch, .ai-workspace {
-  background: rgba(12, 24, 68, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.ai-tab { background: transparent; color: #dbe4ff; border-right-color: rgba(255, 255, 255, 0.1); }
-.ai-tab:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
-.ai-tab i { background: rgba(255, 255, 255, 0.09); color: var(--fx-cyan); }
-.ai-tab small { color: rgba(210, 220, 255, 0.68); }
-.ai-tab[aria-pressed="true"] { background: linear-gradient(135deg, #c80036, #ff1e56); }
-.ai-rail { background: rgba(6, 11, 32, 0.8); border-right-color: rgba(255, 255, 255, 0.1); }
-.ai-convo { color: #dbe4ff; }
-.ai-convo:hover:not(:disabled), .ai-convo.on { background: rgba(255, 255, 255, 0.08); }
-.ai-stage-head { border-bottom-color: rgba(255, 255, 255, 0.12); }
-.ai-stage-head h3, .ai-empty h3 { color: #fff; }
-.ai-stage-head p, .ai-empty > p, .ai-rail-empty { color: rgba(210, 220, 255, 0.72); }
-.ai-msg.assistant .ai-bubble { background: rgba(255, 255, 255, 0.08); color: #eef2ff; }
-.ai-prompt { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.2); color: #eef2ff; }
-.ai-prompt:hover:not(:disabled) { border-color: var(--fx-cyan); color: var(--fx-cyan); }
-.ai-composer { border-top-color: rgba(255, 255, 255, 0.12); }
-.ai-composer textarea { background: rgba(6, 11, 32, 0.82); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
-.ai-tile { background: rgba(255, 255, 255, 0.07); color: #fff; }
-.ai-tile:hover { background: rgba(255, 255, 255, 0.12); }
-.ai-tile span { color: rgba(210, 220, 255, 0.72); }
-.fitness-banner { background: rgba(255, 255, 255, 0.07); color: #eef2ff; }
-.fitness-plan { border-color: rgba(255, 255, 255, 0.14); }
-.fitness-plan ul, .fitness-plan ol, .fitness-note, .fitness-muted { color: rgba(210, 220, 255, 0.75); }
-.fitness-card input, .fitness-card select, .fitness-card textarea, .ai-tools input, .ai-tools select {
-  background: rgba(6, 11, 32, 0.82);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.2);
+.imp-danger {
+  background: #9f1d25 !important;
+  border-color: #9f1d25 !important;
 }
 
-/* Template About section keeps crisp contrast */
-.about { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.about p { color: rgba(255, 255, 255, 0.88); }
-
-/* CTA Banner */
-.fx3d-cta {
-  padding: 78px 0;
-  text-align: center;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 209, 102, 0.2), transparent 55%),
-    linear-gradient(120deg, #9f002c, #c80036 45%, #0c1844 100%);
-  position: relative;
-  overflow: hidden;
-}
-.fx3d-cta h2 {
-  font-size: clamp(2.8rem, 5.4vw, 4.6rem);
-  color: #fff;
-  text-transform: uppercase;
-  line-height: 0.96;
-}
-.fx3d-cta p {
-  max-width: 600px;
-  margin: 12px auto 26px;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 17px;
+/* Daily quote footer line on login / loading */
+.imp-quote-line {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--plate-red);
+  color: var(--steel);
+  font-size: 0.9rem;
 }
 
-.footer {
-  border-top: 1px solid rgba(0, 240, 255, 0.22);
+/* Footer */
+footer.footer {
+  background: #101113 !important;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--steel);
 }
 
-/* Empty & Loader */
-.empty { color: rgba(210, 220, 255, 0.78); }
-.skeleton { background: rgba(16, 30, 74, 0.7); }
-.skeleton i { background: rgba(255, 255, 255, 0.1); }
-.pager { color: #dbe4ff; }
-
-/* Reduced Motion / FX OFF */
-body.fx-reduced .fx-marquee-track,
-body.fx-reduced .fx3d-float-badge,
-body.fx-reduced .fx3d-dot { animation: none; }
-body.fx-reduced .reveal-3d { opacity: 1; transform: none; }
-
-/* Responsive */
-@media (max-width: 992px) {
-  .fx3d-hero-grid { grid-template-columns: 1fr; }
-  .fx3d-hero-bg-photo { width: 100%; clip-path: none; opacity: 0.22; }
-  .fx3d-stage { height: 360px; }
-  .festive-strip-inner { justify-content: center; text-align: center; }
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .imp-hero-poster {
+    transform: none !important;
+    will-change: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
-@media (max-width: 576px) {
-  .fx3d-hero { padding: 44px 0 60px; min-height: auto; }
-  .fx3d-hero-stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .fx3d-stat-pill { padding: 10px; }
-  .fx3d-stat-pill b { font-size: 26px; }
-  .fx3d-stage { height: 300px; }
-  .fx3d-float-badge.b3 { display: none; }
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .imp-hero {
+    min-height: 460px;
+  }
+  .imp-hero-content {
+    padding: 36px 16px 32px;
+  }
+  .imp-topbar-inner {
+    justify-content: center;
+    text-align: center;
+  }
 }
