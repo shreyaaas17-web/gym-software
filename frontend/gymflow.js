@@ -1,4 +1,4 @@
-/* Gym flow: unique gym photos, live Christmas/New Year 2027 offers,
+/* Gym flow: gym profiles and seasonal offers,
    join-a-gym checkout with offer pre-fill, plan -> gyms price search,
    My gyms, owner plans/members/registration status, admin approvals.
    Loaded after dashboards.js. Uses helpers from app.js / member.js. */
@@ -91,8 +91,9 @@
 
   /* ---------------- shared offer card renderer ---------------- */
   function renderOfferCard(o) {
-    const isXmas = o.season === "christmas";
-    const seasonLabel = isXmas ? "Christmas offer" : (o.season === "new_year" ? "New Year 2027 offer" : "Special offer");
+    const seasonLabel = o.season === "christmas"
+      ? "Christmas offer"
+      : (o.season === "new_year" ? "New Year offer" : "Special offer");
     const photo = primaryPhotoFor({ gym_id: o.gym_id, name: o.gym_name });
     return `
       <article class="offer-card season-${esc(o.season)} reveal-3d">
@@ -104,7 +105,7 @@
         <div class="offer-card-body">
           <h3>${esc(o.campaign_name)}</h3>
           <div class="offer-gym-meta"><i class="fas fa-map-marker-alt me-1"></i>${esc(o.gym_name)}${o.cheapest_monthly ? ` &middot; from ${money(o.cheapest_monthly)}/mo` : ""}</div>
-          <p>${esc(o.campaign_description || "Exclusive seasonal deal — valid for a limited window.")}</p>
+          <p>${esc(o.campaign_description || "Seasonal offer. Review the terms before checkout.")}</p>
           <div class="offer-code-row">
             <code>${esc(o.code)}</code>
             <button type="button" class="offer-copy-btn" data-copy-code="${esc(o.code)}"><i class="fas fa-copy me-1"></i>Copy</button>
@@ -124,7 +125,7 @@
     const best = offers[0];
     const eq = (g.equipment || []).slice(0, 3);
     const offerPill = best
-      ? `<span class="gym-pic-offer">${best.season === "christmas" ? "🎄" : "🎆"} ${esc(best.badge)} &middot; ${esc(best.code)}</span>`
+      ? `<span class="gym-pic-offer">${esc(best.badge)} &middot; ${esc(best.code)}</span>`
       : "";
     return `
     <div class="card gym-card reveal-3d" data-gym="${esc(g.gym_id)}" style="cursor:pointer">
@@ -135,17 +136,17 @@
         ${offerPill}
       </div>
       <h3>${esc(g.name)}</h3>
-      <p style="margin-bottom:4px">📍 ${esc(g.address)}</p>
+      <p style="margin-bottom:4px">${esc(g.address)}</p>
       ${g.description ? `<p style="font-size:13px;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(g.description)}</p>` : ""}
       <div class="meta">
-        ${g.capacity ? `<span class="chip">👥 ${esc(g.capacity)}</span>` : ""}
-        <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
-        ${offers.length ? `<span class="chip ok">${offers.length} holiday deal${offers.length > 1 ? "s" : ""}</span>` : ""}
+        ${g.capacity ? `<span class="chip">Capacity ${esc(g.capacity)}</span>` : ""}
+        <span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+        ${offers.length ? `<span class="chip ok">${offers.length} active offer${offers.length > 1 ? "s" : ""}</span>` : ""}
       </div>
       ${eq.length ? `<div class="gym-eq-row">${eq.map((x) => `<span class="gym-eq-tag">${esc(x)}</span>`).join("")}</div>` : ""}
       <div class="gym-card-foot">
-        <span style="font-size:12px;color:#00f0ff;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">View plans &amp; offers</span>
-        <span style="color:#ffd166"><i class="fas fa-arrow-right"></i></span>
+        <span>View plans and offers</span>
+        <span><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
       </div>
     </div>`;
   };
@@ -164,7 +165,7 @@
         <div><span>Duration</span><b>${esc(p.duration_days)} days</b></div>
       </div>
       <p class="fitness-muted">Total ${money(p.total_price)}. Test mode: no real money is taken.</p>
-      ${savedCode ? `<p class="ok" style="font-size:13px">🎉 Offer code <b>${esc(savedCode)}</b> applied below!</p>` : ""}
+      ${savedCode ? `<p class="ok" style="font-size:13px">Offer code <b>${esc(savedCode)}</b> selected below.</p>` : ""}
       <label for="gfOfferCode">Offer code (optional)</label>
       <input id="gfOfferCode" type="text" maxlength="32" autocomplete="off" placeholder="Enter offer code (e.g. XMASIRON25)" value="${esc(savedCode)}">
       <label for="gfReferralCode">Referral code (optional)</label>
@@ -226,12 +227,17 @@
   }
 
   /* Global delegated clicks for copy code, claim offer, join, view */
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
     const cp = e.target.closest("[data-copy-code]");
     if (cp) {
       e.preventDefault();
       e.stopPropagation();
-      if (window.IMPULSO3D) window.IMPULSO3D.copyCode(cp.dataset.copyCode, cp);
+      try {
+        await navigator.clipboard.writeText(cp.dataset.copyCode || "");
+        toast("Offer code copied");
+      } catch {
+        toast("Could not copy the code. Select and copy it manually.", true);
+      }
       return;
     }
     const cl = e.target.closest("[data-claim-gym]");
@@ -239,10 +245,6 @@
       e.preventDefault();
       e.stopPropagation();
       window.__IMPULSO_SELECTED_OFFER = { gymId: cl.dataset.claimGym, code: cl.dataset.claimCode };
-      if (window.IMPULSO3D) {
-        const r = cl.getBoundingClientRect();
-        window.IMPULSO3D.confettiBurst(r.left + r.width / 2, r.top + r.height / 2);
-      }
       gymDetail(cl.dataset.claimGym, cl.dataset.claimCode);
       return;
     }
@@ -284,12 +286,12 @@
            <div class="gf-offer-list">${offers.map((o) => `
              <div class="gf-offer-item ${esc(o.season)}">
                <div>
-                 <b>${o.season === "christmas" ? "🎄" : "🎆"} ${esc(o.campaign_name)} &mdash; <span style="color:#ffd166">${esc(o.badge)}</span></b>
+                 <b>${esc(o.campaign_name)} &mdash; ${esc(o.badge)}</b>
                  <small>${esc(o.campaign_description || "")} &middot; Code: <code>${esc(o.code)}</code></small>
                </div>
                <div style="display:flex;gap:8px">
                  <button type="button" class="offer-copy-btn" data-copy-code="${esc(o.code)}">Copy</button>
-                 <button type="button" class="btn small" data-apply-offer="${esc(o.code)}" style="${activeCode === o.code ? "background:#39ff14;color:#050a1e" : ""}">${activeCode === o.code ? "Selected ✓" : "Use Code"}</button>
+                 <button type="button" class="btn small${activeCode === o.code ? " selected" : ""}" data-apply-offer="${esc(o.code)}">${activeCode === o.code ? "Selected" : "Use code"}</button>
                </div>
              </div>`).join("")}</div>`
         : "";
@@ -297,10 +299,10 @@
         <div class="gf-gallery"><img id="gfMain" src="${photos[0]}" alt="${esc(g.name)}">
           <div class="gf-thumbs">${photos.map((p, i) => `<img src="${p}" alt="" data-ph="${p}" class="${i ? "" : "on"}">`).join("")}</div></div>
         <h2>${esc(g.name)}</h2>
-        <p class="sub" style="margin-bottom:12px">📍 ${esc(g.address)}</p>
+        <p class="sub" style="margin-bottom:12px">${esc(g.address)}</p>
         <div class="meta"><span class="chip hot">${esc(g.subscription_tier)}</span>
-          <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
-          ${g.capacity ? `<span class="chip">👥 Capacity ${esc(g.capacity)}</span>` : ""}</div>
+          <span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+          ${g.capacity ? `<span class="chip">Capacity ${esc(g.capacity)}</span>` : ""}</div>
         <p style="margin:10px 0 18px">${esc(g.description || "No description yet.")}</p>
         ${offersHtml}
         ${g.equipment?.length ? `<h3>Equipment</h3><div class="meta">${g.equipment.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
@@ -311,9 +313,9 @@
         ${activeCode ? `<p class="ok" style="font-size:13px">Selected holiday code: <b>${esc(activeCode)}</b> — click Join on any plan to apply it!</p>` : ""}
         ${plans.length ? plans.map((p) => planRow(id, p, !!current)).join("") : `<p class="fitness-muted">This gym has no plans yet.</p>`}
         <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
-          ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">📞 Call</a>` : ""}
-          ${g.contact_email ? `<a class="btn ghost small" href="mailto:${esc(g.contact_email)}">✉️ Email</a>` : ""}
-          <button class="btn ghost small" id="favBtn">♥ Favorite</button>
+          ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">Call</a>` : ""}
+          ${g.contact_email ? `<a class="btn ghost small" href="mailto:${esc(g.contact_email)}">Email</a>` : ""}
+          <button class="btn ghost small" id="favBtn">Favorite</button>
         </div>
         <details class="gym-enquiry"><summary>Ask this gym a question</summary>
           <form id="gymEnquiryForm">
@@ -352,7 +354,7 @@
       };
       $("#favBtn").onclick = async () => {
         if (!store.access) { closeModal(); toast("Please login first", true); location.hash = "#/login"; return; }
-        try { const r = await post(`/gyms/${id}/favorite`); toast(r.favorited ? "Added to favorites ♥" : "Removed from favorites"); }
+        try { const r = await post(`/gyms/${id}/favorite`); toast(r.favorited ? "Added to favorites" : "Removed from favorites"); }
         catch (er) { toast(er.message, true); }
       };
     } catch (e) { openModal(`<div class="empty">${esc(e.message)}</div>`); }
@@ -362,29 +364,25 @@
   async function offersPage() {
     app.innerHTML = `
       <section class="section">
-        <span class="fx-sec-tag">🎄 Christmas 2026 &amp; 🎆 New Year 2027</span>
-        <h2>Holiday Drops &amp; Promo Codes</h2>
-        <p class="sub">Every Kolhapur gym dropped its own festive deal — 50 unique promo codes. Copy any code for instant confetti or click Claim at Gym to pre-fill checkout.</p>
+        <span class="fx-sec-tag">Seasonal offers</span>
+        <h2>Offers and promo codes</h2>
+        <p class="sub">Browse current offers from local gyms. Check each offer's terms and final checkout price.</p>
         <div class="filters" style="justify-content:space-between">
           <input id="offQ" placeholder="Search by gym name, campaign, or code (e.g. XMAS, NY27, Yoga)…" style="flex:2;min-width:220px">
           <div class="ny-cd-wrap" style="padding:0 8px">
-            <span>2027 countdown</span>
+            <span>New Year countdown</span>
             <div data-ny-countdown></div>
           </div>
         </div>
         <div class="quick-chips" id="offerChips">
           <button type="button" class="quick-chip on" data-os="all">All Drops</button>
-          <button type="button" class="quick-chip" data-os="christmas">🎄 Christmas 2026</button>
-          <button type="button" class="quick-chip" data-os="new_year">🎆 New Year 2027</button>
+          <button type="button" class="quick-chip" data-os="christmas">Christmas</button>
+          <button type="button" class="quick-chip" data-os="new_year">New Year</button>
           <button type="button" class="quick-chip" data-os="percentage">% Off Deals</button>
           <button type="button" class="quick-chip" data-os="fixed">Flat ₹ Off</button>
         </div>
-        <div class="offer-grid" id="offerGrid"><div class="loader">Loading festive offers…</div></div>
+        <div class="offer-grid" id="offerGrid"><div class="loader">Loading offers…</div></div>
       </section>`;
-
-    if (window.IMPULSO3D && typeof window.IMPULSO3D.startCountdown === "function") {
-      window.IMPULSO3D.startCountdown();
-    }
     let all = [], filter = "all";
     const draw = () => {
       const q = ($("#offQ").value || "").trim().toLowerCase();
@@ -402,9 +400,6 @@
       $("#offerGrid").innerHTML = shown.length
         ? shown.map(renderOfferCard).join("")
         : `<div class="empty">No offers match your filter.</div>`;
-      if (window.IMPULSO3D && typeof window.IMPULSO3D.observeReveals === "function") {
-        window.IMPULSO3D.observeReveals();
-      }
     };
     document.querySelectorAll("#offerChips [data-os]").forEach((btn) => {
       btn.onclick = () => {
@@ -435,10 +430,10 @@
         <img src="${gymPhotos(g, 1)[0]}" alt="${esc(g.name)}" loading="lazy">
         <span class="chip hot">${esc(g.subscription_tier)}</span>
         <span class="gym-pic-price">from ${money(g.cheapest)}/mo</span>
-        ${best ? `<span class="gym-pic-offer">${best.season === "christmas" ? "🎄" : "🎆"} ${esc(best.badge)}</span>` : ""}
+        ${best ? `<span class="gym-pic-offer">${esc(best.badge)}</span>` : ""}
       </div>
-      <h3>${esc(g.name)}</h3><p>📍 ${esc(g.address)}</p>
-      <div class="meta"><span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span></div>
+      <h3>${esc(g.name)}</h3><p>${esc(g.address)}</p>
+      <div class="meta"><span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span></div>
       ${g.plans.map((p) => planRow(g.gym_id, p, false)).join("")}
       <button class="btn ghost small" data-view="${esc(g.gym_id)}" style="margin-top:12px">View gym &amp; offers</button></div>`;
   };
@@ -453,9 +448,6 @@
       box.innerHTML = `<h3 class="dx-title">${esc(label)} <span class="chip">${d.total} gym${d.total === 1 ? "" : "s"}</span></h3>` +
         (d.gyms.length ? `<div class="grid">${d.gyms.map(gymResultCard).join("")}</div>`
           : `<div class="empty">No gym has a plan at or below ${money(max)} per month yet. Try a higher budget.</div>`);
-      if (window.IMPULSO3D && typeof window.IMPULSO3D.observeReveals === "function") {
-        window.IMPULSO3D.observeReveals();
-      }
     } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
 
@@ -463,9 +455,9 @@
     app.innerHTML = `
     <section class="section">
       <h2>Choose your membership</h2>
-      <p class="sub">Pick a monthly budget and explore every Kolhapur gym's custom-named plans — plus stack Christmas &amp; New Year 2027 promo codes at checkout!</p>
+      <p class="sub">Set a monthly budget to compare plans at local gyms. Current offer terms appear at checkout.</p>
       <div class="fitness-banner" style="border-left-color:#ffd166;background:rgba(255,209,102,0.1);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
-        <span><b>🎄 Holiday Drop Active:</b> Save up to <b>30% OFF</b> or flat <b>₹900 OFF</b> on custom gym plans with unique seasonal codes.</span>
+        <span>Check current seasonal offers and applicable terms at checkout.</span>
         <a href="#/offers" class="btn small">Browse 50 Codes</a>
       </div>
       <div class="toggle" id="tType"><button data-t="user" class="on">Members</button><button data-t="gym">Gym owners</button></div>
@@ -519,7 +511,17 @@
           ${m.status === "active" ? `<button class="btn ghost small" data-cancel="${esc(m.membership_id)}">Cancel (no refund)</button>` : ""}
         </div></div>`).join("")}</div>`
       : `<div class="empty">You haven't joined a gym yet.<br><a class="btn small" href="#/gyms">Browse gyms</a> <a class="btn ghost small" href="#/offers">Holiday offers</a></div>`;
-    box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => confirm("Cancel now? No refund will be issued.") && run(() => post(`/gymflow/memberships/${b.dataset.cancel}/cancel`), () => { toast("Membership cancelled. No refund was issued."); renderMine(box); })));
+    box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = async () => {
+      if (!(await window.impulsoConfirm("Cancel this membership now? No refund will be issued.", {
+        title: "Cancel membership",
+        confirmLabel: "Cancel membership",
+        danger: true,
+      }))) return;
+      await run(() => post(`/gymflow/memberships/${b.dataset.cancel}/cancel`), () => {
+        toast("Membership cancelled. No refund was issued.");
+        renderMine(box);
+      });
+    }));
     box.querySelectorAll("[data-renew]").forEach((b) => (b.onclick = async () => {
       b.disabled = true;
       try {
@@ -545,7 +547,7 @@
   /* ---------------- owner: registration status, plans, members ---------------- */
   const statusBadge = (g, a) => {
     if (g.status === "active") return `<span class="gf-badge ok">✓ Approved &amp; live</span>`;
-    if (g.status === "draft") return `<span class="gf-badge wait">⏳ Waiting for admin approval</span>`;
+    if (g.status === "draft") return `<span class="gf-badge wait">Waiting for admin approval</span>`;
     if (g.status === "closed") return `<span class="gf-badge bad">✕ Rejected${a?.reason ? ": " + esc(a.reason) : ""}</span>`;
     return `<span class="gf-badge bad">${esc(g.status)}</span>`;
   };
@@ -560,7 +562,7 @@
     box.innerHTML = `
       <h3 class="dx-title">Gym registrations</h3>
       <div class="gf-reg">${gyms.length ? gyms.map((g) => `
-        <div class="card gf-regcard"><div><h3>${esc(g.name)}</h3><p>📍 ${esc(g.address)}</p>${statusBadge(g, appr[g.gym_id])}
+        <div class="card gf-regcard"><div><h3>${esc(g.name)}</h3><p>${esc(g.address)}</p>${statusBadge(g, appr[g.gym_id])}
           ${profileByGym.has(g.gym_id) ? (() => {
             const profile = profileByGym.get(g.gym_id);
             return `<div style="margin-top:12px"><div class="meta"><span class="chip${profile.complete ? " ok" : ""}">Profile ${esc(profile.percentage)}% complete</span></div>
@@ -694,7 +696,11 @@
             </div>`).join("")}</div>` : `<p>No payout requests yet.</p>`}
           </div>
         </div>`;
-      body.querySelectorAll("[data-rmplan]").forEach((b) => (b.onclick = () => confirm("Remove this plan?") && run(() => del(`/gymflow/owner/plans/${b.dataset.rmplan}`), () => loadPM(gymId))));
+      body.querySelectorAll("[data-rmplan]").forEach((b) => (b.onclick = async () => {
+        if (await window.impulsoConfirm("Remove this plan?", { title: "Remove plan", danger: true })) {
+          await run(() => del(`/gymflow/owner/plans/${b.dataset.rmplan}`), () => loadPM(gymId));
+        }
+      }));
       $("#gfAddPlan").onsubmit = (e) => {
         e.preventDefault();
         const f = e.target.elements;
@@ -726,10 +732,17 @@
         }), () => { toast("Staff assigned"); loadPM(gymId); });
       };
       body.querySelectorAll("[data-rmstaff]").forEach((button) => {
-        button.onclick = () => confirm("Remove this staff member’s gym access?") && run(
-          () => del(`/gyms/${gymId}/staff/${button.dataset.rmstaff}`),
-          () => { toast("Staff access removed"); loadPM(gymId); },
-        );
+        button.onclick = async () => {
+          if (await window.impulsoConfirm("Remove this staff member’s gym access?", {
+            title: "Remove staff access",
+            danger: true,
+          })) {
+            await run(
+              () => del(`/gyms/${gymId}/staff/${button.dataset.rmstaff}`),
+              () => { toast("Staff access removed"); loadPM(gymId); },
+            );
+          }
+        };
       });
       $("#gfPayoutRequest").onsubmit = (e) => {
         e.preventDefault();
@@ -766,7 +779,7 @@
           <div class="card gf-admincard">
             <div class="gym-pic sm"><img src="${gymPhotos(g, 1)[0]}" alt=""></div>
             <div style="flex:1;min-width:240px"><h3>${esc(g.name)} ${chip(g.status === "draft" ? "pending" : g.status, g.status === "draft")}</h3>
-              <p>📍 ${esc(g.address)}${g.capacity ? " · 👥 " + esc(g.capacity) : ""}</p>
+              <p>${esc(g.address)}${g.capacity ? " · Capacity " + esc(g.capacity) : ""}</p>
               <p>Owner: <b>${esc(g.owner_name || "—")}</b> · ${esc(g.owner_email || "")}${g.contact_phone ? " · " + esc(g.contact_phone) : ""}</p>
               <p>${esc(g.description || "No description")}</p>
               <div class="meta">${(g.equipment || []).slice(0, 6).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
@@ -776,7 +789,16 @@
                 ${g.status !== "closed" ? `<button class="btn ghost small" data-no="${esc(g.gym_id)}">Reject</button>` : ""}</div></div></div>`).join("")
           : `<div class="empty">Nothing here.</div>`;
         const after = () => { load(); window.gfAdminStats($("#aStats")); };
-        l.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => confirm("Approve this gym? It becomes visible to every member.") && run(() => post(`/gymflow/admin/gyms/${b.dataset.ok}/approve`, {}), () => { toast("Gym approved"); after(); })));
+        l.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = async () => {
+          if (await window.impulsoConfirm("Approve this gym? It becomes visible to members.", {
+            title: "Approve gym",
+          })) {
+            await run(() => post(`/gymflow/admin/gyms/${b.dataset.ok}/approve`, {}), () => {
+              toast("Gym approved");
+              after();
+            });
+          }
+        }));
         l.querySelectorAll("[data-no]").forEach((b) => (b.onclick = () => {
           openModal(`<h2>Reject gym</h2><form id="gfRej" class="gf-form"><label>Reason (the owner will see this)<textarea name="r" rows="3" minlength="3" required></textarea></label><button class="btn" type="submit">Reject gym</button></form>`);
           $("#gfRej").onsubmit = (e) => { e.preventDefault(); run(() => post(`/gymflow/admin/gyms/${b.dataset.no}/reject`, { reason: e.target.elements.r.value.trim() }), () => { closeModal(); toast("Gym rejected"); after(); }); };

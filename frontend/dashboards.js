@@ -1,11 +1,10 @@
 /* Owner and admin dashboards. Uses helpers from app.js / member.js. */
 (() => {
   const chip = (t, hot) => `<span class="chip ${hot ? "hot" : ""}">${esc(t)}</span>`;
-  const askAsync = async (msg, min = 3) => {
+  const ask = async (msg, min = 3) => {
     const v = await window.impulsoPrompt(msg, "", { title: "Input required", confirmLabel: "Submit" });
     return v === null ? null : v.trim().length >= min ? v.trim() : (toast("Please enter at least " + min + " characters", true), null);
   };
-  const ask = (msg, min = 3) => { const v = prompt(msg); return v === null ? null : v.trim().length >= min ? v.trim() : (toast("Please enter at least " + min + " characters", true), null); };
   const run = async (fn, done) => { try { await fn(); done && done(); } catch (e) { toast(e.message, true); } };
 
   function renderImpulsoPanel(container, { gymId = null, scope = "gym_owner", title = "IMPULSO · AI coach" } = {}) {
@@ -74,8 +73,8 @@
          <p>${v?.rejection_reason ? "Reason: " + esc(v.rejection_reason) : v?.info_request ? "Admin asked: " + esc(v.info_request) : "Your gyms can't go live until an admin approves your verification. Submit documents with POST /gyms/request-verification (All features page)."}</p></div>`;
 
     box.innerHTML = `<div id="gfOwner"></div>
-      <div class="grid" id="myGyms">${gymsList.map((g) => `<div class="card" data-g="${esc(g.gym_id)}" style="cursor:pointer"><h3>${esc(g.name)}</h3><p>📍 ${esc(g.address)}</p>
-        <div class="meta">${chip(g.status, g.status === "active")}<span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span></div></div>`).join("") || `<div class="empty">No gyms yet. Add your first one below.</div>`}</div>
+      <div class="grid" id="myGyms">${gymsList.map((g) => `<div class="card" data-g="${esc(g.gym_id)}" style="cursor:pointer"><h3>${esc(g.name)}</h3><p>${esc(g.address)}</p>
+        <div class="meta">${chip(g.status, g.status === "active")}<span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span></div></div>`).join("") || `<div class="empty">No gyms yet. Add your first one below.</div>`}</div>
       <details class="card" style="margin-top:20px"><summary><b>+ Register a new gym (an admin reviews it before it goes live)</b></summary>
         <form id="newGym" style="display:grid;gap:12px;margin-top:14px">
           <input name="name" placeholder="Gym name" required><input name="address" placeholder="Address" required>
@@ -248,13 +247,23 @@
         l.innerHTML = rows.length ? rows.map((a) => `<div class="card" style="margin-bottom:14px"><h3>${esc(a.applicant_user?.full_name || a.applicant_id)} ${chip(a.applicant_type)} ${chip(a.status.replace(/_/g, " "), a.status === "pending")}</h3>
           <p>${esc(a.applicant_user?.email || "")} · submitted ${when(a.submitted_at)}</p>
           ${a.info_request ? `<p style="color:var(--muted)">Info requested: ${esc(a.info_request)}</p>` : ""}${a.rejection_reason ? `<p class="bad">Rejected: ${esc(a.rejection_reason)}</p>` : ""}
-          <div class="meta">${(a.verification_documents || []).map((d) => `<a class="chip" target="_blank" rel="noopener" href="${esc(d.file.storage_url)}">${esc(d.document_type)} ↗</a>`).join("") || "<span class='chip'>no documents</span>"}</div>
+          <div class="meta">${(a.verification_documents || []).map((d) => `<a class="chip" target="_blank" rel="noopener" href="${esc(d.file.storage_url)}">Open ${esc(d.document_type)}</a>`).join("") || "<span class='chip'>No documents</span>"}</div>
           ${["pending", "more_info_required"].includes(a.status) ? `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn small" data-ap="${esc(a.application_id)}">Approve</button>
             <button class="btn ghost small" data-rj="${esc(a.application_id)}">Reject</button><button class="btn ghost small" data-mi="${esc(a.application_id)}">Request info</button></div>` : ""}</div>`).join("") : `<div class="empty">Nothing here.</div>`;
         const base = "/admin/verifications/";
-        l.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => confirm("Approve this application?") && run(() => post(base + b.dataset.ap + "/approve", {}), load)));
-        l.querySelectorAll("[data-rj]").forEach((b) => (b.onclick = () => { const r = ask("Reason for rejection:"); r && run(() => post(base + b.dataset.rj + "/reject", { rejection_reason: r }), load); }));
-        l.querySelectorAll("[data-mi]").forEach((b) => (b.onclick = () => { const r = ask("What extra information is needed?"); r && run(() => post(base + b.dataset.mi + "/request-more-info", { info_request: r }), load); }));
+        l.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = async () => {
+          if (await window.impulsoConfirm("Approve this application?", { title: "Approve verification" })) {
+            await run(() => post(base + b.dataset.ap + "/approve", {}), load);
+          }
+        }));
+        l.querySelectorAll("[data-rj]").forEach((b) => (b.onclick = async () => {
+          const reason = await ask("Reason for rejection:");
+          if (reason) await run(() => post(base + b.dataset.rj + "/reject", { rejection_reason: reason }), load);
+        }));
+        l.querySelectorAll("[data-mi]").forEach((b) => (b.onclick = async () => {
+          const info = await ask("What extra information is needed?");
+          if (info) await run(() => post(base + b.dataset.mi + "/request-more-info", { info_request: info }), load);
+        }));
       } catch (e) { l.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     };
     filters(el, `<select id="vs"><option value="pending">Pending</option><option value="more_info_required">More info required</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>`, load);
@@ -266,10 +275,14 @@
       try {
         const rows = await getAuth(`/admin/gyms/?limit=50&q=${encodeURIComponent($("#gq2").value.trim())}&status=${$("#gs").value}`);
         l.innerHTML = rows.length ? rows.map((g) => `<div class="card" style="margin-bottom:14px"><h3>${esc(g.name)} ${chip(g.status, g.status === "active")}</h3>
-          <p>📍 ${esc(g.address)}<br>Owner: ${esc(g.owner?.full_name || g.owner_id)} · ${esc(g.owner?.email || "")}</p>
+          <p>${esc(g.address)}<br>Owner: ${esc(g.owner?.full_name || g.owner_id)} · ${esc(g.owner?.email || "")}</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${g.status !== "active" ? `<button class="btn small" data-do="activate" data-id="${esc(g.gym_id)}">Activate</button>` : ""}
           ${g.status === "active" ? `<button class="btn ghost small" data-do="suspend" data-id="${esc(g.gym_id)}">Suspend</button>` : ""}${g.status !== "closed" ? `<button class="btn ghost small" data-do="close" data-id="${esc(g.gym_id)}">Close</button>` : ""}</div></div>`).join("") : `<div class="empty">No gyms found.</div>`;
-        l.querySelectorAll("[data-do]").forEach((b) => (b.onclick = () => run(() => post(`/admin/gyms/${b.dataset.id}/${b.dataset.do}`, { reason: prompt("Reason (optional):") || null }), load)));
+        l.querySelectorAll("[data-do]").forEach((b) => (b.onclick = async () => {
+          const reason = await window.impulsoPrompt("Reason (optional):", "", { title: "Gym status change" });
+          if (reason === null) return;
+          await run(() => post(`/admin/gyms/${b.dataset.id}/${b.dataset.do}`, { reason: reason.trim() || null }), load);
+        }));
       } catch (e) { l.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     };
     filters(el, `<input id="gq2" placeholder="Search gym name"><select id="gs"><option value="">Any status</option><option>draft</option><option>active</option><option>suspended</option><option>closed</option></select>`, load);
@@ -284,7 +297,11 @@
           <p>${esc(u.email)} · joined ${when(u.created_at)}${u.email_verified ? "" : " · email not verified"}</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">${u.status !== "active" ? `<button class="btn small" data-do="activate" data-id="${esc(u.user_id)}">Activate</button>` : ""}
           ${u.status !== "limited" ? `<button class="btn ghost small" data-do="limit" data-id="${esc(u.user_id)}">Limit</button>` : ""}${u.status !== "suspended" ? `<button class="btn ghost small" data-do="suspend" data-id="${esc(u.user_id)}">Suspend</button>` : ""}</div></div>`).join("") : `<div class="empty">No users found.</div>`;
-        l.querySelectorAll("[data-do]").forEach((b) => (b.onclick = () => run(() => post(`/admin/users/${b.dataset.id}/${b.dataset.do}`, { reason: prompt("Reason (optional):") || null }), load)));
+        l.querySelectorAll("[data-do]").forEach((b) => (b.onclick = async () => {
+          const reason = await window.impulsoPrompt("Reason (optional):", "", { title: "User status change" });
+          if (reason === null) return;
+          await run(() => post(`/admin/users/${b.dataset.id}/${b.dataset.do}`, { reason: reason.trim() || null }), load);
+        }));
       } catch (e) { l.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     };
     filters(el, `<input id="uq" placeholder="Search name or email"><select id="ur"><option value="">Any role</option><option>gym_user</option><option>gym_owner</option><option>dietician</option><option>admin</option></select>`, load);
@@ -311,16 +328,17 @@
             <p class="fitness-muted">Approval records a decision only; no payout is transferred.</p>
           </div>`).join("") : `<div class="empty">No payout requests found.</div>`;
         list.querySelectorAll("[data-payout-decision]").forEach((button) => {
-          button.onclick = () => {
+          button.onclick = async () => {
             const decision = button.dataset.payoutDecision;
             const confirmation = decision === "approved"
               ? "Record approval only? This does not transfer money."
               : "Reject this payout request?";
-            if (!confirm(confirmation)) return;
-            const note = prompt("Decision note (optional):") || null;
+            if (!(await window.impulsoConfirm(confirmation, { title: "Payout request decision" }))) return;
+            const note = await window.impulsoPrompt("Decision note (optional):", "", { title: "Decision note" });
+            if (note === null) return;
             run(() => post(`/admin/payout-requests/${button.dataset.id}/decision`, {
               decision,
-              note,
+              note: note.trim() || null,
             }), load);
           };
         });
@@ -357,8 +375,8 @@
             </div>
           </article>`).join("") : `<div class="empty">No support requests found.</div>`;
         list.querySelectorAll("[data-support-status]").forEach((button) => {
-          button.onclick = () => {
-            const response = prompt("Optional reply to the requester:");
+          button.onclick = async () => {
+            const response = await window.impulsoPrompt("Optional reply to the requester:", "", { title: "Support reply" });
             if (response === null) return;
             const body = { status: button.dataset.supportStatus };
             if (response.trim()) body.admin_response = response.trim();

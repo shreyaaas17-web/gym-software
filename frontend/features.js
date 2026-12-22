@@ -47,7 +47,11 @@ async function features() {
 
   document.querySelectorAll("#fl details button").forEach((btn) => (btn.onclick = async () => {
     const d = btn.closest("details"), out = d.querySelector("pre"), method = d.dataset.method;
-    if (method !== "GET" && !confirm(method + " can change real data. Continue?")) return;
+    if (method !== "GET" && !(await window.impulsoConfirm(method + " can change real data. Continue?", {
+      title: "Confirm API request",
+      confirmLabel: "Continue",
+      danger: true,
+    }))) return;
     let path = d.dataset.path;
     const query = new URLSearchParams(), headers = {};
     let body, form;

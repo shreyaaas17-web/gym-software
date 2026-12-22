@@ -193,7 +193,7 @@ code { padding: 1px 5px; background: #f6f7fa; font-size: .9em; }
 .gf-table.wide > div { grid-template-columns: 1.4fr 1.2fr 1fr auto; }
 .gf-table small { font-size: 12px; color: var(--gray); }
 
-/* ---- AI studio: four assistants (general, diet, fitness, enquiries), one thread each ---- */
+/* ---- IMPULSO AI coach modes, one conversation thread per mode ---- */
 .ai-studio > .sub { max-width: 640px; margin-bottom: 26px; }
 .ai-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 26px; background: #fff; box-shadow: 0 0 15px rgba(0, 0, 0, .08); }
 .ai-tab { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 18px 20px; border: 0; border-top: 3px solid transparent; border-right: 1px solid var(--line); background: #fff; text-align: left; color: var(--navy); cursor: pointer; transition: background .25s, border-color .25s, color .25s; }

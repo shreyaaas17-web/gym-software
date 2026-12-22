@@ -185,8 +185,8 @@ function gymCard(g) {
     <p>${esc(g.address)}</p>
     <div class="meta">
       <span class="chip hot">${esc(g.subscription_tier)}</span>
-      ${g.capacity ? `<span class="chip">👥 ${esc(g.capacity)}</span>` : ""}
-      <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+      ${g.capacity ? `<span class="chip">Capacity ${esc(g.capacity)}</span>` : ""}
+      <span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
     </div>
   </div>`;
 }
@@ -301,20 +301,20 @@ async function gymDetail(id) {
     const hours = Object.entries(g.opening_hours || {}).map(([d, h]) => `<div><span>${esc(d)}</span><b>${esc(h)}</b></div>`).join("");
     openModal(`
       <h2>${esc(g.name)}</h2>
-      <p class="sub" style="margin-bottom:12px">📍 ${esc(g.address)}</p>
+      <p class="sub" style="margin-bottom:12px">${esc(g.address)}</p>
       <div class="meta">
         <span class="chip hot">${esc(g.subscription_tier)}</span>
-        <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
-        ${g.capacity ? `<span class="chip">👥 Capacity ${esc(g.capacity)}</span>` : ""}
+        <span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+        ${g.capacity ? `<span class="chip">Capacity ${esc(g.capacity)}</span>` : ""}
       </div>
       <p style="color:var(--muted);margin:10px 0 18px">${esc(g.description || "No description yet.")}</p>
       ${g.equipment?.length ? `<h3>Equipment</h3><div class="meta">${g.equipment.map((e) => `<span class="chip">${esc(e)}</span>`).join("")}</div>` : ""}
       ${g.facilities?.length ? `<h3>Facilities</h3><div class="meta">${g.facilities.map((e) => `<span class="chip">${esc(e)}</span>`).join("")}</div>` : ""}
       ${hours ? `<h3>Opening hours</h3><div class="kv">${hours}</div>` : ""}
       <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
-        ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">📞 Call</a>` : ""}
-        ${g.contact_email ? `<a class="btn ghost small" href="mailto:${esc(g.contact_email)}">✉️ Email</a>` : ""}
-        <button class="btn small" id="favBtn">♥ Favorite</button>
+        ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">Call</a>` : ""}
+        ${g.contact_email ? `<a class="btn ghost small" href="mailto:${esc(g.contact_email)}">Email</a>` : ""}
+        <button class="btn small" id="favBtn">Favorite</button>
       </div>`);
     $("#modalBody").insertAdjacentHTML("beforeend", `
       <details class="gym-enquiry">
@@ -361,7 +361,7 @@ async function gymDetail(id) {
     };
     $("#favBtn").onclick = async () => {
       if (!store.access) { closeModal(); toast("Please login first", true); location.hash = "#/login"; return; }
-      try { const r = await api(`/gyms/${id}/favorite`, { method: "POST", auth: true }); toast(r.favorited ? "Added to favorites ♥" : "Removed from favorites"); }
+      try { const r = await api(`/gyms/${id}/favorite`, { method: "POST", auth: true }); toast(r.favorited ? "Added to favorites" : "Removed from favorites"); }
       catch (e) { toast(e.message, true); }
     };
   } catch (e) { openModal(`<div class="empty">${esc(e.message)}</div>`); }

@@ -84,7 +84,7 @@ async function mapPage() {
             <p style="margin-bottom:6px;font-size:13px">${esc(g.address)}</p>
             <div class="meta" style="margin:6px 0 10px">
               ${g.km != null ? `<span class="chip hot">${g.km.toFixed(1)} km away</span>` : ""}
-              <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+              <span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
               ${bestOffer ? `<span class="chip ok">${esc(bestOffer.badge)}</span>` : ""}
             </div>
             <button class="btn small" data-view="${esc(g.gym_id)}">View gym</button>

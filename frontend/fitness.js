@@ -710,9 +710,10 @@
   async function deleteCurrent() {
     const id = state.conversationId;
     if (!id || state.pending) return;
-    const ok = typeof window.impulsoConfirm === "function"
-      ? await window.impulsoConfirm("Delete this chat with IMPULSO? This cannot be undone.", { title: "Delete chat", confirmLabel: "Delete", danger: true })
-      : window.confirm("Delete this chat? This cannot be undone.");
+    const ok = await window.impulsoConfirm(
+      "Delete this chat with IMPULSO? This cannot be undone.",
+      { title: "Delete chat", confirmLabel: "Delete", danger: true },
+    );
     if (!ok) return;
     try {
       await api(`/fitness/conversations/${encodeURIComponent(id)}`, { method: "DELETE", auth: true });
