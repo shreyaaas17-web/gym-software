@@ -158,11 +158,10 @@ function studioHome() {
 
   // Launch interactive 3D hero sculpture
   const heroCanvas = document.getElementById("hero3dCanvas");
-  if (window.IMPULSO3D) {
-    window.IMPULSO3D.initHeroCanvas(heroCanvas);
-    window.IMPULSO3D.observeReveals();
-    window.IMPULSO3D.startCountdown();
-  }
+  const fx3d = window.IMPULSO3D;
+  if (fx3d && typeof fx3d.initHeroCanvas === "function") fx3d.initHeroCanvas(heroCanvas);
+  if (fx3d && typeof fx3d.observeReveals === "function") fx3d.observeReveals();
+  if (fx3d && typeof fx3d.startCountdown === "function") fx3d.startCountdown();
 
   // Load live counts + offers + featured gyms
   Promise.all([
@@ -216,7 +215,7 @@ function studioHome() {
         : `<div class="empty">No gyms listed yet.</div>`;
       grid.querySelectorAll("[data-gym]").forEach((c) => (c.onclick = () => gymDetail(c.dataset.gym)));
     }
-    if (window.IMPULSO3D) window.IMPULSO3D.observeReveals();
+    if (fx3d && typeof fx3d.observeReveals === "function") fx3d.observeReveals();
   });
 }
 

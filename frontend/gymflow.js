@@ -382,7 +382,9 @@
         <div class="offer-grid" id="offerGrid"><div class="loader">Loading festive offers…</div></div>
       </section>`;
 
-    if (window.IMPULSO3D) window.IMPULSO3D.startCountdown();
+    if (window.IMPULSO3D && typeof window.IMPULSO3D.startCountdown === "function") {
+      window.IMPULSO3D.startCountdown();
+    }
     let all = [], filter = "all";
     const draw = () => {
       const q = ($("#offQ").value || "").trim().toLowerCase();
@@ -400,7 +402,9 @@
       $("#offerGrid").innerHTML = shown.length
         ? shown.map(renderOfferCard).join("")
         : `<div class="empty">No offers match your filter.</div>`;
-      if (window.IMPULSO3D) window.IMPULSO3D.observeReveals();
+      if (window.IMPULSO3D && typeof window.IMPULSO3D.observeReveals === "function") {
+        window.IMPULSO3D.observeReveals();
+      }
     };
     document.querySelectorAll("#offerChips [data-os]").forEach((btn) => {
       btn.onclick = () => {
@@ -449,7 +453,9 @@
       box.innerHTML = `<h3 class="dx-title">${esc(label)} <span class="chip">${d.total} gym${d.total === 1 ? "" : "s"}</span></h3>` +
         (d.gyms.length ? `<div class="grid">${d.gyms.map(gymResultCard).join("")}</div>`
           : `<div class="empty">No gym has a plan at or below ${money(max)} per month yet. Try a higher budget.</div>`);
-      if (window.IMPULSO3D) window.IMPULSO3D.observeReveals();
+      if (window.IMPULSO3D && typeof window.IMPULSO3D.observeReveals === "function") {
+        window.IMPULSO3D.observeReveals();
+      }
     } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
 
