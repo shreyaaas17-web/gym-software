@@ -167,7 +167,7 @@
       <p class="fitness-muted">Total ${money(p.total_price)}. Test mode: no real money is taken.</p>
       ${savedCode ? `<p class="ok" style="font-size:13px">Offer code <b>${esc(savedCode)}</b> selected below.</p>` : ""}
       <label for="gfOfferCode">Offer code (optional)</label>
-      <input id="gfOfferCode" type="text" maxlength="32" autocomplete="off" placeholder="Enter offer code (e.g. XMASIRON25)" value="${esc(savedCode)}">
+      <input id="gfOfferCode" type="text" maxlength="32" autocomplete="off" placeholder="Enter offer code" value="${esc(savedCode)}">
       <label for="gfReferralCode">Referral code (optional)</label>
       <input id="gfReferralCode" type="text" maxlength="16" autocomplete="off" placeholder="Enter referral code">
       <label style="display:flex;align-items:center;gap:8px;margin:12px 0">
@@ -310,7 +310,7 @@
         ${hours ? `<h3>Opening hours</h3><div class="kv">${hours}</div>` : ""}
         <h3 style="margin-top:22px">Membership plans</h3>
         ${current ? `<p class="gf-note ok">✓ You are a member until ${when(current.ends_at)} (${esc(current.plan_name)}).</p>` : ""}
-        ${activeCode ? `<p class="ok" style="font-size:13px">Selected holiday code: <b>${esc(activeCode)}</b> — click Join on any plan to apply it!</p>` : ""}
+        ${activeCode ? `<p class="ok" style="font-size:13px">Selected offer code: <b>${esc(activeCode)}</b>. Choose a plan to continue.</p>` : ""}
         ${plans.length ? plans.map((p) => planRow(id, p, !!current)).join("") : `<p class="fitness-muted">This gym has no plans yet.</p>`}
         <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
           ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">Call</a>` : ""}
@@ -336,11 +336,10 @@
           window.__IMPULSO_SELECTED_OFFER = { gymId: id, code };
           document.querySelectorAll("#modalBody [data-apply-offer]").forEach((x) => {
             const on = x === btn;
-            x.textContent = on ? "Selected ✓" : "Use Code";
-            x.style.background = on ? "#39ff14" : "";
-            x.style.color = on ? "#050a1e" : "";
+            x.textContent = on ? "Selected" : "Use code";
+            x.classList.toggle("selected", on);
           });
-          toast(`Offer ${code} ready! Click Join on a plan below.`);
+          toast(`Offer ${code} selected.`);
         };
       });
       $("#gymEnquiryForm").onsubmit = async (ev) => {
@@ -360,7 +359,7 @@
     } catch (e) { openModal(`<div class="empty">${esc(e.message)}</div>`); }
   };
 
-  /* ---------------- dedicated Holiday Offers Hub (#/offers) ---------------- */
+  /* ---------------- dedicated offers page (#/offers) ---------------- */
   async function offersPage() {
     app.innerHTML = `
       <section class="section">
@@ -368,7 +367,7 @@
         <h2>Offers and promo codes</h2>
         <p class="sub">Browse current offers from local gyms. Check each offer's terms and final checkout price.</p>
         <div class="filters" style="justify-content:space-between">
-          <input id="offQ" placeholder="Search by gym name, campaign, or code (e.g. XMAS, NY27, Yoga)…" style="flex:2;min-width:220px">
+          <input id="offQ" placeholder="Search by gym name, campaign or code" style="flex:2;min-width:220px">
           <div class="ny-cd-wrap" style="padding:0 8px">
             <span>New Year countdown</span>
             <div data-ny-countdown></div>
@@ -456,7 +455,7 @@
     <section class="section">
       <h2>Choose your membership</h2>
       <p class="sub">Set a monthly budget to compare plans at local gyms. Current offer terms appear at checkout.</p>
-      <div class="fitness-banner" style="border-left-color:#ffd166;background:rgba(255,209,102,0.1);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+      <div class="fitness-banner">
         <span>Check current seasonal offers and applicable terms at checkout.</span>
         <a href="#/offers" class="btn small">Browse 50 Codes</a>
       </div>
@@ -510,7 +509,7 @@
           <button class="btn ghost small" data-renew="${esc(m.membership_id)}">Renew</button>
           ${m.status === "active" ? `<button class="btn ghost small" data-cancel="${esc(m.membership_id)}">Cancel (no refund)</button>` : ""}
         </div></div>`).join("")}</div>`
-      : `<div class="empty">You haven't joined a gym yet.<br><a class="btn small" href="#/gyms">Browse gyms</a> <a class="btn ghost small" href="#/offers">Holiday offers</a></div>`;
+      : `<div class="empty">You haven't joined a gym yet.<br><a class="btn small" href="#/gyms">Browse gyms</a> <a class="btn ghost small" href="#/offers">View offers</a></div>`;
     box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = async () => {
       if (!(await window.impulsoConfirm("Cancel this membership now? No refund will be issued.", {
         title: "Cancel membership",
