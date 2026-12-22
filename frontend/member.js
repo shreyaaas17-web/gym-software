@@ -98,14 +98,14 @@ routes["/dashboard"] = async function () {
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const aiOn = Boolean(aiProfile?.ai_data_sharing_consent);
   const aiTiles = [
-    ["general", "IMPULSO AI", "fas fa-magic", count(chatsFor("general"), "chat", "chats")],
-    ["diet", "Diet planner", "fas fa-apple-alt", `${count(chatsFor("diet"), "chat", "chats")} · ${count(plansOf("diet"), "plan", "plans")}`],
-    ["fitness", "Fitness planner", "fas fa-dumbbell", `${count(chatsFor("fitness"), "chat", "chats")} · ${count(plansOf("workout"), "plan", "plans")}`],
-    ["enquiries", "Enquiries", "fas fa-headset", count(chatsFor("enquiries"), "chat", "chats")],
+    ["lobby", "Lobby", "fas fa-compass", count(chatsFor("general") + chatsFor("lobby"), "chat", "chats")],
+    ["kitchen", "Kitchen", "fas fa-utensils", `${count(chatsFor("diet") + chatsFor("kitchen"), "chat", "chats")} · ${count(plansOf("diet"), "plan", "plans")}`],
+    ["squat_rack", "Squat rack", "fas fa-dumbbell", `${count(chatsFor("fitness") + chatsFor("squat_rack"), "chat", "chats")} · ${count(plansOf("workout"), "plan", "plans")}`],
+    ["reception", "Reception", "fas fa-concierge-bell", count(chatsFor("enquiries") + chatsFor("reception"), "chat", "chats")],
   ];
   const aiCard = `<div class="card">
-    <h3 class="dx-title">AI studio <span class="chip${aiOn ? " ok" : ""}">${aiOn ? "Data sharing on" : "Data sharing off"}</span></h3>
-    <p>Four assistants with separate chats: general help, diet planning, fitness planning and gym enquiries.</p>
+    <h3 class="dx-title">IMPULSO · AI coach <span class="chip${aiOn ? " ok" : ""}">${aiOn ? "Data sharing on" : "Data sharing off"}</span></h3>
+    <p>One AI coach across four room modes: Lobby, Kitchen, Squat rack, and Reception.</p>
     <div class="ai-tiles">${aiTiles.map(([id, name, icon, detail]) => `<button type="button" class="ai-tile" data-ai="${id}"><i class="${icon}" aria-hidden="true"></i><b>${esc(name)}</b><span>${esc(detail)}</span></button>`).join("")}</div>
   </div>`;
   const profileCard = onboardingResult.error

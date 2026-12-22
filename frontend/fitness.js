@@ -1,26 +1,32 @@
-/* IMPULSO AI studio on the member Fitness page: four assistants (general, diet, fitness, enquiries),
-   each with its own chats, plus saved plans and the fitness profile. Uses helpers from app.js and member.js. */
+/* IMPULSO — single AI coach on the member Fitness page.
+   One assistant with four modes (lobby, kitchen, squat_rack, reception), changing room backdrop,
+   context, and allowed tools. Uses real API data and still placeholder assets from frontend/assets3d/. */
 (() => {
-  const ASSISTANTS = {
-    general: {
-      label: "IMPULSO AI",
-      short: "Ask anything",
-      icon: "fas fa-magic",
-      intro: "Ask anything, from training and food to gym questions and everyday tasks.",
-      placeholder: "Ask IMPULSO AI anything",
+  const ASSISTANT_NAME = "IMPULSO";
+  const ASSISTANT_LABEL = "IMPULSO · AI coach";
+
+  const MODES = {
+    lobby: {
+      label: "Lobby",
+      short: "Search, offers & chat",
+      icon: "fas fa-compass",
+      roomImage: "assets3d/room-lobby.jpg",
+      intro: "One AI coach for gym search, filters, offers, memberships, and everyday questions.",
+      placeholder: "Ask IMPULSO (AI coach) anything",
       prompts: [
+        "Which gyms in Kolhapur match my goals?",
+        "Show me what offers I can use right now",
         "Plan a 20-minute routine I can do at home",
-        "What should I eat after a workout?",
         "Explain progressive overload in simple terms",
-        "Help me write a message asking a gym about trial classes",
       ],
     },
-    diet: {
-      label: "Diet planner",
-      short: "Meals and nutrition",
-      icon: "fas fa-apple-alt",
-      intro: "Meal ideas, grocery lists and healthy swaps, shaped by your allergies and preferences.",
-      placeholder: "Ask about meals, swaps or meal prep",
+    kitchen: {
+      label: "Kitchen",
+      short: "Diet & meal prep",
+      icon: "fas fa-utensils",
+      roomImage: "assets3d/room-kitchen.jpg",
+      intro: "Meal ideas, grocery lists, and healthy swaps shaped by your allergies and preferences.",
+      placeholder: "Ask IMPULSO (AI coach) about meals or swaps",
       prompts: [
         "Suggest a vegetarian high-protein lunch",
         "Make a budget meal-prep list for three days",
@@ -28,12 +34,13 @@
         "Easy snacks before an evening workout",
       ],
     },
-    fitness: {
-      label: "Fitness planner",
-      short: "Training and form",
+    squat_rack: {
+      label: "Squat rack",
+      short: "Training & history",
       icon: "fas fa-dumbbell",
-      intro: "Shape your routine, fit sessions into your time, and get form cues for any exercise.",
-      placeholder: "Ask about your routine or technique",
+      roomImage: "assets3d/room-squat-rack.jpg",
+      intro: "Fitness planner, exercise explainer, saved plans, and workout history.",
+      placeholder: "Ask IMPULSO (AI coach) about your routine or form",
       prompts: [
         "Shorten my plan to 45 minutes a session",
         "How do I progress my squats safely?",
@@ -41,27 +48,36 @@
         "How much rest should I take between sets?",
       ],
     },
-    enquiries: {
-      label: "Enquiries",
-      short: "Help and gym queries",
-      icon: "fas fa-headset",
-      intro: "Questions about IMPULSO, gyms, memberships, check-ins and updates.",
-      placeholder: "Ask about gyms, memberships or the app",
+    reception: {
+      label: "Reception",
+      short: "Enquiries & support",
+      icon: "fas fa-concierge-bell",
+      roomImage: "assets3d/room-reception.jpg",
+      intro: "Gym enquiries, renewals, invoices, cancellation questions, and support.",
+      placeholder: "Ask IMPULSO (AI coach) about gyms, plans or support",
       prompts: [
         "How do I check in at a gym?",
-        "How do I save a gym as a favourite?",
-        "Where do I see updates from my gym?",
-        "What can I find on the map?",
+        "How do renewals and cancellations work?",
+        "Where do I find my invoices?",
+        "How do I contact support?",
       ],
       links: [
         ["#/gyms", "Browse gyms", "fas fa-search"],
+        ["#/offers", "View offers", "fas fa-fire"],
         ["#/map", "Open the map", "fas fa-map-marked-alt"],
         ["#/plans", "View plans", "fas fa-tags"],
-        ["#/inbox", "Open inbox", "fas fa-envelope"],
-        ["#/contact", "Contact us", "fas fa-phone-alt"],
+        ["#/support", "Support", "fas fa-life-ring"],
       ],
     },
   };
+
+  const LEGACY_TO_MODE = {
+    general: "lobby",
+    diet: "kitchen",
+    fitness: "squat_rack",
+    enquiries: "reception",
+  };
+  const ASSISTANTS = MODES;
 
   const state = {
     profile: null,
@@ -70,7 +86,7 @@
     workoutHistory: [],
     conversations: [],
     exercises: [],
-    assistant: "general",
+    assistant: "lobby",
     conversationId: null,
     messages: [],
     pending: false,
@@ -82,14 +98,31 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[char]));
   const listValue = (value) => (value || []).join(", ");
-  const isAssistant = (id) => Object.prototype.hasOwnProperty.call(ASSISTANTS, id);
+  const normalizeMode = (id) => {
+    if (Object.prototype.hasOwnProperty.call(MODES, id)) return id;
+    return LEGACY_TO_MODE[id] || "lobby";
+  };
+  const isAssistant = (id) => Object.prototype.hasOwnProperty.call(MODES, id) || Object.prototype.hasOwnProperty.call(LEGACY_TO_MODE, id);
   const consented = () => Boolean(state.profile?.ai_data_sharing_consent);
-  const conversationsFor = (assistant) => state.conversations.filter((c) => (c.assistant || "general") === assistant);
+  const conversationsFor = (mode) => state.conversations.filter((c) => normalizeMode(c.mode || c.assistant) === mode);
 
   /* Replies: escape first, then add only paragraphs, lists, bold and inline code. */
   const inline = (text) => esc(text)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+
+  function renderWorkoutHistory() {
+    const target = $("#workoutHistoryList");
+    if (!target) return;
+    target.innerHTML = state.workoutHistory.length
+      ? state.workoutHistory.map((item) => `
+        <article class="fitness-plan">
+          <b>${esc(item.title)}</b>
+          <p>${esc(item.experience_level)} · ${esc(item.duration_minutes)} min · ${new Date(item.completed_at).toLocaleString()}</p>
+          ${item.notes ? `<p class="fitness-muted">${esc(item.notes)}</p>` : ""}
+        </article>`).join("")
+      : `<p class="fitness-muted">Completed sessions you log will appear here.</p>`;
+  }
 
   function formatReply(text) {
     const itemPattern = /^\s*(?:[-*•]|\d+[.)])\s+/;
@@ -103,19 +136,6 @@
           const tag = /^\s*\d+[.)]\s/.test(lines[0]) ? "ol" : "ul";
           return `<${tag}>${lines.map((line) => `<li>${inline(line.replace(itemPattern, ""))}</li>`).join("")}</${tag}>`;
         }
-
-        function renderWorkoutHistory() {
-          const target = $("#workoutHistoryList");
-          if (!target) return;
-          target.innerHTML = state.workoutHistory.length
-            ? state.workoutHistory.map((item) => `
-              <article class="fitness-plan">
-                <b>${esc(item.title)}</b>
-                <p>${esc(item.experience_level)} · ${esc(item.duration_minutes)} min · ${new Date(item.completed_at).toLocaleString()}</p>
-                ${item.notes ? `<p class="fitness-muted">${esc(item.notes)}</p>` : ""}
-              </article>`).join("")
-            : `<p class="fitness-muted">Completed sessions you log will appear here.</p>`;
-        }
         return `<p>${lines.map((line) => inline(line)).join("<br>")}</p>`;
       })
       .join("");
@@ -124,12 +144,14 @@
   function showBanner() {
     if (!state.aiStatus?.configured) {
       return `<div class="fitness-banner warning" role="status">
-        AI replies are disabled until <code>AI_API_BASE_URL</code> and <code>AI_MODEL</code> are configured.
+        <strong>${ASSISTANT_NAME} (AI coach) is turned off.</strong>
+        Replies stay disabled until <code>AI_API_BASE_URL</code> and <code>AI_MODEL</code> are configured.
         No external AI service has been selected or contacted.
       </div>`;
     }
     return `<div class="fitness-banner success" role="status">
-      AI is connected. Your profile and messages are sent only after you turn on data sharing below.
+      <strong>${ASSISTANT_NAME} (AI coach) is ready.</strong>
+      Your profile and messages are shared only after you turn on data sharing below.
     </div>`;
   }
 
@@ -254,15 +276,15 @@
   }
 
   function typingRow() {
-    return `<div class="ai-msg assistant" role="status"><span class="ai-avatar" aria-hidden="true"><i class="fas fa-bolt"></i></span><div class="ai-bubble ai-typing" aria-label="Replying"><span></span><span></span><span></span></div></div>`;
+    return `<div class="ai-msg assistant" role="status"><span class="ai-avatar" aria-hidden="true"><i class="fas fa-bolt"></i></span><div class="ai-bubble ai-typing" aria-label="${ASSISTANT_NAME} AI coach is replying"><span></span><span></span><span></span></div></div>`;
   }
 
   function renderThread() {
     const log = $("#aiLog");
     if (!log) return;
-    const meta = ASSISTANTS[state.assistant];
+    const meta = MODES[state.assistant] || MODES.lobby;
     if (state.loading) {
-      log.innerHTML = `<p class="ai-status">Loading conversation…</p>`;
+      log.innerHTML = `<p class="ai-status">Loading ${ASSISTANT_NAME} (AI coach) conversation…</p>`;
     } else if (state.messages.length) {
       log.innerHTML = state.messages.map((message) => bubble(message)).join("") + (state.pending ? typingRow() : "");
     } else if (state.pending) {
@@ -271,7 +293,7 @@
       log.innerHTML = `
         <div class="ai-empty">
           <span class="ai-empty-icon" aria-hidden="true"><i class="${meta.icon}"></i></span>
-          <h3>${esc(meta.label)}</h3>
+          <h3>${ASSISTANT_NAME} · ${esc(meta.label)}</h3>
           <p>${esc(meta.intro)}</p>
           <div class="ai-prompts">
             ${meta.prompts.map((prompt) => `<button type="button" class="ai-prompt" data-prompt="${esc(prompt)}"${consented() ? "" : " disabled"}>${esc(prompt)}</button>`).join("")}
@@ -316,11 +338,11 @@
   }
 
   function renderStage() {
-    const meta = ASSISTANTS[state.assistant];
+    const meta = MODES[state.assistant] || MODES.lobby;
     const icon = $("#aiStageIcon");
     if (icon) icon.className = meta.icon;
     const title = $("#aiStageTitle");
-    if (title) title.textContent = meta.label;
+    if (title) title.textContent = `${ASSISTANT_LABEL} · ${meta.label}`;
     const sub = $("#aiStageSub");
     if (sub) sub.textContent = meta.short;
     const input = $("#aiInput");
@@ -335,16 +357,20 @@
       `<option value="${esc(exercise.exercise_id)}">${esc(exercise.name)} · ${esc(exercise.category)}</option>`
     ).join("");
     const tools = {
-      general: "",
-      diet: `<form id="aiDietForm" class="ai-tool-form">
+      lobby: `<nav class="ai-links" aria-label="Quick links">
+          <a class="ai-link" href="#/gyms"><i class="fas fa-search" aria-hidden="true"></i>Browse gyms</a>
+          <a class="ai-link" href="#/offers"><i class="fas fa-fire" aria-hidden="true"></i>View offers</a>
+          <a class="ai-link" href="#/plans"><i class="fas fa-tags" aria-hidden="true"></i>Plans</a>
+        </nav>`,
+      kitchen: `<form id="aiDietForm" class="ai-tool-form">
           <span class="ai-tool-label">Meal plan builder</span>
           <div class="ai-tool-row">
             <input id="dietPreferences" maxlength="500" placeholder="Meal timing, foods you enjoy, or budget" aria-label="Meal preferences" />
             <button class="btn small" id="generateDiet" type="submit"${ready ? "" : " disabled"}><i class="fas fa-utensils" aria-hidden="true"></i> Create meal plan</button>
           </div>
-          ${ready ? "" : `<p class="fitness-note">Turn on AI data sharing in your profile to create meal plans.</p>`}
+          ${ready ? "" : `<p class="fitness-note">Turn on AI data sharing in your profile to let ${ASSISTANT_NAME} (AI coach) create meal plans.</p>`}
         </form>`,
-      fitness: `<div class="ai-tool-row">
+      squat_rack: `<div class="ai-tool-row">
           <label>Plan level
             <select id="workoutLevel" aria-label="Workout plan level">
               ${["beginner", "intermediate", "advanced"].map((level) =>
@@ -365,7 +391,7 @@
             <div id="exerciseGuideResult" class="ai-guide"></div>
           </details>
         </div>`,
-      enquiries: `<nav class="ai-links" aria-label="Quick links">${ASSISTANTS.enquiries.links.map(([href, label, icon]) =>
+      reception: `<nav class="ai-links" aria-label="Quick links">${MODES.reception.links.map(([href, label, icon]) =>
         `<a class="ai-link" href="${href}"><i class="${icon}" aria-hidden="true"></i>${esc(label)}</a>`
       ).join("")}</nav>`,
     };
@@ -451,13 +477,22 @@
   }
 
   function shell() {
+    const mode = MODES[state.assistant] || MODES.lobby;
     return `
       <section class="section ai-studio">
-        <h2>IMPULSO AI</h2>
-        <p class="sub">Four assistants for training, nutrition, gym enquiries and everyday questions. Your profile is shared only when you allow it.</p>
+        <div class="impulso-hero-bar" id="impulsoRoomBackdrop" style="background-image: linear-gradient(120deg, rgba(12, 24, 68, 0.88), rgba(15, 18, 28, 0.78)), url('${mode.roomImage}');">
+          <div class="impulso-avatar-wrap">
+            <img src="assets3d/impulso-avatar.jpg" alt="IMPULSO — AI coach avatar placeholder" class="impulso-avatar-img" loading="eager" />
+            <span class="impulso-avatar-badge">AI coach</span>
+          </div>
+          <div class="impulso-hero-copy">
+            <h2>${ASSISTANT_NAME} <span class="impulso-role-tag">AI coach</span></h2>
+            <p class="sub" style="margin:0;color:rgba(240,244,255,0.88)">One AI coach across four room modes: Lobby, Kitchen, Squat rack, and Reception. Your profile is shared only after you consent.</p>
+          </div>
+        </div>
         ${showBanner()}
-        <div class="ai-switch" role="group" aria-label="Choose an assistant">
-          ${Object.entries(ASSISTANTS).map(([id, meta]) => `
+        <div class="ai-switch" role="group" aria-label="Choose an IMPULSO mode">
+          ${Object.entries(MODES).map(([id, meta]) => `
             <button type="button" class="ai-tab" data-assistant="${id}" aria-pressed="false">
               <i class="${meta.icon}" aria-hidden="true"></i>
               <span><b>${esc(meta.label)}</b><small>${esc(meta.short)}</small></span>
@@ -477,12 +512,12 @@
             <div id="aiTools" class="ai-tools"></div>
             <div id="aiLog" class="ai-log" aria-live="polite"></div>
             <div id="aiGate" class="ai-gate" hidden>
-              <span>Turn on AI data sharing in your profile to start chatting.</span>
+              <span>Consent required: turn on AI data sharing in your profile to chat with ${ASSISTANT_NAME} (AI coach).</span>
               <button type="button" class="btn ghost small" id="aiGoProfile">Go to profile</button>
             </div>
             <form id="aiComposer" class="ai-composer">
-              <textarea id="aiInput" rows="1" maxlength="4000" aria-label="Message" required></textarea>
-              <button class="ai-send" id="aiSend" type="submit" aria-label="Send message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+              <textarea id="aiInput" rows="1" maxlength="4000" aria-label="Message IMPULSO AI coach" required></textarea>
+              <button class="ai-send" id="aiSend" type="submit" aria-label="Send message to IMPULSO AI coach"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
             </form>
           </div>
         </div>
@@ -515,8 +550,9 @@
       </section>`;
   }
 
-  function setAssistant(id) {
-    if (!isAssistant(id)) return;
+  function setAssistant(rawId) {
+    const id = normalizeMode(rawId);
+    if (!Object.prototype.hasOwnProperty.call(MODES, id)) return;
     state.assistant = id;
     state.pending = false;
     state.loading = false;
@@ -525,6 +561,10 @@
     document.querySelectorAll("[data-assistant]").forEach((tab) => {
       tab.setAttribute("aria-pressed", String(tab.dataset.assistant === id));
     });
+    const backdrop = $("#impulsoRoomBackdrop");
+    if (backdrop && MODES[id]) {
+      backdrop.style.backgroundImage = `linear-gradient(120deg, rgba(12, 24, 68, 0.88), rgba(15, 18, 28, 0.78)), url('${MODES[id].roomImage}')`;
+    }
     renderStage();
     renderTools();
     renderRail();
@@ -568,22 +608,26 @@
     state.messages.push(optimistic);
     renderThread();
     try {
-      if (!state.conversationId) {
-        const created = await api("/fitness/conversations", {
-          method: "POST",
-          body: { title: "New conversation", assistant },
-          auth: true,
-        });
-        state.conversations.unshift(created);
-        state.conversationId = created.conversation_id;
-      }
-      const threadId = state.conversationId;
-      const result = await api(`/fitness/conversations/${encodeURIComponent(threadId)}/messages`, {
+      const result = await api("/fitness/chat", {
         method: "POST",
-        body: { content },
+        body: {
+          mode: assistant,
+          content,
+          conversation_id: state.conversationId || null,
+        },
         auth: true,
       });
-      touchConversation(threadId, content);
+      if (!state.conversationId) {
+        state.conversations.unshift({
+          conversation_id: result.conversation_id,
+          title: result.title || content.slice(0, 120),
+          assistant: result.mode,
+          mode: result.mode,
+        });
+        state.conversationId = result.conversation_id;
+      } else {
+        touchConversation(result.conversation_id, content);
+      }
       state.messages.push(result.assistant_message);
       ok = true;
     } catch (error) {
@@ -735,7 +779,7 @@
       location.hash = "#/login";
       return;
     }
-    app.innerHTML = `<section class="section"><div class="loader">Loading IMPULSO AI…</div></section>`;
+    app.innerHTML = `<section class="section"><div class="loader">Loading ${ASSISTANT_NAME} (AI coach)…</div></section>`;
     try {
       const [user, profile, aiStatus, plans, conversations, exercises, workoutHistory] = await Promise.all([
         api("/auth/me", { auth: true }),
@@ -747,7 +791,7 @@
         api("/fitness/workout-history?limit=30", { auth: true }),
       ]);
       if (user.role !== "gym_user") {
-        app.innerHTML = `<section class="section"><div class="empty">The AI studio is available to member accounts.</div></section>`;
+        app.innerHTML = `<section class="section"><div class="empty">${ASSISTANT_NAME} (AI coach) on this page is for member accounts.</div></section>`;
         return;
       }
       Object.assign(state, { profile, aiStatus, plans, conversations, exercises, workoutHistory });

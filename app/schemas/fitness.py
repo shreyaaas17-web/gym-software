@@ -6,7 +6,17 @@ from pydantic import BaseModel, Field, field_validator
 FitnessGoal = Literal["strength", "hypertrophy", "fat_loss", "endurance", "general"]
 ExperienceLevel = Literal["beginner", "intermediate", "advanced"]
 InjuryArea = Literal["knee", "shoulder", "lower_back", "wrist", "elbow"]
-AssistantType = Literal["general", "diet", "fitness", "enquiries"]
+AssistantType = Literal[
+    "general",
+    "diet",
+    "fitness",
+    "enquiries",
+    "lobby",
+    "kitchen",
+    "squat_rack",
+    "reception",
+]
+CoachMode = Literal["lobby", "kitchen", "squat_rack", "reception"]
 
 
 class FitnessProfileIn(BaseModel):
@@ -62,6 +72,21 @@ class ChatMessageIn(BaseModel):
     @field_validator("content")
     @classmethod
     def non_blank_content(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("message cannot be blank")
+        return value
+
+
+class UnifiedChatIn(BaseModel):
+    mode: CoachMode = "lobby"
+    content: str = Field(min_length=1, max_length=4000)
+    conversation_id: Optional[str] = None
+    gym_id: Optional[str] = None
+
+    @field_validator("content")
+    @classmethod
+    def non_blank_unified_content(cls, value: str) -> str:
         value = value.strip()
         if not value:
             raise ValueError("message cannot be blank")

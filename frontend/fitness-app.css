@@ -344,3 +344,79 @@ code { padding: 1px 5px; background: #f6f7fa; font-size: .9em; }
   .gf-table > div, .gf-table.wide > div { grid-template-columns: 1fr 1fr; }
   .section { padding: 30px 15px 70px; }
 }
+
+/* IMPULSO single AI coach hero & room backdrop (still placeholder assets; ready for GLB drop-in) */
+.impulso-hero-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 28px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background-color: #0c1844;
+  background-size: cover;
+  background-position: center;
+  color: #f8faff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(10, 14, 28, 0.24);
+}
+.impulso-avatar-wrap {
+  position: relative;
+  flex: 0 0 88px;
+  width: 88px;
+  height: 88px;
+}
+.impulso-avatar-img {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 50%;
+  border: 2px solid #c80036;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+.impulso-avatar-badge {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  background: #c80036;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.impulso-hero-copy h2 {
+  margin: 0 0 6px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.impulso-role-tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(200, 0, 54, 0.24);
+  border: 1px solid rgba(255, 110, 145, 0.55);
+  color: #ffd6e0;
+}
+@media (max-width: 640px) {
+  .impulso-hero-bar {
+    flex-direction: column;
+    text-align: center;
+    padding: 18px 16px;
+    gap: 14px;
+  }
+  .impulso-hero-copy h2 {
+    justify-content: center;
+  }
+}

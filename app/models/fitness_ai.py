@@ -69,8 +69,13 @@ class AIConversation(Base):
     __table_args__ = (
         Index("ix_ai_conversations_user_updated", "user_id", "updated_at"),
         CheckConstraint(
-            "assistant IN ('general', 'diet', 'fitness', 'enquiries')",
+            "assistant IN ('lobby', 'kitchen', 'squat_rack', 'reception', "
+            "'general', 'diet', 'fitness', 'enquiries')",
             name="ck_ai_conversations_assistant",
+        ),
+        CheckConstraint(
+            "role_scope IN ('gym_user', 'gym_owner', 'admin')",
+            name="ck_ai_conversations_role_scope",
         ),
     )
 
@@ -81,7 +86,13 @@ class AIConversation(Base):
         nullable=False,
     )
     title = Column(String(120), nullable=False, default="New conversation")
-    assistant = Column(String(20), nullable=False, default="general", server_default="general")
+    assistant = Column(String(20), nullable=False, default="lobby", server_default="general")
+    role_scope = Column(String(20), nullable=False, default="gym_user", server_default="gym_user")
+    gym_id = Column(
+        String,
+        ForeignKey("gyms.gym_id", ondelete="SET NULL"),
+        nullable=True,
+    )
     created_at = Column(TIMESTAMP, nullable=False, server_default=func.now())
     updated_at = Column(
         TIMESTAMP,
