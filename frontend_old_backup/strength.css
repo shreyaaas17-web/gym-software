@@ -1,0 +1,92 @@
+/* IMPULSO strength design system (fixes the missing strength.css 404).
+   Serious, mature gym look: rubber, chalk, steel, concrete. No neon, no snow, no emoji.
+   Archivo is loaded by index.html, so it is not imported here. */
+
+:root {
+  --rubber: #151618;
+  --concrete: #8b8d8f;
+  --chalk: #edece8;
+  --steel: #b8bec5;
+  --plate-red: #a8232b;
+  --status-blue: #2f6fb0;
+  --status-yellow: #c9a227;
+  --status-green: #3d8b5a;
+
+  --bg: var(--rubber);
+  --surface: #1d1f22;
+  --text: var(--chalk);
+  --text-muted: var(--concrete);
+  --line: rgba(184, 190, 197, 0.16);
+
+  --font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius: 6px;
+}
+
+html,
+body {
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-stretch: 125%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Top quote strip (index.html: .imp-topbar-strip) */
+.imp-topbar-strip {
+  background: var(--rubber);
+  color: var(--steel);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.imp-topbar-inner {
+  display: flex;
+  justify-content: center;
+}
+
+.imp-topbar-quote {
+  font-stretch: 112%;
+  letter-spacing: 0.01em;
+}
+
+/* Buttons and cards */
+.btn-primary,
+.btn.btn-primary {
+  background: var(--plate-red);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+}
+
+.btn-primary:hover,
+.btn.btn-primary:hover {
+  filter: brightness(1.08);
+  background: var(--plate-red);
+  border-color: var(--plate-red);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+/* Status colours only */
+.status-ok { color: var(--status-green); }
+.status-warn { color: var(--status-yellow); }
+.status-info { color: var(--status-blue); }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
