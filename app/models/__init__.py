@@ -18,6 +18,7 @@ from .financials import (
     Invoice,
     PaymentReconciliationEvent,
     Payout,
+    GymPayoutRequest,
 )
 
 # Audit logs
@@ -46,7 +47,19 @@ from .fitness_ai import FitnessProfile, AIConversation, AIMessage, FitnessPlan
 from .checkins import Checkin
 from .leads import GymLead
 from .memberships import GymPlan, GymMembership, GymApproval
+from .offers import GymCampaign, GymOffer, GymOfferRedemption
+from .referrals import (
+    ReferralIdentity,
+    GymReferralProgram,
+    GymReferralAttribution,
+    GymReferralCreditReservation,
+    GymReferralCreditLedger,
+    PaymentRefund,
+)
+from .events import GymEvent, GymEventRegistration
+from .workout_history import WorkoutHistory
 from .member_profiles import MemberProfile
+from .support import SupportRequest
 
 # Verification system
 from .verifications import VerificationApplication, VerificationDocument
@@ -68,6 +81,7 @@ __all__ = [
     
     # Financial
     "SubscriptionTier", "Subscription", "Payment", "Invoice", "PaymentReconciliationEvent", "Payout",
+    "GymPayoutRequest",
 
     # Audit logs
     "AuditLog",
@@ -90,7 +104,13 @@ __all__ = [
     "Checkin",
     "GymLead",
     "GymPlan", "GymMembership", "GymApproval",
+    "GymCampaign", "GymOffer", "GymOfferRedemption",
+    "ReferralIdentity", "GymReferralProgram", "GymReferralAttribution",
+    "GymReferralCreditReservation", "GymReferralCreditLedger", "PaymentRefund",
+    "GymEvent", "GymEventRegistration",
+    "WorkoutHistory",
     "MemberProfile",
+    "SupportRequest",
     
     # Verification
     "VerificationApplication", "VerificationDocument",

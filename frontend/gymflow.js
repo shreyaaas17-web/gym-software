@@ -7,6 +7,7 @@
   const run = async (fn, done) => { try { await fn(); done && done(); } catch (e) { toast(e.message, true); } };
   const del = (p) => api(p, { method: "DELETE", auth: true });
   const patch = (p, body) => api(p, { method: "PATCH", auth: true, body });
+  const put = (p, body) => api(p, { method: "PUT", auth: true, body });
   const CACHE = { plans: {}, gyms: {} };
   const PROFILE_LABELS = {
     name: "Gym name",
@@ -52,7 +53,37 @@
         <div><span>Duration</span><b>${esc(p.duration_days)} days</b></div>
       </div>
       <p class="fitness-muted">Total ${money(p.total_price)}. Test mode: no real money is taken.</p>
+      <label for="gfOfferCode">Offer code (optional)</label>
+      <input id="gfOfferCode" type="text" maxlength="32" autocomplete="off" placeholder="Enter offer code">
+      <label for="gfReferralCode">Referral code (optional)</label>
+      <input id="gfReferralCode" type="text" maxlength="16" autocomplete="off" placeholder="Enter referral code">
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0">
+        <input id="gfUseCredit" type="checkbox" style="width:auto">
+        Use referral credit <span id="gfCreditAvailable" class="fitness-muted"></span>
+      </label>
       <button class="btn" type="button" id="gfPay">Pay with Razorpay</button>`);
+    const offerInput = $("#gfOfferCode"), referralInput = $("#gfReferralCode"), creditInput = $("#gfUseCredit");
+    const syncBenefits = () => {
+      if (offerInput.value.trim() || referralInput.value.trim()) creditInput.checked = false;
+      offerInput.disabled = creditInput.checked;
+      referralInput.disabled = creditInput.checked;
+      creditInput.disabled = !!(offerInput.value.trim() || referralInput.value.trim());
+    };
+    offerInput.addEventListener("input", syncBenefits);
+    referralInput.addEventListener("input", syncBenefits);
+    creditInput.addEventListener("change", syncBenefits);
+    if (store.access) {
+      getAuth(`/gymflow/my-referral-credit?gym_id=${encodeURIComponent(gymId)}`)
+        .then((credit) => {
+          $("#gfCreditAvailable").textContent = credit.available_paise > 0
+            ? `(${money(credit.available_paise / 100)} available)`
+            : "(none available)";
+          creditInput.disabled = credit.available_paise <= 0;
+        })
+        .catch(() => { $("#gfCreditAvailable").textContent = ""; });
+    } else {
+      creditInput.disabled = true;
+    }
     $("#gfPay").onclick = async () => {
       const button = $("#gfPay");
       button.disabled = true;
@@ -64,7 +95,14 @@
           location.hash = "#/onboarding";
           return;
         }
-        const checkout = await post("/gymflow/join", { plan_id: planId });
+        const offerCode = offerInput.value.trim();
+        const referralCode = referralInput.value.trim();
+        const checkout = await post("/gymflow/join", {
+          plan_id: planId,
+          ...(offerCode ? { offer_code: offerCode } : {}),
+          ...(referralCode ? { referral_code: referralCode } : {}),
+          ...(creditInput.checked ? { use_credit: true } : {}),
+        });
         closeModal();
         await startRazorpayCheckout(checkout, "/gymflow/join/verify/");
       } catch (error) {
@@ -227,14 +265,29 @@
           <div>${m.status === "active" ? "Ends" : "Ended"} <b>${when(m.ends_at)}</b></div>${m.status === "active" ? `<div>Days left <b>${esc(m.days_left)}</b></div>` : ""}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
           <button class="btn small" data-view="${esc(m.gym_id)}">View gym</button>
-          ${m.status === "active" ? `<button class="btn ghost small" data-cancel="${esc(m.membership_id)}">Cancel</button>` : `<button class="btn ghost small" data-view="${esc(m.gym_id)}">Rejoin</button>`}
+          <button class="btn ghost small" data-renew="${esc(m.membership_id)}">Renew</button>
+          ${m.status === "active" ? `<button class="btn ghost small" data-cancel="${esc(m.membership_id)}">Cancel (no refund)</button>` : ""}
         </div></div>`).join("")}</div>`
       : `<div class="empty">You haven't joined a gym yet.<br><a class="btn small" href="#/gyms">Browse gyms</a> <a class="btn ghost small" href="#/plans">Find by price</a></div>`;
-    box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => confirm("Cancel this membership?") && run(() => post(`/gymflow/memberships/${b.dataset.cancel}/cancel`), () => { toast("Membership cancelled"); renderMine(box); })));
+    box.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => confirm("Cancel now? No refund will be issued.") && run(() => post(`/gymflow/memberships/${b.dataset.cancel}/cancel`), () => { toast("Membership cancelled. No refund was issued."); renderMine(box); })));
+    box.querySelectorAll("[data-renew]").forEach((b) => (b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const checkout = await post(`/gymflow/memberships/${b.dataset.renew}/renew`, {});
+        await startRazorpayCheckout(checkout, "/gymflow/join/verify/");
+      } catch (error) {
+        toast(error.message, true);
+        b.disabled = false;
+      }
+    }));
   }
   function myGymsPage() {
     if (needLogin()) return;
-    app.innerHTML = `<section class="section"><h2>My gyms</h2><p class="sub">Every gym you have joined and its membership status.</p><div id="gfMine"></div></section>`;
+    app.innerHTML = `<section class="section"><h2>My gyms</h2><p class="sub">Every gym you have joined and its membership status.</p>
+      <p id="gfReferral" class="fitness-muted">Your referral code is loading…</p><div id="gfMine"></div></section>`;
+    getAuth("/gymflow/my-referral-code")
+      .then((data) => { $("#gfReferral").textContent = `Share your referral code: ${data.referral_code}`; })
+      .catch((error) => { $("#gfReferral").textContent = error.message; });
     renderMine($("#gfMine"));
   }
   window.gfMember = (box) => { if (box) renderMine(box); };
@@ -302,12 +355,24 @@
     const body = $("#gfPMBody");
     body.innerHTML = skeletons(1);
     try {
-      const [plans, mem] = await Promise.all([api(`/gymflow/gyms/${gymId}/plans`), getAuth(`/gymflow/owner/gyms/${gymId}/members`)]);
+      const [plans, mem, referral, operations, staffResult, payoutRequests] = await Promise.all([
+        api(`/gymflow/gyms/${gymId}/plans`),
+        getAuth(`/gymflow/owner/gyms/${gymId}/members`),
+        getAuth(`/gymflow/owner/gyms/${gymId}/referral-program`),
+        getAuth(`/gymflow/owner/gyms/${gymId}/operations-report?days=30`),
+        getAuth(`/gyms/${gymId}/staff`),
+        getAuth(`/owner/gyms/${gymId}/payout-requests`),
+      ]);
+      const report = await getAuth(`/gymflow/owner/gyms/${gymId}/campaign-report`);
       body.innerHTML = `
         <div class="dx-stats">
           <div class="dx-stat"><span>Active members</span><b>${esc(mem.active)}</b></div>
           <div class="dx-stat"><span>Total joined</span><b>${esc(mem.total)}</b></div>
           <div class="dx-stat"><span>Revenue (demo)</span><b>${money(mem.revenue)}</b></div></div>
+        <div class="dx-stats">
+          <div class="dx-stat"><span>Confirmed check-ins</span><b>${esc(operations.checkins_total)}</b></div>
+          <div class="dx-stat"><span>Last 30 days</span><b>${esc(operations.checkins_period)}</b></div>
+          <div class="dx-stat"><span>Cancelled memberships</span><b>${esc(operations.cancelled_memberships)}</b></div></div>
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
           <div class="card"><h3>Your plans</h3>
             ${plans.length ? plans.map((p) => `<div class="gf-plan"><div><b>${esc(p.name)}</b> <small>${money(p.price_monthly)}/month · ${esc(p.duration_days)} days</small>
@@ -321,6 +386,63 @@
           <div class="card"><h3>Members</h3>
             ${mem.members.length ? `<div class="gf-table">${mem.members.map((m) => `<div><span><b>${esc(m.member_name)}</b><br><small>${esc(m.member_email)}</small></span>
               <span>${esc(m.plan_name)}<br><small>until ${when(m.ends_at)}</small></span>${chip(m.status, m.status === "active")}</div>`).join("")}</div>` : `<p>No members yet. They appear here when someone joins.</p>`}</div>
+          <div class="card"><h3>Referral program</h3>
+            <form id="gfReferralProgram" class="gf-form">
+              <label><input name="is_active" type="checkbox" style="width:auto" ${referral.is_active ? "checked" : ""}> Enable referrals</label>
+              <label>Invitee discount
+                <select name="discount_type">
+                  <option value="" ${!referral.invitee_discount_type ? "selected" : ""}>No discount</option>
+                  <option value="percentage" ${referral.invitee_discount_type === "percentage" ? "selected" : ""}>Percentage</option>
+                  <option value="fixed" ${referral.invitee_discount_type === "fixed" ? "selected" : ""}>Fixed amount</option>
+                </select>
+              </label>
+              <input name="percentage" type="number" min="0.01" max="100" step="0.01" placeholder="Discount percent"
+                value="${referral.invitee_discount_type === "percentage" ? esc(referral.invitee_discount_value / 100) : ""}">
+              <input name="fixed" type="number" min="0.01" step="0.01" placeholder="Fixed discount (₹)"
+                value="${referral.invitee_discount_type === "fixed" ? esc(referral.invitee_discount_value / 100) : ""}">
+              <input name="credit" type="number" min="0" step="0.01" placeholder="Referrer credit (₹)"
+                value="${esc(referral.referrer_credit_paise / 100)}">
+              <label>Referral credit expiry (days)
+                <input name="credit_expiry_days" type="number" min="1" max="90" value="${esc(referral.credit_expiry_days || 90)}" required>
+              </label>
+              <button class="btn small" type="submit">Save referral rules</button>
+              <p class="fitness-muted">Only one benefit can be applied per checkout. Referrer credit is earned after the invitee’s first captured membership payment and expires within 90 days.</p>
+            </form></div>
+          <div class="card"><h3>Campaign performance</h3>
+            <p>Referrals: <b>${esc(report.referrals.qualified_referrals)}</b> qualified of ${esc(report.referrals.attributions)} attributed</p>
+            <p>Referral discounts: <b>${money(report.referrals.invitee_discount_paise / 100)}</b> · refunds: <b>${money(report.referrals.refunds_paise / 100)}</b></p>
+            ${report.campaigns.length ? `<div class="gf-table">${report.campaigns.map((c) => `<div>
+              <span><b>${esc(c.campaign_name)}</b><br><small>${esc(c.offers)} offers · ${esc(c.redeemed_offers)} redeemed</small></span>
+              <span>${esc(c.captured_payments)} captured<br><small>Net ${money(c.net_collected_paise / 100)}</small></span>
+              </div>`).join("")}</div>` : `<p>No campaign results yet.</p>`}
+          </div>
+          <div class="card"><h3>Gym staff</h3>
+            <p class="fitness-muted">Active staff can check in event tickets for this gym only.</p>
+            ${staffResult.staff.length ? `<div class="gf-table">${staffResult.staff.map((s) => `<div>
+              <span><b>${esc(s.role)}</b><br><small>${esc(s.user_id)}</small></span>
+              <span>${esc(s.status)}${s.assigned_classes ? `<br><small>${esc(s.assigned_classes)}</small>` : ""}</span>
+              <button class="btn ghost small" data-rmstaff="${esc(s.staff_id)}">Remove</button>
+            </div>`).join("")}</div>` : `<p>No staff assigned.</p>`}
+            <form id="gfAddStaff" class="gf-form" style="margin-top:14px">
+              <input name="user_id" placeholder="Staff account user ID" required>
+              <input name="role" placeholder="Role" maxlength="80" required>
+              <input name="assigned_classes" placeholder="Assigned classes (optional)">
+              <button class="btn small" type="submit">Assign staff</button>
+            </form>
+          </div>
+          <div class="card"><h3>Payout requests</h3>
+            <p class="fitness-muted">Requests use this gym’s configured payout currency. Admin approval records a decision only; no money is transferred.</p>
+            <form id="gfPayoutRequest" class="gf-form">
+              <input name="amount" type="number" min="0.01" step="0.01" placeholder="Amount" required>
+              <input name="note" maxlength="500" placeholder="Note (optional)">
+              <button class="btn small" type="submit">Submit payout request</button>
+            </form>
+            ${payoutRequests.length ? `<div class="gf-table" style="margin-top:12px">${payoutRequests.map((r) => `<div>
+              <span><b>${esc(r.currency)} ${esc(r.amount)}</b><br><small>${esc(r.note || "No note")}</small></span>
+              <span>${chip(r.status, r.status === "approved")}<br><small>${when(r.created_at)}</small></span>
+              ${r.decision_note ? `<small>${esc(r.decision_note)}</small>` : ""}
+            </div>`).join("")}</div>` : `<p>No payout requests yet.</p>`}
+          </div>
         </div>`;
       body.querySelectorAll("[data-rmplan]").forEach((b) => (b.onclick = () => confirm("Remove this plan?") && run(() => del(`/gymflow/owner/plans/${b.dataset.rmplan}`), () => loadPM(gymId))));
       $("#gfAddPlan").onsubmit = (e) => {
@@ -328,6 +450,44 @@
         const f = e.target.elements;
         run(() => post("/gymflow/owner/plans", { gym_id: gymId, name: f.name.value.trim(), price_monthly: +f.price.value, duration_days: +f.days.value,
           features: f.features.value.split(",").map((x) => x.trim()).filter(Boolean) }), () => { toast("Plan added"); loadPM(gymId); });
+      };
+      $("#gfReferralProgram").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target.elements, type = f.discount_type.value;
+        const body = {
+          is_active: f.is_active.checked,
+          invitee_discount_type: type || null,
+          ...(type === "percentage" ? { percentage_basis_points: Math.round(Number(f.percentage.value) * 100) } : {}),
+          ...(type === "fixed" ? { amount_paise: Math.round(Number(f.fixed.value) * 100) } : {}),
+          referrer_credit_paise: Math.round(Number(f.credit.value || 0) * 100),
+          credit_expiry_days: Number(f.credit_expiry_days.value),
+        };
+        run(() => put(`/gymflow/owner/gyms/${gymId}/referral-program`, body), () => {
+          toast("Referral rules saved"); loadPM(gymId);
+        });
+      };
+      $("#gfAddStaff").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target.elements;
+        run(() => post(`/gyms/${gymId}/staff`, {
+          user_id: f.user_id.value.trim(),
+          role: f.role.value.trim(),
+          assigned_classes: f.assigned_classes.value.trim() || null,
+        }), () => { toast("Staff assigned"); loadPM(gymId); });
+      };
+      body.querySelectorAll("[data-rmstaff]").forEach((button) => {
+        button.onclick = () => confirm("Remove this staff member’s gym access?") && run(
+          () => del(`/gyms/${gymId}/staff/${button.dataset.rmstaff}`),
+          () => { toast("Staff access removed"); loadPM(gymId); },
+        );
+      });
+      $("#gfPayoutRequest").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target.elements;
+        run(() => post(`/owner/gyms/${gymId}/payout-requests`, {
+          amount: f.amount.value,
+          note: f.note.value.trim() || null,
+        }), () => { toast("Payout request recorded"); loadPM(gymId); });
       };
     } catch (e) { body.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
@@ -385,6 +545,24 @@
         <span>${money(m.amount_paid)}<br><small>${when(m.created_at)}</small></span>${chip(m.status, m.status === "active")}</div>`).join("")}</div></div>`
         : `<div class="empty">No memberships yet.</div>`;
     } catch (e) { el.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  };
+
+  window.gfAdminCampaignReports = async (el) => {
+    try {
+      const report = await getAuth("/gymflow/admin/campaign-reports");
+      el.innerHTML = `<div class="dx-stats">
+        <div class="dx-stat"><span>Referrals attributed</span><b>${esc(report.referrals.attributions)}</b></div>
+        <div class="dx-stat"><span>Qualified referrals</span><b>${esc(report.referrals.qualified_referrals)}</b></div>
+        <div class="dx-stat"><span>Credit balance (paise)</span><b>${esc(report.referrals.credit_balance_paise)}</b></div>
+        <div class="dx-stat"><span>Referral refunds</span><b>${money(report.referrals.refunds_paise / 100)}</b></div></div>
+        ${report.campaigns.length ? `<div class="card"><div class="gf-table wide">${report.campaigns.map((c) => `<div>
+          <span><b>${esc(c.gym_name || "Gym")}</b><br><small>${esc(c.campaign_name)}</small></span>
+          <span>${esc(c.offers)} offers · ${esc(c.redeemed_offers)} redeemed</span>
+          <span>${esc(c.captured_payments)} captured<br><small>Net ${money(c.net_collected_paise / 100)}</small></span>
+          </div>`).join("")}</div></div>` : `<div class="empty">No campaign results yet.</div>`}`;
+    } catch (error) {
+      el.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+    }
   };
 
   /* ---------------- routes ---------------- */

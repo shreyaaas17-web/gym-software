@@ -16,9 +16,24 @@ from app.core.dependencies import get_current_user
 from app.core.time import utc_now
 from app.core.config import settings
 from app.main import app
-from app.models.financials import Invoice, Payment, Subscription, SubscriptionTier
+from app.models.financials import (
+    Invoice,
+    Payment,
+    PaymentReconciliationEvent,
+    Subscription,
+    SubscriptionTier,
+)
 from app.models.gyms import Gym
 from app.models.member_profiles import MemberProfile
+from app.models.offers import GymCampaign, GymOffer, GymOfferRedemption
+from app.models.referrals import (
+    GymReferralAttribution,
+    GymReferralCreditLedger,
+    GymReferralCreditReservation,
+    GymReferralProgram,
+    PaymentRefund,
+    ReferralIdentity,
+)
 from app.models.users import User
 from app.services.paystack_service import PaystackService
 from app.services.razorpay_service import RazorpayService
@@ -34,11 +49,13 @@ class PaymentPhase2Tests(unittest.TestCase):
         json_defaults = [
             SubscriptionTier.__table__.c.features,
             Payment.__table__.c.payment_metadata,
+            PaymentReconciliationEvent.__table__.c.payload,
         ]
         original_defaults = [column.server_default for column in json_defaults]
         try:
             json_defaults[0].server_default = text("'[]'")
             json_defaults[1].server_default = text("'{}'")
+            json_defaults[2].server_default = text("'{}'")
             Base.metadata.create_all(
                 self.engine,
                 tables=[
@@ -49,6 +66,16 @@ class PaymentPhase2Tests(unittest.TestCase):
                     Payment.__table__,
                     MemberProfile.__table__,
                     Invoice.__table__,
+                    PaymentReconciliationEvent.__table__,
+                    GymCampaign.__table__,
+                    GymOffer.__table__,
+                    GymOfferRedemption.__table__,
+                    ReferralIdentity.__table__,
+                    GymReferralProgram.__table__,
+                    GymReferralAttribution.__table__,
+                    GymReferralCreditReservation.__table__,
+                    GymReferralCreditLedger.__table__,
+                    PaymentRefund.__table__,
                 ],
             )
         finally:

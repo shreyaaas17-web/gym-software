@@ -67,3 +67,6 @@ uvicorn app.main:app
 For local development, run the backend from this folder with `uvicorn app.main:app --reload`, then open
 `http://127.0.0.1:8000/site/`. Scripts in `scripts/` load `.env` automatically, so
 run them from this folder too, for example `python scripts/show_schema.py`.
+
+Container setup, background workers, health probes, production release and
+backup/restore steps are documented in [DEPLOY.md](./DEPLOY.md).

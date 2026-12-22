@@ -57,3 +57,14 @@ def test_trusted_proxy_header_separates_clients():
     assert client.get("/api/v1/items", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 200
     assert client.get("/api/v1/items", headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 200
     assert client.get("/api/v1/items", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 429
+
+
+def test_key_capacity_does_not_clear_active_limits(monkeypatch):
+    monkeypatch.setattr("app.middleware.rate_limit.MAX_TRACKED_KEYS", 1)
+    limiter = RateLimitMiddleware(Starlette(), enabled=True, clock=lambda: 1_000.0)
+
+    assert limiter._hit(("default", "known-client"), 2) is None
+    assert limiter._hit(("default", "new-client"), 2) == 20
+    assert len(limiter._windows) == 1
+    assert limiter._hit(("default", "known-client"), 2) is None
+    assert limiter._hit(("default", "known-client"), 2) == 20

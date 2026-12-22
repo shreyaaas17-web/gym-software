@@ -22,13 +22,17 @@ async function startRazorpayCheckout(checkout, verifyPath = "/payments/verify/")
     name: "IMPULSO",
     description: "Membership subscription",
     order_id: checkout.order_id,
+    timeout: 1800,
     handler: async (response) => {
       try {
         const result = await post(verifyPath + encodeURIComponent(checkout.reference), response);
-        if (result.status === "succeeded") {
+        if (result.status === "succeeded" || result.status === "confirmed") {
           toast("Payment confirmed by the server 💪");
           location.hash = "#/dashboard";
           dashboard();
+        } else if (result.manual_refund_required) {
+          toast("Payment was captured, but no ticket is available. Refund review is required.", true);
+          location.hash = "#/events";
         } else {
           toast("Payment is not confirmed yet. Check again shortly.", true);
         }

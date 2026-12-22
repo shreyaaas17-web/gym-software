@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
 from pydantic import BaseModel
 import firebase_admin
@@ -59,3 +59,15 @@ def health():
         fcm_enabled=fcm_service.enabled,
         fcm_initialized=fcm_initialized,
     )
+
+
+@router.get("/live", tags=["Health"], summary="Liveness probe")
+def liveness():
+    return {"status": "ok"}
+
+
+@router.get("/ready", tags=["Health"], summary="Readiness probe")
+def readiness():
+    if not test_db_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    return {"status": "ok"}

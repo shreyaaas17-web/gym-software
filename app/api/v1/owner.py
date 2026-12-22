@@ -18,12 +18,14 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.announcements import Announcement
 from app.models.checkins import Checkin
+from app.models.financials import GymPayoutRequest
 from app.models.gyms import Gym
 from app.models.leads import GymLead
 from app.models.relationships import GymStaff, UserFavoriteGym
 from app.models.users import User
 from app.models.verifications import VerificationApplication
 from app.schemas.gyms import GymResponse
+from app.schemas.payouts import GymPayoutRequestCreate, GymPayoutRequestOut
 from app.schemas.leads import (
     GymLeadCreate,
     GymLeadListResponse,
@@ -342,3 +344,48 @@ def archive_announcement(gym_id: str, announcement_id: str, db: Session = Depend
     db.add(a)
     db.commit()
     return {"announcement_id": a.announcement_id, "status": a.status}
+
+
+@router.get(
+    "/gyms/{gym_id}/payout-requests",
+    response_model=list[GymPayoutRequestOut],
+)
+def list_gym_payout_requests(
+    gym_id: str,
+    db: Session = Depends(get_db),
+    owner: User = Depends(owner_required),
+):
+    _owned_gym(db, gym_id, owner)
+    return (
+        db.query(GymPayoutRequest)
+        .filter(GymPayoutRequest.gym_id == gym_id)
+        .order_by(GymPayoutRequest.created_at.desc())
+        .limit(100)
+        .all()
+    )
+
+
+@router.post(
+    "/gyms/{gym_id}/payout-requests",
+    response_model=GymPayoutRequestOut,
+    status_code=201,
+)
+def create_gym_payout_request(
+    gym_id: str,
+    payload: GymPayoutRequestCreate,
+    db: Session = Depends(get_db),
+    owner: User = Depends(owner_required),
+):
+    gym = _owned_gym(db, gym_id, owner)
+    payout_request = GymPayoutRequest(
+        gym_id=gym_id,
+        requested_by=owner.user_id,
+        amount=payload.amount,
+        currency=str(gym.payout_currency or "GHS").upper(),
+        note=payload.note,
+        status="pending",
+    )
+    db.add(payout_request)
+    db.commit()
+    db.refresh(payout_request)
+    return payout_request

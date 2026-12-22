@@ -67,6 +67,7 @@
     profile: null,
     aiStatus: null,
     plans: [],
+    workoutHistory: [],
     conversations: [],
     exercises: [],
     assistant: "general",
@@ -101,6 +102,19 @@
         if (lines.every((line) => itemPattern.test(line))) {
           const tag = /^\s*\d+[.)]\s/.test(lines[0]) ? "ol" : "ul";
           return `<${tag}>${lines.map((line) => `<li>${inline(line.replace(itemPattern, ""))}</li>`).join("")}</${tag}>`;
+        }
+
+        function renderWorkoutHistory() {
+          const target = $("#workoutHistoryList");
+          if (!target) return;
+          target.innerHTML = state.workoutHistory.length
+            ? state.workoutHistory.map((item) => `
+              <article class="fitness-plan">
+                <b>${esc(item.title)}</b>
+                <p>${esc(item.experience_level)} · ${esc(item.duration_minutes)} min · ${new Date(item.completed_at).toLocaleString()}</p>
+                ${item.notes ? `<p class="fitness-muted">${esc(item.notes)}</p>` : ""}
+              </article>`).join("")
+            : `<p class="fitness-muted">Completed sessions you log will appear here.</p>`;
         }
         return `<p>${lines.map((line) => inline(line)).join("<br>")}</p>`;
       })
@@ -204,7 +218,7 @@
     const summary = data.summary || {};
     return `<article class="fitness-plan">
       <h4>${esc(plan.title)}</h4>
-      <p>${esc(summary.days_per_week)} days/week · ${esc(summary.session_minutes)} min/session · ${esc(summary.split)}</p>
+      <p>${esc(summary.experience || "beginner")} · ${esc(summary.days_per_week)} days/week · ${esc(summary.session_minutes)} min/session · ${esc(summary.split)}</p>
       <details><summary>View four-week plan</summary>${weeks}</details>
       ${(data.notes || []).length ? `<p class="fitness-muted">${data.notes.map(esc).join(" ")}</p>` : ""}
       <p class="fitness-muted">${esc(data.disclaimer)}</p>
@@ -331,6 +345,13 @@
           ${ready ? "" : `<p class="fitness-note">Turn on AI data sharing in your profile to create meal plans.</p>`}
         </form>`,
       fitness: `<div class="ai-tool-row">
+          <label>Plan level
+            <select id="workoutLevel" aria-label="Workout plan level">
+              ${["beginner", "intermediate", "advanced"].map((level) =>
+                `<option value="${level}" ${level === (state.profile?.experience_level || "beginner") ? "selected" : ""}>${level}</option>`
+              ).join("")}
+            </select>
+          </label>
           <button class="btn small" id="generateWorkout" type="button" title="Built by the workout planner. No AI call is needed."><i class="fas fa-dumbbell" aria-hidden="true"></i> Generate 4-week workout</button>
           <details class="ai-details">
             <summary>Explain an exercise</summary>
@@ -358,7 +379,11 @@
       workout.onclick = async () => {
         workout.disabled = true;
         try {
-          const plan = await api("/fitness/workouts", { method: "POST", body: {}, auth: true });
+          const plan = await api("/fitness/workouts", {
+            method: "POST",
+            body: { experience_level: $("#workoutLevel")?.value || state.profile?.experience_level || "beginner" },
+            auth: true,
+          });
           state.plans.unshift(plan);
           renderPlans();
           toast("Workout plan created");
@@ -465,6 +490,21 @@
           <section class="card fitness-card">
             <h3>Saved plans</h3>
             <div id="fitnessPlanList" class="fitness-plan-list"></div>
+          </section>
+          <section class="card fitness-card">
+            <h3>Workout history</h3>
+            <form id="workoutHistoryForm" class="ai-tool-form">
+              <label>Workout<input name="title" maxlength="160" minlength="2" required placeholder="e.g. Full body session"></label>
+              <label>Level<select name="experience_level">
+                ${["beginner", "intermediate", "advanced"].map((level) =>
+                  `<option value="${level}" ${level === (state.profile?.experience_level || "beginner") ? "selected" : ""}>${level}</option>`
+                ).join("")}
+              </select></label>
+              <label>Duration (minutes)<input name="duration_minutes" type="number" min="1" max="300" required value="45"></label>
+              <label>Notes<textarea name="notes" maxlength="1000" rows="2"></textarea></label>
+              <button class="btn small" type="submit">Log completed workout</button>
+            </form>
+            <div id="workoutHistoryList" class="fitness-plan-list"></div>
           </section>
           <section class="card fitness-card" id="aiProfile">
             <h3>Fitness profile</h3>
@@ -660,6 +700,34 @@
     $("#aiDelete").onclick = deleteCurrent;
     $("#aiGoProfile").onclick = () => $("#aiProfile").scrollIntoView({ behavior: "smooth", block: "start" });
     bindProfileForm();
+    const historyForm = $("#workoutHistoryForm");
+    historyForm.onsubmit = async (event) => {
+      event.preventDefault();
+      const form = new FormData(historyForm);
+      const button = historyForm.querySelector("button[type='submit']");
+      button.disabled = true;
+      try {
+        const item = await api("/fitness/workout-history", {
+          method: "POST",
+          body: {
+            title: String(form.get("title")).trim(),
+            experience_level: form.get("experience_level"),
+            duration_minutes: Number(form.get("duration_minutes")),
+            notes: String(form.get("notes") || "").trim() || null,
+          },
+          auth: true,
+        });
+        state.workoutHistory.unshift(item);
+        renderWorkoutHistory();
+        historyForm.reset();
+        historyForm.elements.duration_minutes.value = "45";
+        toast("Workout added to your history");
+      } catch (error) {
+        toast(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    };
   }
 
   window.fitnessPage = async function fitnessPage() {
@@ -669,24 +737,26 @@
     }
     app.innerHTML = `<section class="section"><div class="loader">Loading IMPULSO AI…</div></section>`;
     try {
-      const [user, profile, aiStatus, plans, conversations, exercises] = await Promise.all([
+      const [user, profile, aiStatus, plans, conversations, exercises, workoutHistory] = await Promise.all([
         api("/auth/me", { auth: true }),
         api("/fitness/profile", { auth: true }),
         api("/fitness/ai/status", { auth: true }),
         api("/fitness/plans?limit=30", { auth: true }),
         api("/fitness/conversations?limit=100", { auth: true }),
         api("/fitness/exercises?limit=200", { auth: true }),
+        api("/fitness/workout-history?limit=30", { auth: true }),
       ]);
       if (user.role !== "gym_user") {
         app.innerHTML = `<section class="section"><div class="empty">The AI studio is available to member accounts.</div></section>`;
         return;
       }
-      Object.assign(state, { profile, aiStatus, plans, conversations, exercises });
+      Object.assign(state, { profile, aiStatus, plans, conversations, exercises, workoutHistory });
       const requested = window.impulsoAssistant;
       window.impulsoAssistant = null;
       app.innerHTML = shell();
       bindPage();
       renderPlans();
+      renderWorkoutHistory();
       setAssistant(isAssistant(requested) ? requested : state.assistant);
     } catch (error) {
       app.innerHTML = `<section class="section"><div class="empty">${esc(error.message)}</div></section>`;

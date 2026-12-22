@@ -4,13 +4,14 @@ from datetime import datetime, timezone
 from typing import Optional, Type
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.fitness_ai import AIConversation, AIMessage, FitnessPlan, FitnessProfile
+from app.models.workout_history import WorkoutHistory
 from app.models.goals import Exercise
 from app.models.users import User
 from app.schemas.fitness import (
@@ -20,6 +21,7 @@ from app.schemas.fitness import (
     DietPlanRequest,
     ExerciseGuideContent,
     ExerciseGuideRequest,
+    ExperienceLevel,
     FitnessProfileIn,
     WorkoutGenerationIn,
 )
@@ -31,6 +33,27 @@ from app.services.ai_provider import (
 )
 
 router = APIRouter(tags=["Fitness Companion"])
+
+
+class WorkoutHistoryIn(BaseModel):
+    title: str = Field(min_length=2, max_length=160)
+    experience_level: ExperienceLevel
+    duration_minutes: int = Field(ge=1, le=300)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("title")
+    @classmethod
+    def clean_title(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("title must contain at least two characters")
+        return value
+
+    @field_validator("notes")
+    @classmethod
+    def clean_notes(cls, value: str | None) -> str | None:
+        cleaned = value.strip() if value else None
+        return cleaned or None
 
 
 def _utcnow_naive() -> datetime:
@@ -567,6 +590,52 @@ def generate_workout_plan(
     db.commit()
     db.refresh(plan)
     return _plan_payload(plan)
+
+
+def _workout_history_payload(item: WorkoutHistory) -> dict:
+    return {
+        "history_id": item.history_id,
+        "title": item.title,
+        "experience_level": item.experience_level,
+        "duration_minutes": item.duration_minutes,
+        "notes": item.notes,
+        "completed_at": item.completed_at,
+    }
+
+
+@router.post("/workout-history", status_code=201)
+def record_workout(
+    payload: WorkoutHistoryIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_member),
+):
+    item = WorkoutHistory(
+        user_id=user.user_id,
+        title=payload.title,
+        experience_level=payload.experience_level,
+        duration_minutes=payload.duration_minutes,
+        notes=payload.notes,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _workout_history_payload(item)
+
+
+@router.get("/workout-history")
+def list_workout_history(
+    limit: int = Query(default=30, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_member),
+):
+    rows = (
+        db.query(WorkoutHistory)
+        .filter(WorkoutHistory.user_id == user.user_id)
+        .order_by(WorkoutHistory.completed_at.desc())
+        .limit(limit)
+        .all()
+    )
+    return [_workout_history_payload(item) for item in rows]
 
 
 @router.get("/plans")

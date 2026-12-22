@@ -31,6 +31,8 @@
 </head>
 <body data-page="home">
 
+  <a class="skip-link" href="#app">Skip to content</a>
+
   <!-- Spinner -->
   <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
     <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
@@ -83,10 +85,12 @@
                 <a href="#/gyms" class="nav-item nav-link">Gyms</a>
                 <a href="#/map" class="nav-item nav-link">Map</a>
                 <a href="#/plans" class="nav-item nav-link">Plans</a>
+                <a href="#/events" class="nav-item nav-link">Events</a>
                 <a href="#/my-gyms" class="nav-item nav-link" data-for="auth">My gyms</a>
                 <a href="#/fitness" class="nav-item nav-link" data-for="member">Fitness</a>
                 <a href="#/features" class="nav-item nav-link" data-for="admin">API tools</a>
                 <a href="#/inbox" class="nav-item nav-link" data-for="auth">Inbox</a>
+                <a href="#/support" class="nav-item nav-link" data-for="auth">Support</a>
                 <a href="#/contact" class="nav-item nav-link">Contact</a>
                 <div class="nav-btn ps-3">
                   <button class="btn-search btn btn-primary btn-md-square mt-2 mt-lg-0 mb-4 mb-lg-0 flex-shrink-0" data-bs-toggle="modal" data-bs-target="#searchModal" aria-label="Search"><i class="fas fa-search"></i></button>
@@ -121,7 +125,7 @@
   </div>
 
   <!-- Page content (home renders the hero and sections, other pages their own views) -->
-  <main id="app"></main>
+  <main id="app" tabindex="-1"></main>
 
   <!-- Footer -->
   <footer class="container-fluid bg-dark text-light footer py-5">
@@ -155,8 +159,10 @@
   <script src="features.js?v=20261217-1"></script>
   <script src="maps.js?v=20261217-1"></script>
   <script src="member.js?v=20261221-1"></script>
+  <script src="support.js?v=20261222-1"></script>
   <script src="dashboards.js?v=20261217-1"></script>
   <script src="gymflow.js?v=20261221-1"></script>
+  <script src="events.js?v=20261221-1"></script>
   <script src="shell.js?v=20261217-1"></script>
 </body>
 </html>

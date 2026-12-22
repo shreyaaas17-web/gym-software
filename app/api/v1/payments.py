@@ -1,5 +1,5 @@
 ﻿# app/api/v1/payments.py
-from typing import Optional
+from typing import Any, Optional, cast
 from fastapi import APIRouter, Depends, Request, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -21,7 +21,13 @@ from app.services.razorpay_service import RazorpayService
 from app.core.time import utc_now
 from app.schemas.invoices import InvoiceOut
 from app.services.member_onboarding import member_onboarding_status
-from app.services.gym_checkout import activate_gym_membership, is_gym_payment
+from app.services.gym_checkout import (
+    activate_gym_membership,
+    finalize_offer_payment,
+    is_gym_payment,
+)
+from app.services.gym_events import confirm_event_registration, is_event_ticket_payment
+from app.services.gym_referrals import record_razorpay_refund_event, finalize_referral_payment
 
 router = APIRouter(tags=["Payments"])
 razorpay_service = RazorpayService()
@@ -692,6 +698,13 @@ def handle_razorpay_payment_webhook(
     *, event: dict, db: Session, request: Request | None = None
 ) -> dict:
     event_name = str(event.get("event") or "")
+    if event_name in {"refund.created", "refund.processed", "refund.failed"}:
+        event_id = request.headers.get("x-razorpay-event-id") if request else None
+        return record_razorpay_refund_event(
+            event=event,
+            db=db,
+            provider_event_id=event_id,
+        )
     if event_name not in {"payment.captured", "order.paid"}:
         return {"status": "ignored", "reason": "unsupported event"}
 
@@ -752,11 +765,19 @@ def handle_razorpay_payment_webhook(
                     )
                 return {"status": "ok", "note": "reconciliation_recorded"}
 
-            if payment.status == "succeeded":
+            if payment.status in {"succeeded", "refunded"}:
                 _issue_invoice(
                     db, payment,
                     currency=str((payment.payment_metadata or {}).get("currency") or "INR"),
                 )
+                already_processed_metadata = (
+                    cast(dict[str, Any] | None, payment.payment_metadata) or {}
+                )
+                if (
+                    is_event_ticket_payment(payment)
+                    and already_processed_metadata.get("manual_refund_required")
+                ):
+                    return {"status": "ok", "note": "manual_refund_required"}
                 return {"status": "ok", "note": "already processed"}
 
             amount = int(data.get("amount") or 0)
@@ -805,7 +826,26 @@ def handle_razorpay_payment_webhook(
                 payment.net_amount = Decimal(payment.amount) - payment.fee
                 payment.succeeded_at = utc_now()
                 payment.raw_provider_payload = data
+                finalize_referral_payment(db, payment)
+                finalize_offer_payment(db, payment)
                 activate_gym_membership(db, payment)
+                return {"status": "ok"}
+
+            if is_event_ticket_payment(payment):
+                fee = Decimal(data.get("fee") or 0) / 100
+                setattr(payment, "status", "succeeded")
+                setattr(payment, "provider_payment_id", provider_payment_id)
+                setattr(payment, "fee", fee)
+                setattr(
+                    payment,
+                    "net_amount",
+                    Decimal(cast(Decimal, payment.amount)) - fee,
+                )
+                setattr(payment, "succeeded_at", utc_now())
+                setattr(payment, "raw_provider_payload", data)
+                registration = confirm_event_registration(db, payment)
+                if registration.status != "confirmed":
+                    return {"status": "ok", "note": "manual_refund_required"}
                 return {"status": "ok"}
 
             subscription = payment.subscription

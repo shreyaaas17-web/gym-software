@@ -1,5 +1,6 @@
 """Gym-specific plans, memberships, and registration decisions."""
 from uuid import uuid4
+from datetime import datetime
 
 from sqlalchemy import (
     DECIMAL,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 from app.models.types import TIMESTAMP
@@ -54,6 +56,7 @@ class GymMembership(Base, DemoDataMixin):
     payment_method = Column(String, nullable=True)
     payment_id = Column(String, nullable=True)
     status = Column(String, nullable=False, default="active")  # active | cancelled
+    cancelled_at: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
     starts_at = Column(TIMESTAMP, nullable=False)
     ends_at = Column(TIMESTAMP, nullable=False)
     created_at = Column(TIMESTAMP, server_default=func.now(), nullable=False)

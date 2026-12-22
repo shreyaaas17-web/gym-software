@@ -1,5 +1,5 @@
 from fastapi import UploadFile
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Optional, List, Dict
 from uuid import UUID
 from enum import Enum  
@@ -120,9 +120,9 @@ class GymStaffStatus(str, Enum):
 
 
 class GymStaffCreate(BaseModel):
-    user_id: str
-    role: str
-    assigned_classes: Optional[str] = None
+    user_id: str = Field(min_length=1, max_length=128)
+    role: str = Field(min_length=1, max_length=80)
+    assigned_classes: Optional[str] = Field(default=None, max_length=500)
 
 
 class GymStaffRead(BaseModel):

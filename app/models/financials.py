@@ -1,3 +1,6 @@
+from datetime import datetime
+from decimal import Decimal
+
 from sqlalchemy import (
     DECIMAL,
     Column,
@@ -17,7 +20,7 @@ from sqlalchemy import (
 from uuid import uuid4
 from sqlalchemy import func
 from app.core.database import Base
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import expression
 from app.models.types import TIMESTAMP
 
@@ -237,3 +240,43 @@ class Payout(Base):
     payment = relationship("Payment", back_populates="payout")
 
         
+class GymPayoutRequest(Base):
+    """Audit record for a gym payout request; approval never initiates a transfer."""
+
+    __tablename__ = "gym_payout_requests"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_gym_payout_requests_amount_positive"),
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected')",
+            name="ck_gym_payout_requests_status",
+        ),
+        Index("ix_gym_payout_requests_gym_status", "gym_id", "status", "created_at"),
+        Index("ix_gym_payout_requests_status_created", "status", "created_at"),
+    )
+
+    request_id: Mapped[str] = mapped_column(
+        String, primary_key=True, default=lambda: str(uuid4())
+    )
+    gym_id: Mapped[str] = mapped_column(
+        String, ForeignKey("gyms.gym_id", ondelete="CASCADE"), nullable=False
+    )
+    requested_by: Mapped[str] = mapped_column(
+        String, ForeignKey("users.user_id", ondelete="RESTRICT"), nullable=False
+    )
+    amount: Mapped[Decimal] = mapped_column(DECIMAL(12, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="pending")
+    decision_by: Mapped[str | None] = mapped_column(
+        String, ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True
+    )
+    decision_at: Mapped[datetime | None] = mapped_column(TIMESTAMP, nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        TIMESTAMP, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+

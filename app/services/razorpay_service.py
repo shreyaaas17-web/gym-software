@@ -38,20 +38,26 @@ class RazorpayService:
         amount_paise = int(amount * 100)
         if amount_paise <= 0:
             raise HTTPException(status_code=400, detail="Razorpay order amount must be positive.")
-        response = requests.post(
-            f"{RAZORPAY_BASE_URL}/orders",
-            auth=(self.key_id, self.key_secret),
-            json={
-                "amount": amount_paise,
-                "currency": "INR",
-                "receipt": receipt,
-                "notes": notes,
-            },
-            timeout=30,
-        )
+        try:
+            response = requests.post(
+                f"{RAZORPAY_BASE_URL}/orders",
+                auth=(self.key_id, self.key_secret),
+                json={
+                    "amount": amount_paise,
+                    "currency": "INR",
+                    "receipt": receipt,
+                    "notes": notes,
+                },
+                timeout=30,
+            )
+        except requests.RequestException as error:
+            raise HTTPException(status_code=502, detail="Failed to create Razorpay order.") from error
         if response.status_code not in (200, 201):
             raise HTTPException(status_code=502, detail="Failed to create Razorpay order.")
-        order = response.json()
+        try:
+            order = response.json()
+        except ValueError as error:
+            raise HTTPException(status_code=502, detail="Razorpay returned an invalid order.") from error
         if (
             not order.get("id")
             or order.get("amount") != amount_paise
@@ -87,6 +93,49 @@ class RazorpayService:
             "fees": payment.get("fee", 0) or 0,
             "metadata": payment.get("notes") or {},
         }
+
+    def fetch_order(self, order_id: str) -> dict[str, Any]:
+        self._require_credentials()
+        try:
+            response = requests.get(
+                f"{RAZORPAY_BASE_URL}/orders/{order_id}",
+                auth=(self.key_id, self.key_secret),
+                timeout=30,
+            )
+        except requests.RequestException as error:
+            raise HTTPException(status_code=502, detail="Failed to check Razorpay order.") from error
+        if response.status_code != 200:
+            raise HTTPException(status_code=502, detail="Failed to check Razorpay order.")
+        try:
+            order = response.json()
+        except ValueError as error:
+            raise HTTPException(status_code=502, detail="Razorpay returned an invalid order.") from error
+        if not isinstance(order, dict):
+            raise HTTPException(status_code=502, detail="Razorpay returned an invalid order.")
+        return order
+
+    def fetch_order_payments(self, order_id: str) -> list[dict[str, Any]]:
+        self._require_credentials()
+        try:
+            response = requests.get(
+                f"{RAZORPAY_BASE_URL}/orders/{order_id}/payments",
+                auth=(self.key_id, self.key_secret),
+                timeout=30,
+            )
+        except requests.RequestException as error:
+            raise HTTPException(status_code=502, detail="Failed to check Razorpay payments.") from error
+        if response.status_code != 200:
+            raise HTTPException(status_code=502, detail="Failed to check Razorpay payments.")
+        try:
+            payload = response.json()
+        except ValueError as error:
+            raise HTTPException(
+                status_code=502, detail="Razorpay returned invalid order payments."
+            ) from error
+        items = payload.get("items") if isinstance(payload, dict) else None
+        if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+            raise HTTPException(status_code=502, detail="Razorpay returned invalid order payments.")
+        return items
 
     def verify_webhook_signature(self, raw_body: bytes, signature: str) -> bool:
         if not self.webhook_secret or not signature:

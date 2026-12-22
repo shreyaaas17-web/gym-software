@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -15,3 +17,17 @@ def test_security_headers_present_on_api_response():
     assert "https://checkout.razorpay.com" in csp
     assert "https://api.razorpay.com" in csp
     assert "Content-Security-Policy-Report-Only" not in response.headers
+
+
+def test_health_probes_distinguish_liveness_and_database_readiness():
+    client = TestClient(app)
+    assert client.get("/api/v1/health/live").json() == {"status": "ok"}
+
+    with patch("app.api.health.test_db_connection", return_value=True):
+        ready = client.get("/api/v1/health/ready")
+    assert ready.status_code == 200
+    assert ready.json() == {"status": "ok"}
+
+    with patch("app.api.health.test_db_connection", return_value=False):
+        unavailable = client.get("/api/v1/health/ready")
+    assert unavailable.status_code == 503
