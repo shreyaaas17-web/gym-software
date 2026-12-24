@@ -744,3 +744,575 @@ label {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Global AI coach launcher and chat panel */
+.imp-ai-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 1041;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(237, 236, 232, .35);
+  border-radius: 50%;
+  background: var(--plate-red);
+  color: var(--chalk);
+  box-shadow: 0 0 24px rgba(168, 35, 43, .48), 0 8px 24px rgba(0, 0, 0, .35);
+  cursor: pointer;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+.imp-ai-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 30px rgba(168, 35, 43, .62), 0 10px 28px rgba(0, 0, 0, .4);
+}
+.imp-ai-fab:focus-visible,
+.imp-ai-close:focus-visible,
+.imp-ai-composer button:focus-visible {
+  outline: 2px solid var(--chalk);
+  outline-offset: 3px;
+}
+.imp-ai-fab svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+.imp-ai-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 92px;
+  z-index: 1040;
+  display: flex;
+  width: min(380px, calc(100vw - 32px));
+  height: min(620px, calc(100dvh - 112px));
+  min-height: 360px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--rubber-elev);
+  color: var(--chalk);
+  box-shadow: 0 18px 56px rgba(0, 0, 0, .55);
+}
+.imp-ai-panel[hidden],
+.imp-ai-gym-wrap[hidden],
+.imp-ai-gate-link[hidden] {
+  display: none !important;
+}
+.imp-ai-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.imp-ai-panel-head h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.imp-ai-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--steel);
+  font-size: 12px;
+}
+.imp-ai-status[data-state="thinking"] {
+  border-color: var(--status-warn);
+  color: var(--status-warn);
+}
+.imp-ai-status[data-state="idle"] {
+  border-color: var(--status-ok);
+  color: var(--status-ok);
+}
+.imp-ai-status[data-state="off"] {
+  border-color: var(--plate-red);
+  color: #efb4b8;
+}
+.imp-ai-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--chalk);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.imp-ai-panel-controls {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px 0;
+}
+.imp-ai-panel-controls label {
+  margin: 0;
+  color: var(--steel);
+  font-size: 12px;
+}
+.imp-ai-panel-controls select {
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  color: var(--chalk);
+}
+.imp-ai-gym-wrap {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px !important;
+}
+.imp-ai-note {
+  margin: 10px 16px 0;
+  color: var(--steel);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.imp-ai-gate-link {
+  align-self: flex-start;
+  margin: 6px 16px 0;
+  color: var(--chalk);
+  font-size: 12px;
+  text-decoration: underline;
+}
+.imp-ai-log {
+  display: flex;
+  min-height: 80px;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  overscroll-behavior: contain;
+}
+.imp-ai-message {
+  max-width: 92%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.imp-ai-message p {
+  margin: 4px 0 0;
+  color: var(--chalk);
+  white-space: pre-wrap;
+}
+.imp-ai-message.user {
+  align-self: flex-end;
+  background: var(--rubber-soft);
+}
+.imp-ai-message.assistant {
+  align-self: flex-start;
+  border-left: 2px solid var(--plate-red);
+  background: var(--rubber);
+}
+.imp-ai-error {
+  margin: 0;
+  padding: 9px 11px;
+  border-left: 2px solid var(--plate-red);
+  background: rgba(168, 35, 43, .12);
+  color: var(--chalk);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.imp-ai-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.imp-ai-composer textarea {
+  min-height: 42px;
+  max-height: 110px;
+  resize: vertical;
+  padding: 9px 10px;
+  border-radius: 5px;
+  color: var(--chalk);
+}
+.imp-ai-composer button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: var(--plate-red);
+  color: var(--chalk);
+  cursor: pointer;
+}
+.imp-ai-composer button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+.imp-ai-composer button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+/* Fitness uses the four modes as its primary page navigation */
+.ai-studio > .ai-switch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+  background: transparent;
+  box-shadow: none;
+}
+.ai-studio .ai-tab {
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+.ai-studio .ai-tab[aria-pressed="true"] {
+  border-color: var(--plate-red);
+  background: var(--rubber-soft);
+  box-shadow: inset 0 -2px 0 var(--plate-red);
+}
+.fitness-studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.fitness-studio-header h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: clamp(22px, 3vw, 30px);
+}
+.fitness-studio-header p {
+  margin: 0;
+  color: var(--steel);
+}
+.fitness-studio-header .impulso-role-tag {
+  padding: 3px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--steel);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fitness-voice-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--chalk);
+}
+.fitness-voice-toggle input {
+  width: auto;
+  accent-color: var(--plate-red);
+}
+.fitness-voice-toggle span {
+  display: grid;
+  gap: 2px;
+}
+.fitness-voice-toggle small {
+  color: var(--steel);
+  font-size: 11px;
+}
+
+/* Keep filter controls and page tabs on the dark surface system */
+.filters {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--rubber-elev);
+  box-shadow: none;
+}
+.filters input,
+.filters select {
+  min-width: 0;
+  border-color: var(--border-subtle);
+  background: var(--rubber);
+  color: var(--chalk);
+}
+.filters input::placeholder { color: var(--concrete); }
+.toggle {
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--rubber-elev);
+  box-shadow: none;
+}
+.toggle button {
+  color: var(--chalk);
+  text-transform: none;
+}
+.toggle button.on {
+  border-radius: 4px;
+  background: var(--plate-red);
+  color: var(--chalk);
+}
+
+/* Consistent gym, offer, and plan-card surfaces */
+.gym-card,
+.offer-card,
+.plan {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--rubber-elev);
+  color: var(--chalk);
+  box-shadow: none;
+}
+.gym-card {
+  display: flex;
+  height: 520px;
+  flex-direction: column;
+  padding: 16px;
+}
+.gym-card .gym-pic,
+.offer-card-pic {
+  position: relative;
+  width: calc(100% + 32px);
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  margin: -16px -16px 14px;
+  overflow: hidden;
+  background: var(--rubber-soft);
+}
+.gym-card .gym-pic img,
+.offer-card-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.gym-card .gym-pic > .chip,
+.gym-pic-price,
+.gym-pic-offer {
+  position: absolute;
+  z-index: 1;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  padding: 5px 9px;
+  border: 1px solid rgba(237, 236, 232, .24);
+  border-radius: 4px;
+  background: rgba(21, 22, 24, .88);
+  color: var(--chalk);
+  font-size: 11px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gym-card .gym-pic > .chip { top: 10px; left: 10px; }
+.gym-pic-price { top: 10px; right: 10px; }
+.gym-pic-offer { right: 10px; bottom: 10px; left: 10px; width: max-content; }
+.gym-card > h3,
+.offer-card-body > h3 {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.gym-card > h3 { margin: 0 0 6px; }
+.gym-card > p {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.gym-card .meta {
+  max-height: 54px;
+  overflow: hidden;
+}
+.gym-card .gym-eq-row {
+  max-height: 44px;
+  overflow: hidden;
+}
+.gym-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+.offer-card {
+  display: flex;
+  height: 520px;
+  flex-direction: column;
+  padding: 0;
+}
+.offer-card-pic {
+  width: 100%;
+  margin: 0;
+}
+.offer-card-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+}
+.offer-card-body > h3 { margin: 0 0 6px; }
+.offer-card-body > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.offer-gym-meta { color: var(--steel); font-size: 12px; overflow-wrap: anywhere; }
+.offer-code-row { margin-top: auto; }
+.offer-card-actions { padding-top: 10px; }
+.offer-season-tag,
+.offer-badge-big {
+  position: absolute;
+  z-index: 1;
+  max-width: calc(100% - 24px);
+  padding: 6px 9px;
+  border: 1px solid rgba(237, 236, 232, .24);
+  border-radius: 4px;
+  background: rgba(21, 22, 24, .88);
+  color: var(--chalk);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.offer-season-tag { top: 10px; left: 10px; }
+.offer-badge-big { right: 10px; bottom: 10px; }
+.offer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+}
+#offerGrid .offer-card { height: 520px; }
+#gymGrid > .gym-card,
+#featuredGyms > .gym-card,
+#mapList > .map-item {
+  height: 520px;
+}
+#gfResults .gym-card,
+#gfMember .gym-card {
+  height: auto;
+  min-height: 480px;
+}
+.plan {
+  border-top: 3px solid var(--border-subtle);
+  text-align: left;
+}
+.plan.featured { border-top-color: var(--plate-red); }
+.plan h3 { color: var(--chalk); }
+.plan ul { color: var(--steel); }
+.plan .price { color: var(--chalk); }
+.plan .price small { color: var(--steel); }
+
+/* Map cards share the same 4:3 image and non-overlapping content layout */
+.map-item {
+  gap: 0;
+  padding: 16px;
+}
+.map-item .gym-pic { margin-bottom: 12px; }
+.map-item-content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.map-item-content h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.map-item-content > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 13px;
+}
+.map-item-content .meta { max-height: 52px; margin: 8px 0; overflow: hidden; }
+.map-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.map-item-actions .btn { margin: 0; }
+
+/* Member account and membership values wrap within their grid cells */
+.dx .kv > div {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+}
+.dx .kv b {
+  min-width: 0;
+  color: var(--chalk);
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.dx-account .kv > div:nth-child(-n+2),
+.dx-account .kv > div:nth-child(-n+2) b {
+  color: var(--chalk);
+}
+
+@media (max-width: 700px) {
+  .imp-ai-fab { right: 16px; bottom: 16px; }
+  .imp-ai-panel {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .ai-studio > .ai-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fitness-studio-header { align-items: flex-start; flex-direction: column; }
+  .fitness-voice-toggle { align-self: flex-start; }
+  #mapList { grid-template-columns: minmax(0, 1fr); }
+  .dx .kv > div { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imp-ai-fab { transition: none; }
+  .imp-ai-fab:hover { transform: none; }
+}
+
+/* Gym details popup: key/value text (opening hours, equipment values) must be readable on the dark modal */
+.modal-card .kv > div {
+  color: var(--steel);
+}
+.modal-card .kv b {
+  color: var(--chalk);
+}

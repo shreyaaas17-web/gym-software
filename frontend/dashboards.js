@@ -15,7 +15,6 @@
     container.innerHTML = `
       <div class="card" style="margin-top:18px">
         <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
-          <img src="assets3d/impulso-avatar.jpg" alt="IMPULSO — AI coach" style="width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #a8232b">
           <div>
             <h3 style="margin:0">${esc(title)} <span class="chip info">Read-only</span></h3>
             <p style="margin:2px 0 0;font-size:13px">${esc(hint)}</p>

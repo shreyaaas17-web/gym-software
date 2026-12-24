@@ -10,7 +10,6 @@
       label: "Lobby",
       short: "Search, offers & chat",
       icon: "fas fa-compass",
-      roomImage: "assets3d/room-lobby.jpg",
       intro: "One AI coach for gym search, filters, offers, memberships, and everyday questions.",
       placeholder: "Ask IMPULSO (AI coach) anything",
       prompts: [
@@ -24,7 +23,6 @@
       label: "Kitchen",
       short: "Diet & meal prep",
       icon: "fas fa-utensils",
-      roomImage: "assets3d/room-kitchen.jpg",
       intro: "Meal ideas, grocery lists, and healthy swaps shaped by your allergies and preferences.",
       placeholder: "Ask IMPULSO (AI coach) about meals or swaps",
       prompts: [
@@ -38,7 +36,6 @@
       label: "Squat rack",
       short: "Training & history",
       icon: "fas fa-dumbbell",
-      roomImage: "assets3d/room-squat-rack.jpg",
       intro: "Fitness planner, exercise explainer, saved plans, and workout history.",
       placeholder: "Ask IMPULSO (AI coach) about your routine or form",
       prompts: [
@@ -52,7 +49,6 @@
       label: "Reception",
       short: "Enquiries & support",
       icon: "fas fa-concierge-bell",
-      roomImage: "assets3d/room-reception.jpg",
       intro: "Gym enquiries, renewals, invoices, cancellation questions, and support.",
       placeholder: "Ask IMPULSO (AI coach) about gyms, plans or support",
       prompts: [
@@ -91,19 +87,9 @@
     messages: [],
     pending: false,
     loading: false,
-    avatarGender: (() => {
-      try { return localStorage.getItem("impulso_avatar_gender") === "female" ? "female" : "male"; }
-      catch { return "male"; }
-    })(),
     speakReplies: false,
     coachState: "idle",
   };
-
-  function avatarSrc() {
-    return state.avatarGender === "female"
-      ? "assets3d/impulso-avatar-female.jpg"
-      : "assets3d/impulso-avatar.jpg";
-  }
 
   function setCoachState(next) {
     state.coachState = next;
@@ -114,7 +100,7 @@
       listening: "Listening",
       thinking: "Thinking…",
       speaking: "Speaking",
-      off: "AI off / consent needed",
+      off: "AI off, consent needed",
     };
     pill.textContent = labels[next] || "Idle";
     pill.dataset.state = next;
@@ -519,32 +505,8 @@
   }
 
   function shell() {
-    const mode = MODES[state.assistant] || MODES.lobby;
     return `
       <section class="section ai-studio">
-        <div class="impulso-hero-bar" id="impulsoRoomBackdrop" style="background-image: linear-gradient(120deg, rgba(21, 22, 24, 0.90), rgba(21, 22, 24, 0.72)), url('${mode.roomImage}');">
-          <div class="impulso-avatar-wrap">
-            <img id="impulsoAvatarImg" src="${avatarSrc()}" alt="IMPULSO — AI coach avatar placeholder" class="impulso-avatar-img" loading="eager" />
-            <span class="impulso-avatar-badge">AI coach</span>
-          </div>
-          <div class="impulso-hero-copy">
-            <h2>${ASSISTANT_NAME} <span class="impulso-role-tag">AI coach</span> <span id="impulsoCoachState" class="impulso-state-pill" data-state="${consented() && state.aiStatus?.configured ? "idle" : "off"}">${consented() && state.aiStatus?.configured ? "Idle" : "AI off / consent needed"}</span></h2>
-            <p class="sub" style="margin:0 0 10px;color:#b8bec5">One AI coach across four modes: Lobby, Kitchen, Squat rack, and Reception. Your profile is shared only after you consent.</p>
-            <div class="impulso-coach-controls">
-              <label class="imp-inline-ctl">Avatar
-                <select id="impulsoAvatarSelect" aria-label="IMPULSO avatar preference">
-                  <option value="male"${state.avatarGender === "male" ? " selected" : ""}>Male (Avaturn placeholder)</option>
-                  <option value="female"${state.avatarGender === "female" ? " selected" : ""}>Female (Avaturn placeholder)</option>
-                </select>
-              </label>
-              <label class="imp-inline-ctl">
-                <input type="checkbox" id="impulsoSpeakToggle"${state.speakReplies ? " checked" : ""} />
-                <span>Speak replies (voice off by default)</span>
-              </label>
-            </div>
-          </div>
-        </div>
-        ${showBanner()}
         <div class="ai-switch" role="group" aria-label="Choose an IMPULSO mode">
           ${Object.entries(MODES).map(([id, meta]) => `
             <button type="button" class="ai-tab" data-assistant="${id}" aria-pressed="false">
@@ -552,6 +514,19 @@
               <span><b>${esc(meta.label)}</b><small>${esc(meta.short)}</small></span>
             </button>`).join("")}
         </div>
+        <header class="fitness-studio-header">
+          <div>
+            <h2>${ASSISTANT_NAME} <span class="impulso-role-tag">AI coach</span>
+              <span id="impulsoCoachState" class="impulso-state-pill" data-state="${consented() && state.aiStatus?.configured ? "idle" : "off"}">${consented() && state.aiStatus?.configured ? "Idle" : "AI off, consent needed"}</span>
+            </h2>
+            <p>One AI coach across four modes. Your profile is shared only after you consent.</p>
+          </div>
+          <label class="fitness-voice-toggle">
+            <input type="checkbox" id="impulsoSpeakToggle"${state.speakReplies ? " checked" : ""} />
+            <span>Speak replies <small>Voice off by default</small></span>
+          </label>
+        </header>
+        ${showBanner()}
         <div class="ai-workspace">
           <aside class="ai-rail" aria-label="Chats">
             <button type="button" class="btn small block" id="aiNew"><i class="fas fa-plus" aria-hidden="true"></i> New chat</button>
@@ -615,10 +590,6 @@
     document.querySelectorAll("[data-assistant]").forEach((tab) => {
       tab.setAttribute("aria-pressed", String(tab.dataset.assistant === id));
     });
-    const backdrop = $("#impulsoRoomBackdrop");
-    if (backdrop && MODES[id]) {
-      backdrop.style.backgroundImage = `linear-gradient(120deg, rgba(12, 24, 68, 0.88), rgba(15, 18, 28, 0.78)), url('${MODES[id].roomImage}')`;
-    }
     renderStage();
     renderTools();
     renderRail();
@@ -792,18 +763,6 @@
         setCoachState(input.value.trim() ? "listening" : "idle");
       }
     });
-    const avatarSel = $("#impulsoAvatarSelect");
-    if (avatarSel) {
-      avatarSel.onchange = () => {
-        state.avatarGender = avatarSel.value === "female" ? "female" : "male";
-        try { localStorage.setItem("impulso_avatar_gender", state.avatarGender); } catch { /* ignore */ }
-        const img = $("#impulsoAvatarImg");
-        if (img) {
-          img.onerror = () => { img.src = "assets3d/impulso-avatar.jpg"; };
-          img.src = avatarSrc();
-        }
-      };
-    }
     const speakToggle = $("#impulsoSpeakToggle");
     if (speakToggle) {
       speakToggle.onchange = () => {
