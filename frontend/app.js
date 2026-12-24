@@ -528,4 +528,4 @@ $("#burger").onclick = () => $("#navbarCollapse").classList.toggle("open");
 $("#year").textContent = new Date().getFullYear();
 window.addEventListener("hashchange", router);
 renderNav();
-router();
+document.addEventListener("DOMContentLoaded", router, { once: true });
