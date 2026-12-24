@@ -101,7 +101,6 @@ function initLazyHomeHero3D() {
   if (!stage || !poster) return;
 
   let disposed = false;
-  let idleId = null;
   let disposeStage = null;
   let started = false;
 
@@ -120,10 +119,6 @@ function initLazyHomeHero3D() {
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
-    if (idleId !== null) {
-      if (window.cancelIdleCallback) window.cancelIdleCallback(idleId);
-      idleId = null;
-    }
     observer?.disconnect();
     disposeStage?.();
   };
@@ -178,28 +173,13 @@ function initLazyHomeHero3D() {
     }
   };
 
-  const scheduleLoad = () => {
-    if (disposed || started) return;
-    const run = () => {
-      idleId = null;
-      void loadScene();
-    };
-    if (window.requestIdleCallback) {
-      idleId = window.requestIdleCallback(run, { timeout: 1500 });
-    } else {
-      idleId = window.setTimeout(run, 1500);
-    }
-  };
-
   if ("IntersectionObserver" in window) {
     const viewportObserver = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         viewportObserver.disconnect();
-        scheduleLoad();
+        void loadScene();
       }
-    }, { rootMargin: "100px" });
+    }, { rootMargin: "200px" });
     viewportObserver.observe(stage);
-  } else {
-    scheduleLoad();
   }
 }
