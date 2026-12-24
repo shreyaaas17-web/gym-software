@@ -135,6 +135,19 @@ function initLazyHomeHero3D() {
     started = true;
 
     try {
+      if (!poster.complete) {
+        await new Promise((resolve) => {
+          poster.addEventListener("load", resolve, { once: true });
+          poster.addEventListener("error", resolve, { once: true });
+        });
+      }
+
+      if (disposed || !poster.naturalWidth) return;
+
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (disposed) return;
+
       const bundleUrl = new URL(
         "dist3d/impulso3d.bundle.js?v=20261224-ui4",
         document.baseURI,
