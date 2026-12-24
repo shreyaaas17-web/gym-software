@@ -182,5 +182,11 @@ Phase 0 is complete. Main commit `70eb1ab` passed CI run #31, including lint, mi
 
 - Added a non-root Python 3.13 image, local Compose services for PostgreSQL, one-shot migration, API and both background workers, plus API and worker health checks.
 - Added `/api/v1/health/live` and `/api/v1/health/ready`; kept the existing health response compatible. `.env.example` documents local Compose DB variables and optional Brevo settings; `.dockerignore` excludes `.env`.
+- Added migration `f3b9c1d4e7a2` on 2026-12-22 for AI coach modes and gym scope.
 - `DEPLOY.md` recommends Azure Container Apps with PostgreSQL Flexible Server and documents worker operation, release/migration order, probes, backups and isolated restore. No deployment or production data access was performed.
-- Verification: Ruff passes; pytest passes (155 tests); the Mypy baseline passes with 696 diagnostics across 146 files; Alembic reports one head (`e20a7f4b6c91`). Docker CLI is unavailable locally; CI runs #51 and #52 passed Compose validation, image build, lint, migrations/tests, legacy upgrade, and typecheck. No deployment or production data access was performed.
+- Verification: Ruff passes; pytest passes (155 tests); the Mypy baseline passes with 696 diagnostics across 146 files; Alembic reports one head (`f3b9c1d4e7a2`). Docker CLI is unavailable locally; CI runs #51 and #52 passed Compose validation, image build, lint, migrations/tests, legacy upgrade, and typecheck. No deployment or production data access was performed.
+
+## 3D homepage hero (2026-12-24)
+
+- Mobile Lighthouse, three-run medians on the same build: before viewport-triggered loading, hero enabled scored Performance 36, Accessibility 96, LCP 8,261 ms, TBT 711 ms; blocking the 3D bundle and HDR scored 48, 95, 8,196 ms, and 292 ms.
+- After switching to a 200px `IntersectionObserver` margin, hero enabled scored 49, Accessibility 96, LCP 8,706 ms, TBT 869 ms; with the bundle and HDR blocked it scored 45, 95, 8,197 ms, and 370 ms. The repeated measurements are noisy; no further 3D cost reduction was triggered by the >10-point rule.

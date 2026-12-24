@@ -1,0 +1,1318 @@
+/* IMPULSO design system — early-morning strength gym aesthetic.
+   Palette: rubber #151618, concrete #8B8D8F, chalk #EDECE8, steel #B8BEC5, plate red #A8232B.
+   Blue, yellow, and green reserved for status indicators only.
+   Typography: Archivo (wide headings, sentence case). */
+
+:root {
+  --rubber: #151618;
+  --rubber-elev: #1d1f23;
+  --rubber-soft: #26292e;
+  --concrete: #8b8d8f;
+  --chalk: #edece8;
+  --steel: #b8bec5;
+  --plate-red: #a8232b;
+  --plate-red-hover: #8f1d24;
+  --border-subtle: rgba(184, 190, 197, 0.18);
+  --status-info: #3b82f6;
+  --status-warn: #d99b18;
+  --status-ok: #2e8b57;
+  --status-err: #b83232;
+}
+
+html,
+body {
+  font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--rubber);
+  color: var(--chalk);
+}
+
+h1, h2, h3, h4, h5, h6,
+.display-4, .display-5, .navbar-brand h1, .navbar-brand-2 h1 {
+  font-family: "Archivo", sans-serif;
+  font-variation-settings: "wdth" 118;
+  letter-spacing: -0.015em;
+  text-transform: none;
+}
+
+/* Header & top strip */
+.header-top,
+.header-top .nav-bar,
+.header-top .topbar {
+  background: var(--rubber);
+  border-color: var(--border-subtle);
+}
+
+.header-top .navbar-brand h1,
+.header-top .navbar-brand-2 h1 {
+  color: var(--chalk) !important;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.header-top .nav-link {
+  color: var(--steel) !important;
+  font-weight: 500;
+}
+
+.header-top .nav-link:hover,
+.header-top .nav-link.active {
+  color: var(--chalk) !important;
+}
+
+.btn-primary,
+.btn:not(.ghost):not(.ai-prompt):not(.ai-convo):not(.ai-tab):not(.ai-tile):not(.quick-chip) {
+  background-color: var(--plate-red);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+}
+
+.btn-primary:hover,
+.btn:not(.ghost):not(.ai-prompt):not(.ai-convo):not(.ai-tab):not(.ai-tile):not(.quick-chip):hover {
+  background-color: var(--plate-red-hover);
+  border-color: var(--plate-red-hover);
+  color: var(--chalk);
+}
+
+.btn.ghost {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--chalk);
+}
+
+.btn.ghost:hover {
+  border-color: var(--steel);
+  color: var(--chalk);
+}
+
+/* Subtle top status bar (replaces festive/snow strip) */
+.imp-topbar-strip {
+  background: #101113;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--steel);
+  font-size: 13px;
+  padding: 7px 0;
+}
+.imp-topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.imp-topbar-quote {
+  color: var(--chalk);
+  opacity: 0.86;
+  font-size: 13px;
+}
+.imp-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--rubber-elev);
+  color: var(--steel);
+  font-size: 12px;
+  cursor: pointer;
+}
+.imp-toggle-btn[aria-pressed="true"] {
+  border-color: var(--steel);
+  color: var(--chalk);
+}
+
+/* Early-morning strength gym hero (poster first, optional GLB stage) */
+.imp-hero {
+  position: relative;
+  min-height: min(76vh, 680px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: var(--rubber);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.imp-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.imp-hero-poster[hidden] {
+  display: none;
+}
+.imp-hero-poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(calc(1 + var(--hero-scroll, 0) * 0.04));
+  transform-origin: center;
+  will-change: transform;
+  filter: brightness(0.76) contrast(1.06);
+}
+.imp-hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.imp-hero-media.is-3d-active .imp-hero-canvas {
+  pointer-events: auto;
+  cursor: grab;
+}
+.imp-hero-media.is-3d-active .imp-hero-canvas:active {
+  cursor: grabbing;
+}
+.imp-hero-toggle {
+  position: absolute;
+  z-index: 3;
+  top: 24px;
+  right: max(24px, calc((100vw - 1180px) / 2));
+}
+.imp-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    rgba(21, 22, 24, 0.94) 0%,
+    rgba(21, 22, 24, 0.54) 48%,
+    rgba(21, 22, 24, 0.25) 100%
+  );
+  pointer-events: none;
+}
+.imp-hero-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 56px 24px 52px;
+}
+.imp-hero-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: none;
+  color: var(--steel);
+  margin-bottom: 12px;
+}
+.imp-hero-content h1 {
+  font-size: clamp(2.1rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 1.06;
+  color: var(--chalk);
+  max-width: 16ch;
+  margin: 0 0 16px;
+}
+.imp-hero-sub {
+  color: var(--steel);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  max-width: 56ch;
+  margin: 0 0 24px;
+  line-height: 1.55;
+}
+.imp-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.imp-hero-quote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--plate-red);
+  color: var(--chalk);
+  font-size: 0.95rem;
+  opacity: 0.88;
+}
+
+/* Cards, surfaces, inputs */
+.card,
+.section .card,
+.fitness-card,
+.ai-stage,
+.ai-rail {
+  background: var(--rubber-elev);
+  border: 1px solid var(--border-subtle);
+  color: var(--chalk);
+}
+.section {
+  background: var(--rubber);
+  color: var(--chalk);
+}
+.section .sub,
+.fitness-muted,
+.card p {
+  color: var(--steel);
+}
+input, select, textarea {
+  background: var(--rubber);
+  color: var(--chalk);
+  border: 1px solid var(--border-subtle);
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--plate-red);
+  outline-offset: 1px;
+  border-color: var(--plate-red);
+}
+
+/* Quick filter chips (neutral steel/chalk, plate-red active) */
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 20px;
+}
+.quick-chip {
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--rubber-elev);
+  color: var(--steel);
+  font-size: 13px;
+  cursor: pointer;
+}
+.quick-chip.on {
+  background: var(--plate-red);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+}
+
+/* Status chips only use blue / yellow / green / red */
+.chip {
+  background: var(--rubber-soft);
+  color: var(--steel);
+  border: 1px solid var(--border-subtle);
+}
+.chip.ok {
+  background: rgba(46, 139, 87, 0.18);
+  border-color: rgba(46, 139, 87, 0.48);
+  color: #a7e3be;
+}
+.chip.warn {
+  background: rgba(217, 155, 24, 0.18);
+  border-color: rgba(217, 155, 24, 0.48);
+  color: #f4d28b;
+}
+.chip.info {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.44);
+  color: #b7d3fc;
+}
+.chip.hot {
+  background: rgba(168, 35, 43, 0.2);
+  border-color: rgba(168, 35, 43, 0.55);
+  color: #f2b7bb;
+}
+
+/* Styled dialogs replacing browser prompt() / confirm() */
+.imp-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 11, 13, 0.78);
+}
+.imp-dialog {
+  width: 100%;
+  max-width: 440px;
+  background: var(--rubber-elev);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 22px 24px;
+  color: var(--chalk);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+.imp-dialog-title {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+  color: var(--chalk);
+}
+.imp-dialog-body {
+  margin: 0 0 16px;
+  color: var(--steel);
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+.imp-dialog-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+.imp-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.imp-danger {
+  background: #9f1d25 !important;
+  border-color: #9f1d25 !important;
+}
+
+/* Daily quote footer line on login / loading */
+.imp-quote-line {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--plate-red);
+  color: var(--steel);
+  font-size: 0.9rem;
+}
+
+/* Footer */
+footer.footer {
+  background: #101113 !important;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--steel);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .imp-hero-poster {
+    transform: none !important;
+    will-change: auto;
+  }
+  @media (max-width: 576px) {
+    .imp-hero-toggle {
+      top: 16px;
+      right: 16px;
+    }
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .imp-hero {
+    min-height: 460px;
+  }
+  .imp-hero-content {
+    padding: 36px 16px 32px;
+  }
+  .imp-topbar-inner {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+:root {
+  --bs-primary: var(--plate-red);
+  --bs-dark: var(--rubber);
+  --accent: var(--plate-red);
+  --navy: var(--rubber);
+  --gray: var(--concrete);
+  --line: var(--border-subtle);
+  --ok: var(--status-ok);
+  --danger: var(--status-err);
+  --gold: var(--status-warn);
+  --bs-body-bg: var(--rubber);
+  --bs-body-color: var(--chalk);
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  background: var(--rubber);
+  color: var(--chalk);
+  font-family: "Archivo", sans-serif;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+.btn {
+  font-family: "Archivo", sans-serif;
+  text-transform: none !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.dx-stat b,
+.ai-tab b,
+.ai-empty h3 {
+  color: var(--chalk);
+  font-family: "Archivo", sans-serif;
+  font-variation-settings: "wdth" 118;
+  text-transform: none !important;
+}
+
+.header-top,
+.header-top .nav-bar,
+.header-top .topbar,
+.footer,
+.footer.footer {
+  background: var(--rubber) !important;
+  color: var(--steel);
+}
+
+.header-top .navbar-brand h1,
+.header-top .navbar-brand-2 h1,
+.text-primary,
+.header-top .nav-link.active {
+  color: var(--plate-red) !important;
+}
+
+.header-top .nav-link,
+.header-top .text-muted,
+.sub,
+.fitness-muted,
+.card p,
+.dx-stat span,
+.kv > div,
+.ai-stage-head p,
+.ai-tab small {
+  color: var(--steel);
+}
+
+.btn,
+.btn-primary,
+.btn:not(.btn-search):not(.btn-light):not(.btn-dark):not(.ghost):not(.ai-prompt):not(.ai-convo):not(.ai-tab):not(.ai-tile):not(.quick-chip) {
+  background: var(--plate-red);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+  border-radius: 4px;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn:hover,
+.btn-primary:hover {
+  background: var(--plate-red-hover);
+  border-color: var(--plate-red-hover);
+  color: var(--chalk);
+}
+
+.btn.ghost,
+.btn-light,
+.btn-dark {
+  background: transparent !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--chalk) !important;
+}
+
+.btn.ghost:hover,
+.btn-light:hover,
+.btn-dark:hover {
+  background: var(--rubber-soft) !important;
+  border-color: var(--steel) !important;
+}
+
+.section,
+#app > .auth-wrap {
+  max-width: none;
+  background: var(--rubber);
+  color: var(--chalk);
+}
+
+.section > h2,
+.section .sub {
+  text-transform: none;
+}
+
+.imp-home-section {
+  padding: clamp(40px, 6vw, 76px) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.imp-section-head {
+  max-width: 720px;
+  margin-bottom: 28px;
+}
+
+.imp-section-head h2 {
+  margin: 0 0 10px;
+  font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+}
+
+.imp-home-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.imp-home-links .card {
+  display: block;
+  min-height: 140px;
+  text-decoration: none;
+}
+
+.imp-home-links .card:hover {
+  border-color: var(--steel);
+  transform: translateY(-2px);
+}
+
+.card,
+.section .card,
+.fitness-card,
+.ai-stage,
+.ai-rail,
+.dx-hero,
+.dx-stat,
+.fitness-plan,
+.ai-switch,
+.ai-workspace,
+.auth-card {
+  background: var(--rubber-elev);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  box-shadow: none;
+  color: var(--chalk);
+}
+
+.card:hover {
+  box-shadow: none;
+}
+
+.gym-thumb,
+.avatar,
+.ai-stage-icon,
+.ai-empty-icon {
+  background: var(--rubber-soft);
+  color: var(--chalk);
+}
+
+.chip {
+  background: var(--rubber-soft);
+  border: 1px solid var(--border-subtle);
+  color: var(--steel);
+}
+
+.chip.hot,
+.gf-badge.wait {
+  background: rgba(168, 35, 43, 0.18);
+  color: #efb4b8;
+}
+
+.chip.ok,
+.gf-badge.ok {
+  background: rgba(46, 139, 87, 0.18);
+  color: #a7e3be;
+}
+
+.chip.warn,
+.gf-badge.wait {
+  border-color: rgba(217, 155, 24, 0.48);
+}
+
+.chip.info {
+  background: rgba(59, 130, 246, 0.16);
+  color: #b7d3fc;
+}
+
+.fitness-banner,
+.ai-rail {
+  background: var(--rubber-elev);
+  border-color: var(--border-subtle);
+  color: var(--chalk);
+}
+
+.fitness-banner.warning,
+.fitness-banner.success {
+  border-left-color: var(--status-warn);
+  background: var(--rubber-elev);
+}
+
+.ai-tab,
+.ai-convo,
+.ai-prompt,
+.ai-tile,
+.ai-link {
+  background: var(--rubber-elev);
+  border-color: var(--border-subtle);
+  color: var(--chalk);
+}
+
+.ai-tab[aria-pressed="true"],
+.ai-convo.on,
+.ai-msg.user .ai-bubble {
+  background: var(--rubber-soft);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+}
+
+.ai-tab i,
+.ai-stage-icon,
+.ai-avatar,
+.ai-empty-icon {
+  background: var(--rubber-soft);
+  color: var(--plate-red);
+}
+
+.ai-bubble,
+.ai-msg.assistant .ai-bubble {
+  background: var(--rubber-soft);
+  border-color: var(--plate-red);
+  color: var(--chalk);
+}
+
+.ai-prose,
+.ai-status,
+.ai-prose ul,
+.ai-prose ol,
+.ai-empty > p,
+.ai-tile span {
+  color: var(--steel);
+}
+
+.auth-wrap {
+  background: var(--rubber) !important;
+}
+
+.auth-card {
+  border-top: 3px solid var(--plate-red);
+}
+
+input,
+select,
+textarea {
+  background: var(--rubber);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--chalk);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--concrete);
+}
+
+label {
+  color: var(--steel);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.imp-dialog,
+.modal-card,
+.modal-content {
+  background: var(--rubber-elev);
+  border-color: var(--border-subtle);
+  color: var(--chalk);
+}
+
+.imp-danger {
+  background: var(--plate-red) !important;
+  border-color: var(--plate-red) !important;
+}
+
+.selected {
+  outline: 2px solid var(--plate-red);
+  outline-offset: 2px;
+}
+
+.offer-card,
+.gym-card {
+  background: var(--rubber-elev);
+  border: 1px solid var(--border-subtle);
+  color: var(--chalk);
+}
+
+.offer-card-body,
+.gym-card-foot {
+  color: var(--steel);
+}
+
+.pager,
+.empty,
+.fitness-note {
+  color: var(--steel);
+}
+
+#searchModal .modal-body {
+  background: linear-gradient(135deg, var(--rubber), var(--rubber-soft)) !important;
+}
+
+@media (max-width: 700px) {
+  .imp-home-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Global AI coach launcher and chat panel */
+.imp-ai-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 1041;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(237, 236, 232, .35);
+  border-radius: 50%;
+  background: var(--plate-red);
+  color: var(--chalk);
+  box-shadow: 0 0 24px rgba(168, 35, 43, .48), 0 8px 24px rgba(0, 0, 0, .35);
+  cursor: pointer;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+.imp-ai-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 30px rgba(168, 35, 43, .62), 0 10px 28px rgba(0, 0, 0, .4);
+}
+.imp-ai-fab:focus-visible,
+.imp-ai-close:focus-visible,
+.imp-ai-composer button:focus-visible {
+  outline: 2px solid var(--chalk);
+  outline-offset: 3px;
+}
+.imp-ai-fab svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+.imp-ai-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 92px;
+  z-index: 1040;
+  display: flex;
+  width: min(380px, calc(100vw - 32px));
+  height: min(620px, calc(100dvh - 112px));
+  min-height: 360px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--rubber-elev);
+  color: var(--chalk);
+  box-shadow: 0 18px 56px rgba(0, 0, 0, .55);
+}
+.imp-ai-panel[hidden],
+.imp-ai-gym-wrap[hidden],
+.imp-ai-gate-link[hidden] {
+  display: none !important;
+}
+.imp-ai-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.imp-ai-panel-head h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.imp-ai-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--steel);
+  font-size: 12px;
+}
+.imp-ai-status[data-state="thinking"] {
+  border-color: var(--status-warn);
+  color: var(--status-warn);
+}
+.imp-ai-status[data-state="idle"] {
+  border-color: var(--status-ok);
+  color: var(--status-ok);
+}
+.imp-ai-status[data-state="off"] {
+  border-color: var(--plate-red);
+  color: #efb4b8;
+}
+.imp-ai-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--chalk);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.imp-ai-panel-controls {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px 0;
+}
+.imp-ai-panel-controls label {
+  margin: 0;
+  color: var(--steel);
+  font-size: 12px;
+}
+.imp-ai-panel-controls select {
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  color: var(--chalk);
+}
+.imp-ai-gym-wrap {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px !important;
+}
+.imp-ai-note {
+  margin: 10px 16px 0;
+  color: var(--steel);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.imp-ai-gate-link {
+  align-self: flex-start;
+  margin: 6px 16px 0;
+  color: var(--chalk);
+  font-size: 12px;
+  text-decoration: underline;
+}
+.imp-ai-log {
+  display: flex;
+  min-height: 80px;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  overscroll-behavior: contain;
+}
+.imp-ai-message {
+  max-width: 92%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.imp-ai-message p {
+  margin: 4px 0 0;
+  color: var(--chalk);
+  white-space: pre-wrap;
+}
+.imp-ai-message.user {
+  align-self: flex-end;
+  background: var(--rubber-soft);
+}
+.imp-ai-message.assistant {
+  align-self: flex-start;
+  border-left: 2px solid var(--plate-red);
+  background: var(--rubber);
+}
+.imp-ai-error {
+  margin: 0;
+  padding: 9px 11px;
+  border-left: 2px solid var(--plate-red);
+  background: rgba(168, 35, 43, .12);
+  color: var(--chalk);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.imp-ai-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.imp-ai-composer textarea {
+  min-height: 42px;
+  max-height: 110px;
+  resize: vertical;
+  padding: 9px 10px;
+  border-radius: 5px;
+  color: var(--chalk);
+}
+.imp-ai-composer button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: var(--plate-red);
+  color: var(--chalk);
+  cursor: pointer;
+}
+.imp-ai-composer button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+.imp-ai-composer button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+/* Fitness uses the four modes as its primary page navigation */
+.ai-studio > .ai-switch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+  background: transparent;
+  box-shadow: none;
+}
+.ai-studio .ai-tab {
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+.ai-studio .ai-tab[aria-pressed="true"] {
+  border-color: var(--plate-red);
+  background: var(--rubber-soft);
+  box-shadow: inset 0 -2px 0 var(--plate-red);
+}
+.fitness-studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.fitness-studio-header h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: clamp(22px, 3vw, 30px);
+}
+.fitness-studio-header p {
+  margin: 0;
+  color: var(--steel);
+}
+.fitness-studio-header .impulso-role-tag {
+  padding: 3px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--steel);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fitness-voice-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--chalk);
+}
+.fitness-voice-toggle input {
+  width: auto;
+  accent-color: var(--plate-red);
+}
+.fitness-voice-toggle span {
+  display: grid;
+  gap: 2px;
+}
+.fitness-voice-toggle small {
+  color: var(--steel);
+  font-size: 11px;
+}
+
+/* Keep filter controls and page tabs on the dark surface system */
+.filters {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--rubber-elev);
+  box-shadow: none;
+}
+.filters input,
+.filters select {
+  min-width: 0;
+  border-color: var(--border-subtle);
+  background: var(--rubber);
+  color: var(--chalk);
+}
+.filters input::placeholder { color: var(--concrete); }
+.toggle {
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--rubber-elev);
+  box-shadow: none;
+}
+.toggle button {
+  color: var(--chalk);
+  text-transform: none;
+}
+.toggle button.on {
+  border-radius: 4px;
+  background: var(--plate-red);
+  color: var(--chalk);
+}
+
+/* Consistent gym, offer, and plan-card surfaces */
+.gym-card,
+.offer-card,
+.plan {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--rubber-elev);
+  color: var(--chalk);
+  box-shadow: none;
+}
+.gym-card {
+  display: flex;
+  height: 520px;
+  flex-direction: column;
+  padding: 16px;
+}
+.gym-card .gym-pic,
+.offer-card-pic {
+  position: relative;
+  width: calc(100% + 32px);
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  margin: -16px -16px 14px;
+  overflow: hidden;
+  background: var(--rubber-soft);
+}
+.gym-card .gym-pic img,
+.offer-card-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.gym-card .gym-pic > .chip,
+.gym-pic-price,
+.gym-pic-offer {
+  position: absolute;
+  z-index: 1;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  padding: 5px 9px;
+  border: 1px solid rgba(237, 236, 232, .24);
+  border-radius: 4px;
+  background: rgba(21, 22, 24, .88);
+  color: var(--chalk);
+  font-size: 11px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gym-card .gym-pic > .chip { top: 10px; left: 10px; }
+.gym-pic-price { top: 10px; right: 10px; }
+.gym-pic-offer { right: 10px; bottom: 10px; left: 10px; width: max-content; }
+.gym-card > h3,
+.offer-card-body > h3 {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.gym-card > h3 { margin: 0 0 6px; }
+.gym-card > p {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.gym-card .meta {
+  max-height: 54px;
+  overflow: hidden;
+}
+.gym-card .gym-eq-row {
+  max-height: 44px;
+  overflow: hidden;
+}
+.gym-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+.offer-card {
+  display: flex;
+  height: 520px;
+  flex-direction: column;
+  padding: 0;
+}
+.offer-card-pic {
+  width: 100%;
+  margin: 0;
+}
+.offer-card-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+}
+.offer-card-body > h3 { margin: 0 0 6px; }
+.offer-card-body > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.offer-gym-meta { color: var(--steel); font-size: 12px; overflow-wrap: anywhere; }
+.offer-code-row { margin-top: auto; }
+.offer-card-actions { padding-top: 10px; }
+.offer-season-tag,
+.offer-badge-big {
+  position: absolute;
+  z-index: 1;
+  max-width: calc(100% - 24px);
+  padding: 6px 9px;
+  border: 1px solid rgba(237, 236, 232, .24);
+  border-radius: 4px;
+  background: rgba(21, 22, 24, .88);
+  color: var(--chalk);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.offer-season-tag { top: 10px; left: 10px; }
+.offer-badge-big { right: 10px; bottom: 10px; }
+.offer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+}
+#offerGrid .offer-card { height: 520px; }
+#gymGrid > .gym-card,
+#featuredGyms > .gym-card,
+#mapList > .map-item {
+  height: 520px;
+}
+#gfResults .gym-card,
+#gfMember .gym-card {
+  height: auto;
+  min-height: 480px;
+}
+.plan {
+  border-top: 3px solid var(--border-subtle);
+  text-align: left;
+}
+.plan.featured { border-top-color: var(--plate-red); }
+.plan h3 { color: var(--chalk); }
+.plan ul { color: var(--steel); }
+.plan .price { color: var(--chalk); }
+.plan .price small { color: var(--steel); }
+
+/* Map cards share the same 4:3 image and non-overlapping content layout */
+.map-item {
+  gap: 0;
+  padding: 16px;
+}
+.map-item .gym-pic { margin-bottom: 12px; }
+.map-item-content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.map-item-content h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.map-item-content > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 13px;
+}
+.map-item-content .meta { max-height: 52px; margin: 8px 0; overflow: hidden; }
+.map-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.map-item-actions .btn { margin: 0; }
+
+/* Member account and membership values wrap within their grid cells */
+.dx .kv > div {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+}
+.dx .kv b {
+  min-width: 0;
+  color: var(--chalk);
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.dx-account .kv > div:nth-child(-n+2),
+.dx-account .kv > div:nth-child(-n+2) b {
+  color: var(--chalk);
+}
+
+@media (max-width: 700px) {
+  .imp-ai-fab { right: 16px; bottom: 16px; }
+  .imp-ai-panel {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .ai-studio > .ai-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fitness-studio-header { align-items: flex-start; flex-direction: column; }
+  .fitness-voice-toggle { align-self: flex-start; }
+  #mapList { grid-template-columns: minmax(0, 1fr); }
+  .dx .kv > div { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imp-ai-fab { transition: none; }
+  .imp-ai-fab:hover { transform: none; }
+}
+
+/* Gym details popup: key/value text (opening hours, equipment values) must be readable on the dark modal */
+.modal-card .kv > div {
+  color: var(--steel);
+}
+.modal-card .kv b {
+  color: var(--chalk);
+}

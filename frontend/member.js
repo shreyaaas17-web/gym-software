@@ -27,7 +27,7 @@ async function startRazorpayCheckout(checkout, verifyPath = "/payments/verify/")
       try {
         const result = await post(verifyPath + encodeURIComponent(checkout.reference), response);
         if (result.status === "succeeded" || result.status === "confirmed") {
-          toast("Payment confirmed by the server 💪");
+          toast("Payment confirmed by the server");
           location.hash = "#/dashboard";
           dashboard();
         } else if (result.manual_refund_required) {
@@ -106,6 +106,7 @@ routes["/dashboard"] = async function () {
   const aiCard = `<div class="card">
     <h3 class="dx-title">IMPULSO · AI coach <span class="chip${aiOn ? " ok" : ""}">${aiOn ? "Data sharing on" : "Data sharing off"}</span></h3>
     <p>One AI coach across four room modes: Lobby, Kitchen, Squat rack, and Reception.</p>
+    <p class="imp-quote-line" data-daily-quote>${esc(typeof window.dailyQuote === "function" ? window.dailyQuote() : "")}</p>
     <div class="ai-tiles">${aiTiles.map(([id, name, icon, detail]) => `<button type="button" class="ai-tile" data-ai="${id}"><i class="${icon}" aria-hidden="true"></i><b>${esc(name)}</b><span>${esc(detail)}</span></button>`).join("")}</div>
   </div>`;
   const profileCard = onboardingResult.error
@@ -167,7 +168,7 @@ routes["/dashboard"] = async function () {
     try {
       const result = await post("/payments/verify/" + encodeURIComponent(vb.dataset.ref));
       if (result.status === "succeeded") {
-        toast("Payment confirmed by the server 💪");
+        toast("Payment confirmed by the server");
       } else {
         toast("Payment is not confirmed yet. Check again shortly.", true);
       }

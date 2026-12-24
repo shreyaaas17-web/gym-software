@@ -7,13 +7,14 @@ from app.core.config import settings
 # only handles request ids). The CSP is enforced and matches the CDNs index.html loads.
 CSP_POLICY = (
     "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
-    "form-action 'self'; script-src 'self' https://unpkg.com https://ajax.googleapis.com "
+    "form-action 'self'; script-src 'self' 'wasm-unsafe-eval' https://unpkg.com https://ajax.googleapis.com "
     "https://cdn.jsdelivr.net https://checkout.razorpay.com; "
+    "worker-src 'self' blob:; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com "
     "https://use.fontawesome.com https://cdn.jsdelivr.net https://unpkg.com; "
     "font-src 'self' data: https://fonts.gstatic.com https://use.fontawesome.com "
     "https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; "
-    "connect-src 'self' https: wss: https://api.razorpay.com; "
+    "connect-src 'self' blob: https: wss: https://api.razorpay.com; "
     "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com"
 )
 

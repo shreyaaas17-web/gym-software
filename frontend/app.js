@@ -83,25 +83,28 @@ $("#modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };
 
 /* ========= PAGES ========= */
 function home() {
+  const quote = typeof window.dailyQuote === "function" ? window.dailyQuote() : "";
   const feat = (href, img, tag, title, text) => `
       <a class="fx-feature" href="${href}">
         <div class="pic"><img src="img/${img}" alt="" loading="lazy"></div>
         <div class="body"><small>${tag}</small><h3>${title}</h3><p>${text}</p></div>
       </a>`;
   app.innerHTML = `
-  <section class="fx-hero">
-    <div class="fx-hero-img" aria-hidden="true"></div>
-    <div class="fx-hero-copy">
-      <div>
-        <span class="fx-label">Welcome to IMPULSO · Kolhapur</span>
-        <h1>Your gym. Your people. One platform.</h1>
-        <p>Help members find a place to train, and give local gyms a simpler way to manage plans, check-ins and updates.</p>
-        <div class="fx-actions">
-          <a class="btn" href="#/gyms">Explore gyms</a>
-          <a class="btn ghost" href="#/signup">List your gym</a>
-        </div>
-        <div class="fx-proof"><b id="sGyms">--</b><span>gyms in the network</span></div>
+  <section class="imp-hero">
+    <div class="imp-hero-media" id="impHeroStage">
+      <img src="assets3d/hero-barbell.jpg" alt="Olympic barbell on a lifting platform in an early-morning concrete strength gym" class="imp-hero-poster" loading="eager" />
+    </div>
+    <div class="imp-hero-scrim" aria-hidden="true"></div>
+    <div class="imp-hero-content">
+      <div class="imp-hero-eyebrow">IMPULSO · Kolhapur</div>
+      <h1>Train with structure. Build real strength.</h1>
+      <p class="imp-hero-sub">Find gyms by equipment and location, compare real membership plans, track check-ins, and work with IMPULSO, your AI coach.</p>
+      <div class="imp-hero-actions">
+        <a class="btn" href="#/gyms">Explore gyms</a>
+        <a class="btn ghost" href="#/plans">Compare plans</a>
       </div>
+      <div class="fx-proof" style="margin-bottom:18px;color:#b8bec5"><b id="sGyms" style="color:#edece8">--</b> <span>active gyms in the network</span></div>
+      <p class="imp-hero-quote" data-daily-quote>${esc(quote)}</p>
     </div>
   </section>
 
@@ -179,11 +182,11 @@ function gymCard(g) {
   <div class="card gym-card" data-gym="${esc(g.gym_id)}" style="cursor:pointer">
     <div class="gym-thumb">${initials(g.name)}</div>
     <h3>${esc(g.name)}</h3>
-    <p>📍 ${esc(g.address)}</p>
+    <p>${esc(g.address)}</p>
     <div class="meta">
       <span class="chip hot">${esc(g.subscription_tier)}</span>
-      ${g.capacity ? `<span class="chip">👥 ${esc(g.capacity)}</span>` : ""}
-      <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+      ${g.capacity ? `<span class="chip">Capacity ${esc(g.capacity)}</span>` : ""}
+      <span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
     </div>
   </div>`;
 }
@@ -191,7 +194,7 @@ function gymCard(g) {
 async function gyms() {
   app.innerHTML = `
   <section class="section">
-    <h2>Find your gym</h2><p class="sub">25 distinct Kolhapur gyms — unique setups, custom plans, and live Christmas &amp; New Year 2027 deals.</p>
+    <h2>Find your gym</h2><p class="sub">Browse Kolhapur gyms, filter by equipment or training style, and view current plans and offers.</p>
     <div class="filters">
       <input id="gq" placeholder="Search by name or area…" value="${esc(gymState.q)}" />
       <input id="geq" placeholder="Equipment (e.g. Kettlebells, Turf)" value="${esc(gymState.equipment)}" />
@@ -200,14 +203,14 @@ async function gyms() {
     </div>
     <div class="quick-chips" id="gymQuickChips">
       ${[
-        ["all", "All 25 Gyms"],
-        ["premium", "⭐ Premium"],
-        ["standard", "⚡ Standard"],
-        ["basic", "🔥 Budget Friendly"],
-        ["offers", "🎄 Xmas / NY27 Deals"],
-        ["strength", "🏋️ Strength"],
-        ["cardio", "🚴 Cardio & HIIT"],
-        ["wellness", "🧘 Yoga & Wellness"],
+        ["all", "All gyms"],
+        ["premium", "Premium"],
+        ["standard", "Standard"],
+        ["basic", "Budget"],
+        ["offers", "Active offers"],
+        ["strength", "Strength"],
+        ["cardio", "Cardio and HIIT"],
+        ["wellness", "Yoga and recovery"],
       ].map(([k, label]) => `<button type="button" class="quick-chip${gymState.tag === k ? " on" : ""}" data-gtag="${k}">${label}</button>`).join("")}
     </div>
     <div class="grid" id="gymGrid"><div class="loader">Loading gyms…</div></div>
@@ -298,20 +301,20 @@ async function gymDetail(id) {
     const hours = Object.entries(g.opening_hours || {}).map(([d, h]) => `<div><span>${esc(d)}</span><b>${esc(h)}</b></div>`).join("");
     openModal(`
       <h2>${esc(g.name)}</h2>
-      <p class="sub" style="margin-bottom:12px">📍 ${esc(g.address)}</p>
+      <p class="sub" style="margin-bottom:12px">${esc(g.address)}</p>
       <div class="meta">
         <span class="chip hot">${esc(g.subscription_tier)}</span>
-        <span class="chip rating">★ ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
-        ${g.capacity ? `<span class="chip">👥 Capacity ${esc(g.capacity)}</span>` : ""}
+        <span class="chip rating">Rating ${Number(g.average_rating || 0).toFixed(1)} (${esc(g.total_ratings)})</span>
+        ${g.capacity ? `<span class="chip">Capacity ${esc(g.capacity)}</span>` : ""}
       </div>
       <p style="color:var(--muted);margin:10px 0 18px">${esc(g.description || "No description yet.")}</p>
       ${g.equipment?.length ? `<h3>Equipment</h3><div class="meta">${g.equipment.map((e) => `<span class="chip">${esc(e)}</span>`).join("")}</div>` : ""}
       ${g.facilities?.length ? `<h3>Facilities</h3><div class="meta">${g.facilities.map((e) => `<span class="chip">${esc(e)}</span>`).join("")}</div>` : ""}
       ${hours ? `<h3>Opening hours</h3><div class="kv">${hours}</div>` : ""}
       <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
-        ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">📞 Call</a>` : ""}
-        ${g.contact_email ? `<a class="btn ghost small" href="mailto:${esc(g.contact_email)}">✉️ Email</a>` : ""}
-        <button class="btn small" id="favBtn">♥ Favorite</button>
+        ${g.contact_phone ? `<a class="btn ghost small" href="tel:${esc(g.contact_phone)}">Call</a>` : ""}
+        ${g.contact_email ? `<a class="btn ghost small" href="mailto:${esc(g.contact_email)}">Email</a>` : ""}
+        <button class="btn small" id="favBtn">Favorite</button>
       </div>`);
     $("#modalBody").insertAdjacentHTML("beforeend", `
       <details class="gym-enquiry">
@@ -358,7 +361,7 @@ async function gymDetail(id) {
     };
     $("#favBtn").onclick = async () => {
       if (!store.access) { closeModal(); toast("Please login first", true); location.hash = "#/login"; return; }
-      try { const r = await api(`/gyms/${id}/favorite`, { method: "POST", auth: true }); toast(r.favorited ? "Added to favorites ♥" : "Removed from favorites"); }
+      try { const r = await api(`/gyms/${id}/favorite`, { method: "POST", auth: true }); toast(r.favorited ? "Added to favorites" : "Removed from favorites"); }
       catch (e) { toast(e.message, true); }
     };
   } catch (e) { openModal(`<div class="empty">${esc(e.message)}</div>`); }
@@ -408,6 +411,7 @@ function login() {
       <button class="btn block" type="submit">Sign in</button>
     </form>
     <div class="alt">New here? <a href="#/signup">Create an account</a></div>
+    <p class="imp-quote-line" data-daily-quote>${esc(typeof window.dailyQuote === "function" ? window.dailyQuote() : "")}</p>
   </div></div>`;
   $("#lf").onsubmit = async (e) => {
     e.preventDefault();
@@ -415,7 +419,7 @@ function login() {
     try {
       const d = await api("/auth/signin", { method: "POST", body: { email: $("#le").value.trim(), password: $("#lp").value } });
       store.set(d.access_token, d.refresh_token);
-      renderNav(); toast("Signed in 💪"); location.hash = "#/dashboard";
+      renderNav(); toast("Signed in"); location.hash = "#/dashboard";
     } catch (er) {
       if (er.message === "Email not verified") { sessionStorage.setItem("verify_email", $("#le").value.trim()); location.hash = "#/verify"; }
       toast(er.message, true); btn.disabled = false;
@@ -510,8 +514,10 @@ async function dashboard() {
 
 /* ========= ROUTER ========= */
 const routes = { "": () => studioHome(), "/": () => studioHome(), "/gyms": gyms, "/plans": plans, "/fitness": () => window.fitnessPage(), "/login": login, "/signup": signup, "/verify": verify, "/dashboard": dashboard };
+let routesReady = false;
 
 function router() {
+  if (!routesReady) return;
   const path = location.hash.slice(1) || "/";
   (routes[path] || (() => studioHome()))();
   window.scrollTo(0, 0);
@@ -524,4 +530,12 @@ $("#burger").onclick = () => $("#navbarCollapse").classList.toggle("open");
 $("#year").textContent = new Date().getFullYear();
 window.addEventListener("hashchange", router);
 renderNav();
-router();
+const startRouter = () => {
+  routesReady = true;
+  router();
+};
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startRouter, { once: true });
+} else {
+  startRouter();
+}

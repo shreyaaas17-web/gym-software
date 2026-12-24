@@ -1,6 +1,6 @@
 {
   "mypy_version": "1.14.1",
-  "checked_source_files": 133,
+  "checked_source_files": 146,
   "diagnostics": [
     {
       "path": "app/api/v1/admin_dieticians.py",
@@ -724,42 +724,6 @@
     },
     {
       "path": "app/api/v1/fitness.py",
-      "code": "arg-type",
-      "message": "Argument 1 to \"get\" of \"dict\" has incompatible type \"Column[str] | str\"; expected \"str\"",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/fitness.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"datetime\", variable has type \"Column[datetime]\")",
-      "count": 2
-    },
-    {
-      "path": "app/api/v1/fitness.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"list[dict[str, Any]]\", target has type \"Column[datetime] | Column[str] | str\")",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/fitness.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/fitness.py",
-      "code": "dict-item",
-      "message": "Dict entry 0 has incompatible type \"str\": \"Column[str]\"; expected \"str\": \"str\"",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/fitness.py",
-      "code": "dict-item",
-      "message": "Dict entry 1 has incompatible type \"str\": \"ColumnElement[Any]\"; expected \"str\": \"str\"",
-      "count": 1
-    },
-    {
-      "path": "app/api/v1/fitness.py",
       "code": "union-attr",
       "message": "Item \"Column[Any]\" of \"Column[Any] | list[Never]\" has no attribute \"__iter__\" (not iterable)",
       "count": 1
@@ -787,12 +751,6 @@
       "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[Any]\")",
       "count": 3
-    },
-    {
-      "path": "app/api/v1/gymflow.py",
-      "code": "assignment",
-      "message": "Incompatible types in assignment (expression has type \"str\", variable has type \"Column[str]\")",
-      "count": 1
     },
     {
       "path": "app/api/v1/gymflow.py",

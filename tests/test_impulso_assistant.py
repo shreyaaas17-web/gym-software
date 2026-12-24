@@ -12,10 +12,12 @@ from app.core.config import settings
 from app.core.database import Base, get_db
 from app.core.dependencies import get_current_user
 from app.main import app
+from app.models.checkins import Checkin
 from app.models.fitness_ai import AIConversation, AIMessage, FitnessPlan, FitnessProfile
 from app.models.goals import Exercise
+from app.models.leads import GymLead
 from app.models.gyms import Gym
-from app.models.memberships import GymMembership
+from app.models.memberships import GymMembership, GymPlan
 from app.models.offers import GymCampaign, GymOffer
 from app.models.users import User
 from app.models.workout_history import WorkoutHistory
@@ -33,6 +35,9 @@ class ImpulsoAssistantTests(unittest.TestCase):
             tables=[
                 User.__table__,
                 Gym.__table__,
+                GymPlan.__table__,
+                GymLead.__table__,
+                Checkin.__table__,
                 GymCampaign.__table__,
                 GymOffer.__table__,
                 GymMembership.__table__,
@@ -179,22 +184,72 @@ class ImpulsoAssistantTests(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 403)
 
-    def test_owner_and_admin_are_gated_until_phase3(self):
-        owner = self._make_user("imp-owner", "gym_owner")
-        admin = self._make_user("imp-admin", "admin")
-        self.db.add_all([owner, admin])
-        self.db.commit()
-
-        self.current_user = owner
-        res_owner = self.client.post(
-            "/api/v1/fitness/chat",
-            json={"mode": "lobby", "content": "Summarize check-ins"},
+    def test_owner_scope_isolation_and_read_only_response(self):
+        owner_a = self._make_user("imp-owner-a", "gym_owner")
+        owner_b = self._make_user("imp-owner-b", "gym_owner")
+        gym_a = Gym(
+            gym_id="gym-a",
+            owner_id=owner_a.user_id,
+            name="Alpha Strength",
+            address="Kolhapur",
+            status="active",
         )
-        self.assertEqual(res_owner.status_code, 403)
+        gym_b = Gym(
+            gym_id="gym-b",
+            owner_id=owner_b.user_id,
+            name="Beta Barbell",
+            address="Kolhapur",
+            status="active",
+        )
+        self.db.add_all([owner_a, owner_b, gym_a, gym_b])
+        self.db.commit()
+        self._set_profile(owner_a.user_id, consent=True)
+
+        self.current_user = owner_a
+        # Owner A cannot query Owner B's gym
+        denied = self.client.post(
+            "/api/v1/fitness/chat",
+            json={"mode": "reception", "gym_id": gym_b.gym_id, "content": "Show revenue"},
+        )
+        self.assertEqual(denied.status_code, 403)
+
+        # Owner A querying own gym succeeds read-only with real context
+        with (
+            patch.object(settings, "AI_API_BASE_URL", "https://example.invalid/v1"),
+            patch.object(settings, "AI_MODEL", "test-model"),
+            patch.object(fitness_api, "complete_chat", return_value="Check-in summary"),
+        ):
+            ok = self.client.post(
+                "/api/v1/fitness/chat",
+                json={"mode": "reception", "gym_id": gym_a.gym_id, "content": "Summarise 7-day check-ins"},
+            )
+        self.assertEqual(ok.status_code, 200)
+        body = ok.json()
+        self.assertEqual(body["role_scope"], "gym_owner")
+        self.assertEqual(body["gym_id"], gym_a.gym_id)
+        self.assertTrue(body["read_only"])
+        self.assertTrue(body["requires_confirmation_for_changes"])
+        self.assertIn("owner_checkin_summary", body["available_tools"])
+
+    def test_admin_platform_scope_read_only(self):
+        admin = self._make_user("imp-admin", "admin")
+        self.db.add(admin)
+        self.db.commit()
+        self._set_profile(admin.user_id, consent=True)
 
         self.current_user = admin
-        res_admin = self.client.post(
-            "/api/v1/fitness/chat",
-            json={"mode": "lobby", "content": "Platform overview"},
-        )
-        self.assertEqual(res_admin.status_code, 403)
+        with (
+            patch.object(settings, "AI_API_BASE_URL", "https://example.invalid/v1"),
+            patch.object(settings, "AI_MODEL", "test-model"),
+            patch.object(fitness_api, "complete_chat", return_value="Admin overview"),
+        ):
+            res = self.client.post(
+                "/api/v1/fitness/chat",
+                json={"mode": "reception", "content": "Platform overview"},
+            )
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["role_scope"], "admin")
+        self.assertTrue(body["read_only"])
+        self.assertTrue(body["requires_confirmation_for_changes"])
+        self.assertIn("admin_platform_stats", body["available_tools"])

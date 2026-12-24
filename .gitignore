@@ -213,6 +213,7 @@ gym/
 # Local databases, logs and downloads must never be committed
 *.db
 *.sqlite
+frontend3d/node_modules/
 seed_log.txt
 *.zip
 *.log

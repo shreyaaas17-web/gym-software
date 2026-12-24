@@ -193,7 +193,7 @@ code { padding: 1px 5px; background: #f6f7fa; font-size: .9em; }
 .gf-table.wide > div { grid-template-columns: 1.4fr 1.2fr 1fr auto; }
 .gf-table small { font-size: 12px; color: var(--gray); }
 
-/* ---- AI studio: four assistants (general, diet, fitness, enquiries), one thread each ---- */
+/* ---- IMPULSO AI coach modes, one conversation thread per mode ---- */
 .ai-studio > .sub { max-width: 640px; margin-bottom: 26px; }
 .ai-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 26px; background: #fff; box-shadow: 0 0 15px rgba(0, 0, 0, .08); }
 .ai-tab { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 18px 20px; border: 0; border-top: 3px solid transparent; border-right: 1px solid var(--line); background: #fff; text-align: left; color: var(--navy); cursor: pointer; transition: background .25s, border-color .25s, color .25s; }
@@ -419,4 +419,37 @@ code { padding: 1px 5px; background: #f6f7fa; font-size: .9em; }
   .impulso-hero-copy h2 {
     justify-content: center;
   }
+}
+
+.impulso-state-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(184, 190, 197, 0.35);
+  color: #b8bec5;
+  background: rgba(21, 22, 24, 0.72);
+}
+.impulso-state-pill[data-state="listening"] { border-color: #3b82f6; color: #b7d3fc; }
+.impulso-state-pill[data-state="thinking"] { border-color: #d99b18; color: #f4d28b; }
+.impulso-state-pill[data-state="speaking"] { border-color: #2e8b57; color: #a7e3be; }
+.impulso-state-pill[data-state="off"] { border-color: #a8232b; color: #f2b7bb; }
+.impulso-coach-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  font-size: 13px;
+  color: #edece8;
+}
+.imp-inline-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.imp-inline-ctl select {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
 }

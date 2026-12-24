@@ -10,7 +10,6 @@
       label: "Lobby",
       short: "Search, offers & chat",
       icon: "fas fa-compass",
-      roomImage: "assets3d/room-lobby.jpg",
       intro: "One AI coach for gym search, filters, offers, memberships, and everyday questions.",
       placeholder: "Ask IMPULSO (AI coach) anything",
       prompts: [
@@ -24,7 +23,6 @@
       label: "Kitchen",
       short: "Diet & meal prep",
       icon: "fas fa-utensils",
-      roomImage: "assets3d/room-kitchen.jpg",
       intro: "Meal ideas, grocery lists, and healthy swaps shaped by your allergies and preferences.",
       placeholder: "Ask IMPULSO (AI coach) about meals or swaps",
       prompts: [
@@ -38,7 +36,6 @@
       label: "Squat rack",
       short: "Training & history",
       icon: "fas fa-dumbbell",
-      roomImage: "assets3d/room-squat-rack.jpg",
       intro: "Fitness planner, exercise explainer, saved plans, and workout history.",
       placeholder: "Ask IMPULSO (AI coach) about your routine or form",
       prompts: [
@@ -52,7 +49,6 @@
       label: "Reception",
       short: "Enquiries & support",
       icon: "fas fa-concierge-bell",
-      roomImage: "assets3d/room-reception.jpg",
       intro: "Gym enquiries, renewals, invoices, cancellation questions, and support.",
       placeholder: "Ask IMPULSO (AI coach) about gyms, plans or support",
       prompts: [
@@ -91,7 +87,39 @@
     messages: [],
     pending: false,
     loading: false,
+    speakReplies: false,
+    coachState: "idle",
   };
+
+  function setCoachState(next) {
+    state.coachState = next;
+    const pill = $("#impulsoCoachState");
+    if (!pill) return;
+    const labels = {
+      idle: "Idle",
+      listening: "Listening",
+      thinking: "Thinking…",
+      speaking: "Speaking",
+      off: "AI off, consent needed",
+    };
+    pill.textContent = labels[next] || "Idle";
+    pill.dataset.state = next;
+  }
+
+  function speakText(text) {
+    if (!state.speakReplies || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text || "").replace(/[*_`#]+/g, ""));
+      utter.lang = "en-IN";
+      utter.onstart = () => setCoachState("speaking");
+      utter.onend = () => setCoachState(consented() && state.aiStatus?.configured ? "idle" : "off");
+      utter.onerror = () => setCoachState(consented() && state.aiStatus?.configured ? "idle" : "off");
+      window.speechSynthesis.speak(utter);
+    } catch {
+      /* speech optional */
+    }
+  }
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -477,20 +505,8 @@
   }
 
   function shell() {
-    const mode = MODES[state.assistant] || MODES.lobby;
     return `
       <section class="section ai-studio">
-        <div class="impulso-hero-bar" id="impulsoRoomBackdrop" style="background-image: linear-gradient(120deg, rgba(12, 24, 68, 0.88), rgba(15, 18, 28, 0.78)), url('${mode.roomImage}');">
-          <div class="impulso-avatar-wrap">
-            <img src="assets3d/impulso-avatar.jpg" alt="IMPULSO — AI coach avatar placeholder" class="impulso-avatar-img" loading="eager" />
-            <span class="impulso-avatar-badge">AI coach</span>
-          </div>
-          <div class="impulso-hero-copy">
-            <h2>${ASSISTANT_NAME} <span class="impulso-role-tag">AI coach</span></h2>
-            <p class="sub" style="margin:0;color:rgba(240,244,255,0.88)">One AI coach across four room modes: Lobby, Kitchen, Squat rack, and Reception. Your profile is shared only after you consent.</p>
-          </div>
-        </div>
-        ${showBanner()}
         <div class="ai-switch" role="group" aria-label="Choose an IMPULSO mode">
           ${Object.entries(MODES).map(([id, meta]) => `
             <button type="button" class="ai-tab" data-assistant="${id}" aria-pressed="false">
@@ -498,6 +514,19 @@
               <span><b>${esc(meta.label)}</b><small>${esc(meta.short)}</small></span>
             </button>`).join("")}
         </div>
+        <header class="fitness-studio-header">
+          <div>
+            <h2>${ASSISTANT_NAME} <span class="impulso-role-tag">AI coach</span>
+              <span id="impulsoCoachState" class="impulso-state-pill" data-state="${consented() && state.aiStatus?.configured ? "idle" : "off"}">${consented() && state.aiStatus?.configured ? "Idle" : "AI off, consent needed"}</span>
+            </h2>
+            <p>One AI coach across four modes. Your profile is shared only after you consent.</p>
+          </div>
+          <label class="fitness-voice-toggle">
+            <input type="checkbox" id="impulsoSpeakToggle"${state.speakReplies ? " checked" : ""} />
+            <span>Speak replies <small>Voice off by default</small></span>
+          </label>
+        </header>
+        ${showBanner()}
         <div class="ai-workspace">
           <aside class="ai-rail" aria-label="Chats">
             <button type="button" class="btn small block" id="aiNew"><i class="fas fa-plus" aria-hidden="true"></i> New chat</button>
@@ -561,10 +590,6 @@
     document.querySelectorAll("[data-assistant]").forEach((tab) => {
       tab.setAttribute("aria-pressed", String(tab.dataset.assistant === id));
     });
-    const backdrop = $("#impulsoRoomBackdrop");
-    if (backdrop && MODES[id]) {
-      backdrop.style.backgroundImage = `linear-gradient(120deg, rgba(12, 24, 68, 0.88), rgba(15, 18, 28, 0.78)), url('${MODES[id].roomImage}')`;
-    }
     renderStage();
     renderTools();
     renderRail();
@@ -605,6 +630,7 @@
     const optimistic = { role: "user", content };
     let ok = false;
     state.pending = true;
+    setCoachState("thinking");
     state.messages.push(optimistic);
     renderThread();
     try {
@@ -629,12 +655,16 @@
         touchConversation(result.conversation_id, content);
       }
       state.messages.push(result.assistant_message);
+      speakText(result.assistant_message?.content || "");
       ok = true;
     } catch (error) {
       state.messages = state.messages.filter((message) => message !== optimistic);
       toast(error.message, true);
     } finally {
       state.pending = false;
+      if (state.coachState === "thinking") {
+        setCoachState(consented() && state.aiStatus?.configured ? "idle" : "off");
+      }
       renderRail();
       renderThread();
     }
@@ -651,7 +681,11 @@
   async function deleteCurrent() {
     const id = state.conversationId;
     if (!id || state.pending) return;
-    if (!window.confirm("Delete this chat? This cannot be undone.")) return;
+    const ok = await window.impulsoConfirm(
+      "Delete this chat with IMPULSO? This cannot be undone.",
+      { title: "Delete chat", confirmLabel: "Delete", danger: true },
+    );
+    if (!ok) return;
     try {
       await api(`/fitness/conversations/${encodeURIComponent(id)}`, { method: "DELETE", auth: true });
       state.conversations = state.conversations.filter((c) => c.conversation_id !== id);
@@ -723,7 +757,19 @@
       tab.onclick = () => setAssistant(tab.dataset.assistant);
     });
     const input = $("#aiInput");
-    input.addEventListener("input", () => autosize(input));
+    input.addEventListener("input", () => {
+      autosize(input);
+      if (consented() && state.aiStatus?.configured && !state.pending) {
+        setCoachState(input.value.trim() ? "listening" : "idle");
+      }
+    });
+    const speakToggle = $("#impulsoSpeakToggle");
+    if (speakToggle) {
+      speakToggle.onchange = () => {
+        state.speakReplies = Boolean(speakToggle.checked);
+        if (!state.speakReplies && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      };
+    }
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
