@@ -514,8 +514,10 @@ async function dashboard() {
 
 /* ========= ROUTER ========= */
 const routes = { "": () => studioHome(), "/": () => studioHome(), "/gyms": gyms, "/plans": plans, "/fitness": () => window.fitnessPage(), "/login": login, "/signup": signup, "/verify": verify, "/dashboard": dashboard };
+let routesReady = false;
 
 function router() {
+  if (!routesReady) return;
   const path = location.hash.slice(1) || "/";
   (routes[path] || (() => studioHome()))();
   window.scrollTo(0, 0);
@@ -528,4 +530,12 @@ $("#burger").onclick = () => $("#navbarCollapse").classList.toggle("open");
 $("#year").textContent = new Date().getFullYear();
 window.addEventListener("hashchange", router);
 renderNav();
-document.addEventListener("DOMContentLoaded", router, { once: true });
+const startRouter = () => {
+  routesReady = true;
+  router();
+};
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startRouter, { once: true });
+} else {
+  startRouter();
+}
